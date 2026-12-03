@@ -16,6 +16,7 @@ use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Rules\When;
 
 /**
  * Builds rules. The first argument of a rule is its subject; any argument is either
@@ -100,6 +101,23 @@ final class Assert
     public static function some(Ref $subject, Rule $rule): Each
     {
         return new Each($subject, $rule, true);
+    }
+
+    /**
+     * If $condition holds, $then must hold; otherwise $else must hold, when given.
+     */
+    public static function when(Rule $condition, Rule $then, ?Rule $else = null): When
+    {
+        return new When($condition, $then, $else);
+    }
+
+    /**
+     * If the key is present, the rule must hold; a missing key passes.
+     * A present key with a null value is checked like any other value.
+     */
+    public static function optional(Ref $subject, Rule $rule): When
+    {
+        return new When(self::exists($subject), $rule);
     }
 
     // Presence and types

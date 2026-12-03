@@ -68,7 +68,7 @@ Assert::lessThan($from, $to)->assert();
 
 | Group | Rules |
 |---|---|
-| Logic | `all`, `any`, `not`, `each`, `some` |
+| Logic | `all`, `any`, `not`, `each`, `some`, `when`, `optional` |
 | Presence | `exists` |
 | Types | `type($x, 'int\|string')`, `isString`, `isInteger`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
 | Classes | `isA`, `isSubclassOf` (class names are accepted only with `allowString: true`) |
@@ -79,6 +79,22 @@ Assert::lessThan($from, $to)->assert();
 Comparison is strict about kinds. Numbers compare with numbers, strings with strings, and dates with dates. `"10"` is never compared with `9` silently: you get a violation with code `invalid` instead.
 
 Type names follow `get_debug_type()`: `int`, `float`, `string`, `bool`, `array`, `null`, `object`, `iterable`, `callable`, `numeric`, `scalar`, `mixed`, or any class, interface or enum.
+
+## Conditions
+
+```php
+// A missing key passes; a present one (even null) must be an int.
+Assert::optional(Assert::ref('age'), Assert::isInteger(Assert::ref('age')));
+
+// Companies need a VAT number, everyone else must not have one.
+Assert::when(
+    Assert::equal(Assert::ref('type'), 'company'),
+    Assert::isString(Assert::ref('vat')),
+    Assert::isNull(Assert::ref('vat')),
+);
+```
+
+The condition only chooses a branch: its own failures are not reported. Under `not()`, the chosen branch is negated. Without an `else` branch, a failed condition is reported instead, so `not(optional(...))` on a missing key gives "age must exist".
 
 ## Violation codes
 
