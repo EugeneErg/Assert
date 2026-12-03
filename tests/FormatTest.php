@@ -40,7 +40,11 @@ final class FormatTest extends TestCase
 
         yield 'float keeps the point' => [1.0, '1.0'];
 
-        yield 'string is quoted and escaped' => ['a "b" \c', '"a \"b\" \\\c"'];
+        yield 'string is quoted, quotes are escaped' => ['a "b"', '"a \"b\""'];
+
+        yield 'backslashes stay as they are' => ['/^\s+$/', '"/^\s+$/"'];
+
+        yield 'control characters are escaped' => ["a\nb\x00", '"a\nb\000"'];
 
         yield 'list' => [[1, 'a'], '[1, "a"]'];
 

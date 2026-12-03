@@ -2,7 +2,8 @@
 
 Composable, reusable validation rules for PHP 8.3+.
 
-- **One entry point.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
+- **Chains for the common case.** `Assert::key('email')->isString()->matchesRegularExpression('/@/')`, with `optional()`, `nullable()`, `length()` and `count()`.
+- **One entry point for everything else.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
 - **References between fields.** Compare `min` with `max`, or an item with a limit two levels up.
 - **Negation done once, correctly.** `not()` flips any rule, including `all`, `any`, `each` and `some` (by De Morgan's laws). Type preconditions are never negated: `not(lessThan(x, 5))` still rejects `null`.
 - **Structured violations.** Every failure carries `code`, `path`, `message`, `parameters` and `negated`, so you can localize it or return it from an API.
@@ -12,13 +13,13 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\ValidationException;
 
 $order = Assert::all(
-    Assert::isString(Assert::ref('id')),
-    Assert::between(Assert::length(Assert::ref('id')), 1, 36),
-    Assert::lessThanOrEqual(Assert::ref('minQty'), Assert::ref('maxQty')),
-    Assert::each(Assert::ref('items'), Assert::all(
-        Assert::exists(Assert::ref('sku')),
-        Assert::between(Assert::ref('qty'), Assert::parent(2, 'minQty'), Assert::parent(2, 'maxQty')),
+    Assert::key('id')->isString()->length()->between(1, 36),
+    Assert::key('minQty')->lessThanOrEqual(Assert::ref('maxQty')),
+    Assert::key('items')->isArray()->each(Assert::all(
+        Assert::key('sku')->exists(),
+        Assert::key('qty')->between(Assert::parent(2, 'minQty'), Assert::parent(2, 'maxQty')),
     )),
+    Assert::key('note')->optional()->nullable()->isString(),
 );
 
 try {
@@ -45,6 +46,17 @@ $rule->validate($data);    // bool
 $rule->violations($data);  // list<Violation>
 ```
 
+## Chains
+
+`Assert::key(...$path)` starts a chain of rules about one key; `Assert::that($subject)` starts one about anything else. Every rule of `Assert` has a chain method without the subject argument, plus `notEmpty()`, `rule(Rule)` for any other rule, and `each(Rule)` / `some(Rule)` for elements.
+
+- **In order.** The rules run in order, and the chain stops at the first that fails: a number is not also reported as "not matching the pattern".
+- **`optional()`.** A missing key passes the whole chain.
+- **`nullable()`.** A null value passes the whole chain.
+- **`length()` / `count()`.** The next rules check the length or count instead of the value: `->isString()->length()->between(1, 100)`.
+
+A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
+
 ## Operands
 
 | Expression | Means |
@@ -68,6 +80,7 @@ Assert::lessThan($from, $to)->assert();
 
 | Group | Rules |
 |---|---|
+| Chains | `key`, `that` |
 | Logic | `all`, `any`, `not`, `each`, `some`, `when`, `optional` |
 | Presence | `exists` |
 | Types | `type($x, 'int\|string')`, `isString`, `isInteger`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
