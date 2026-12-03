@@ -2,6 +2,8 @@
 
 Composable, reusable validation rules for PHP 8.3+.
 
+**Documentation:** https://eugeneerg.github.io/assert-docs/: guides, every rule with its message, recipes.
+
 - **One entry point.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
 - **References between fields.** Compare `min` with `max`, or an item with a limit two levels up.
 - **Negation done once, correctly.** `not()` flips any rule, including `all`, `any`, `each` and `some` (by De Morgan's laws). Type preconditions are never negated: `not(lessThan(x, 5))` still rejects `null`.
