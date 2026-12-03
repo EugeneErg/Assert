@@ -252,7 +252,7 @@ final class Assert
                 };
             },
             'be a {class}',
-            ['class' => Guards::className()],
+            self::unlessLiteral('class', Guards::className(), $class),
             ['allowString' => $allowString],
         );
     }
@@ -277,7 +277,7 @@ final class Assert
                 };
             },
             'be a subclass of {class}',
-            ['class' => Guards::className()],
+            self::unlessLiteral('class', Guards::className(), $class),
             ['allowString' => $allowString],
         );
     }
@@ -304,7 +304,7 @@ final class Assert
             ['value' => self::expression($subject), 'choices' => self::expression($choices)],
             static fn(Operands $operands): bool => self::contains($operands->array('choices'), $operands->value('value'), $strict),
             'be one of {choices}',
-            ['choices' => Guards::type('array')],
+            self::unlessLiteral('choices', Guards::type('array'), $choices),
             ['strict' => $strict],
         );
     }
@@ -371,7 +371,8 @@ final class Assert
             },
             'be greater than ' . ($fromInclusive ? 'or equal to ' : '') . '{from}'
                 . ' and less than ' . ($toInclusive ? 'or equal to ' : '') . '{to}',
-            ['value' => Guards::comparable('from'), 'from' => Guards::comparable(), 'to' => Guards::comparable('from')],
+            ['value' => Guards::comparableWith('from'), 'to' => Guards::comparableWith('from')]
+                + self::unlessLiteral('from', Guards::comparable(), $from),
             ['fromInclusive' => $fromInclusive, 'toInclusive' => $toInclusive],
         );
     }
@@ -385,7 +386,8 @@ final class Assert
             ['value' => self::expression($subject), 'pattern' => self::expression($pattern)],
             static fn(Operands $operands): bool => preg_match($operands->string('pattern'), $operands->string('value')) === 1,
             'match {pattern}',
-            ['value' => Guards::type('string'), 'pattern' => Guards::regularExpression()],
+            ['value' => Guards::type('string')]
+                + self::unlessLiteral('pattern', Guards::regularExpression(), $pattern),
         );
     }
 
@@ -398,6 +400,19 @@ final class Assert
             'be a valid regular expression',
             ['value' => Guards::type('string')],
         );
+    }
+
+    /**
+     * The guard of one operand, unless the argument is a literal that passes it: it would pass on every check.
+     * Only for guards that look at their own operand alone.
+     *
+     * @param Closure(mixed): ?string $guard
+     *
+     * @return array<string, Closure(mixed): ?string>
+     */
+    private static function unlessLiteral(string $name, Closure $guard, mixed $argument): array
+    {
+        return !$argument instanceof Expression && $guard($argument) === null ? [] : [$name => $guard];
     }
 
     private static function expression(mixed $value): Expression
@@ -415,7 +430,7 @@ final class Assert
             ['value' => self::expression($subject), 'limit' => self::expression($limit)],
             static fn(Operands $operands): bool => $accepts($operands->value('value') <=> $operands->value('limit')),
             $expectation,
-            ['value' => Guards::comparable('limit'), 'limit' => Guards::comparable()],
+            ['value' => Guards::comparableWith('limit')] + self::unlessLiteral('limit', Guards::comparable(), $limit),
         );
     }
 

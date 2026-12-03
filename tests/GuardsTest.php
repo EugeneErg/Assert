@@ -34,7 +34,7 @@ final class GuardsTest extends TestCase
     {
         $operands = new Operands(['other' => new Operand($other, 'other')]);
 
-        self::assertSame($expected, Guards::comparable('other')($value, $operands));
+        self::assertSame($expected, Guards::comparableWith('other')($value, $operands));
     }
 
     /**
@@ -63,29 +63,24 @@ final class GuardsTest extends TestCase
 
     public function testComparableAlone(): void
     {
-        $operands = new Operands(['value' => new Operand(1, 'value')]);
-
-        self::assertNull(Guards::comparable()(1, $operands));
+        self::assertNull(Guards::comparable()(1));
+        self::assertSame('be of type int|float|string|DateTimeInterface, null given', Guards::comparable()(null));
     }
 
     public function testClassName(): void
     {
-        $operands = new Operands(['value' => new Operand(1, 'value')]);
-
-        self::assertNull(Guards::className()(self::class, $operands));
-        self::assertSame('be an existing class, interface or enum', Guards::className()('Nope', $operands));
-        self::assertSame('be of type class-string, int given', Guards::className()(1, $operands));
+        self::assertNull(Guards::className()(self::class));
+        self::assertSame('be an existing class, interface or enum', Guards::className()('Nope'));
+        self::assertSame('be of type class-string, int given', Guards::className()(1));
     }
 
     public function testRegularExpression(): void
     {
-        $operands = new Operands(['value' => new Operand(1, 'value')]);
-
-        self::assertNull(Guards::regularExpression()('/a/u', $operands));
-        self::assertSame('be of type string, null given', Guards::regularExpression()(null, $operands));
+        self::assertNull(Guards::regularExpression()('/a/u'));
+        self::assertSame('be of type string, null given', Guards::regularExpression()(null));
         self::assertSame(
             'be a valid regular expression (Unknown modifier \'k\')',
-            Guards::regularExpression()('/a/k', $operands),
+            Guards::regularExpression()('/a/k'),
         );
     }
 

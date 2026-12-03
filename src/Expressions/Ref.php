@@ -30,6 +30,6 @@ final readonly class Ref implements Expression
     {
         $node = $context->resolve($this);
 
-        return new Operand($node->value, $node->label(), $node->path, $node->defined);
+        return new Operand($node->value, $node, $node->path, $node->defined);
     }
 }

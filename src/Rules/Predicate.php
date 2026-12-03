@@ -80,7 +80,7 @@ final readonly class Predicate extends Rule
         return [new Violation(
             $this->code,
             $subject->path ?? [],
-            $subject->label . ' must ' . ($negated ? 'not ' : '') . $this->describe($operands),
+            $subject->label() . ' must ' . ($negated ? 'not ' : '') . $this->describe($operands),
             [...array_map(static fn(Operand $operand): mixed => $operand->value, $items), ...$this->options],
             $negated,
         )];
@@ -95,7 +95,7 @@ final readonly class Predicate extends Rule
         $labels = [];
 
         foreach ($operands->items as $name => $operand) {
-            $labels['{' . $name . '}'] = $operand->label;
+            $labels['{' . $name . '}'] = $operand->label();
         }
 
         return strtr($this->expectation, $labels);
@@ -106,7 +106,7 @@ final readonly class Predicate extends Rule
         return new Violation(
             Violation::INVALID,
             $operand->path ?? [],
-            $operand->label . ' must ' . $expectation,
+            $operand->label() . ' must ' . $expectation,
             ['value' => $operand->value, 'rule' => $this->code],
         );
     }

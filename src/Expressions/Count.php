@@ -27,6 +27,6 @@ final readonly class Count implements Expression
             );
         }
 
-        return new Operand(\count($operand->value), 'count of ' . $operand->label, $operand->path);
+        return $operand->measured(\count($operand->value), 'count');
     }
 }

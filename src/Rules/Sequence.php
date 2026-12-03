@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Rules;
 
-use Closure;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
@@ -40,10 +39,7 @@ final readonly class Sequence extends Rule
             return [];
         }
 
-        $alternatives = Logic::any(array_map(
-            static fn(Rule $rule): Closure => static fn(): array => $rule->check($context, true),
-            $this->rules,
-        ));
+        $alternatives = Logic::any(Logic::in($this->rules, $context), true);
 
         return $alternatives === null ? [] : [Violation::anyOf($alternatives)];
     }
