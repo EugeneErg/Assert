@@ -1,35 +1,54 @@
 {
-  "name": "eugene-erg/assert",
-  "type": "project",
-  "description": "Assert",
-  "license": "MIT",
-  "require": {
-    "php": "^8.3"
-  },
-  "autoload": {
-    "psr-4": {
-      "EugeneErg\\Assert\\": "src/"
+    "name": "eugene-erg/assert",
+    "type": "library",
+    "description": "Composable, reusable validation rules with references between fields and structured violations",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "ext-mbstring": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "EugeneErg\\Assert\\": "src/"
+        }
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.31",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EugeneErg\\Assert\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "infection/extension-installer": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "test": "phpunit",
+        "coverage": "phpunit --coverage-text --coverage-html=var/coverage",
+        "infection": "infection --threads=max --show-mutations",
+        "check": [
+            "@cs",
+            "@stan",
+            "@test",
+            "@infection"
+        ]
     }
-  },
-  "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3.58",
-    "phpstan/phpstan": "^1.11",
-    "phpunit/phpunit": "^10.5",
-    "eugene-erg/open-api": "^1.0.0"
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "Tests\\": "tests/"
-    }
-  },
-  "config": {
-    "optimize-autoloader": true,
-    "sort-packages": true,
-    "allow-plugins": {
-      "pestphp/pest-plugin": true,
-      "php-http/discovery": true
-    }
-  },
-  "minimum-stability": "stable",
-  "prefer-stable": true
 }
