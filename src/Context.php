@@ -7,6 +7,7 @@ namespace EugeneErg\Assert;
 use ArrayAccess;
 use EugeneErg\Assert\Expressions\Ref;
 use LogicException;
+use Traversable;
 
 /**
  * A node of the validated data: its value, where it lies and its parent node.
@@ -43,6 +44,33 @@ final readonly class Context
         [$defined, $value] = self::read($this->value, $key);
 
         return new self($value, [...$this->path, $key], $this, $defined && $this->defined);
+    }
+
+    /**
+     * The keys of an array, of a Traversable object, or the public properties of another object;
+     * null for anything else.
+     *
+     * @return null|list<int|string>
+     */
+    public function keys(): ?array
+    {
+        if (\is_array($this->value)) {
+            return array_keys($this->value);
+        }
+
+        if ($this->value instanceof Traversable) {
+            $keys = [];
+
+            foreach ($this->value as $key => $item) {
+                if (\is_int($key) || \is_string($key)) {
+                    $keys[] = $key;
+                }
+            }
+
+            return $keys;
+        }
+
+        return \is_object($this->value) ? array_keys(get_object_vars($this->value)) : null;
     }
 
     /**

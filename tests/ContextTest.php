@@ -8,6 +8,7 @@ use ArrayObject;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Tests\Fixtures\Point;
+use Generator;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -66,6 +67,37 @@ final class ContextTest extends TestCase
         yield 'private property is not visible' => [new Point(3, 4), 'hidden', false, null];
 
         yield 'scalar' => ['abc', 0, false, null];
+    }
+
+    /**
+     * @param null|list<int|string> $expected
+     */
+    #[DataProvider('provideKeysCases')]
+    public function testKeys(mixed $value, ?array $expected): void
+    {
+        self::assertSame($expected, Context::root($value)->keys());
+    }
+
+    /**
+     * @return iterable<string, array{mixed, null|list<int|string>}>
+     */
+    public static function provideKeysCases(): iterable
+    {
+        yield 'array' => [['a' => 1, 2 => 3], ['a', 2]];
+
+        yield 'Traversable' => [new ArrayObject(['a' => 1, 2 => 3]), ['a', 2]];
+
+        yield 'Traversable with keys that are not keys' => [(static function (): Generator {
+            yield 'a' => 1;
+
+            yield 1.5 => 2;
+
+            yield 3 => 3;
+        })(), ['a', 3]];
+
+        yield 'public properties' => [new Point(1, 2), ['x']];
+
+        yield 'scalar' => ['abc', null];
     }
 
     public function testChildOfUndefinedIsUndefined(): void

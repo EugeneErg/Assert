@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert;
 
 use Closure;
+use DateTimeImmutable;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\Length;
@@ -14,6 +15,7 @@ use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\When;
@@ -140,6 +142,17 @@ final class Assert
     }
 
     // Presence and types
+
+    /**
+     * The required keys must be present and, unless $extra, no other key than the required and optional ones.
+     *
+     * @param list<int|string> $required
+     * @param list<int|string> $optional
+     */
+    public static function keys(Ref $subject, array $required = [], array $optional = [], bool $extra = false): Keys
+    {
+        return new Keys($subject, $required, $optional, $extra);
+    }
 
     /**
      * The referenced key must be present (its value may be null).
@@ -399,6 +412,78 @@ final class Assert
             static fn(Operands $operands): bool => Guards::regularExpressionError($operands->string('value')) === null,
             'be a valid regular expression',
             ['value' => Guards::type('string')],
+        );
+    }
+
+    // Formats
+
+    /**
+     * An email address as PHP's filter_var() accepts it; with $unicode, also with non-ASCII characters in the local part.
+     */
+    public static function email(mixed $subject, bool $unicode = false): Predicate
+    {
+        $options = $unicode ? ['flags' => FILTER_FLAG_EMAIL_UNICODE] : [];
+
+        return self::format('email', $subject, static fn(string $value): bool => filter_var($value, FILTER_VALIDATE_EMAIL, $options) !== false, 'be an email address', ['unicode' => $unicode]);
+    }
+
+    /**
+     * A UUID in its canonical form, any version: 8-4-4-4-12 hexadecimal digits.
+     */
+    public static function uuid(mixed $subject): Predicate
+    {
+        return self::format('uuid', $subject, static fn(string $value): bool => preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $value) === 1, 'be a UUID');
+    }
+
+    /**
+     * An absolute URL with one of the schemes.
+     *
+     * @param non-empty-list<string> $schemes
+     */
+    public static function url(mixed $subject, array $schemes = ['http', 'https']): Predicate
+    {
+        return self::format(
+            'url',
+            $subject,
+            static fn(string $value): bool => filter_var($value, FILTER_VALIDATE_URL) !== false
+                && \in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), $schemes, true),
+            'be a URL (' . implode(', ', $schemes) . ')',
+            ['schemes' => $schemes],
+        );
+    }
+
+    /**
+     * A date written exactly in the format of DateTimeImmutable::createFromFormat(): "2026-02-30" is not a Y-m-d date.
+     */
+    public static function dateFormat(mixed $subject, string $format): Predicate
+    {
+        return self::format(
+            'dateFormat',
+            $subject,
+            static function (string $value) use ($format): bool {
+                // "!" resets the fields the format does not set; otherwise they come from now, and "2026-02" read on the 30th is March
+                $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+
+                return $date !== false && $date->format($format) === $value;
+            },
+            'be a date in the format ' . $format,
+            ['format' => $format],
+        );
+    }
+
+    /**
+     * @param Closure(string): bool $test
+     * @param array<string, mixed>  $options
+     */
+    private static function format(string $code, mixed $subject, Closure $test, string $expectation, array $options = []): Predicate
+    {
+        return new Predicate(
+            $code,
+            ['value' => self::expression($subject)],
+            static fn(Operands $operands): bool => $test($operands->string('value')),
+            $expectation,
+            ['value' => Guards::type('string')],
+            $options,
         );
     }
 

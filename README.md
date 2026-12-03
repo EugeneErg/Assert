@@ -84,12 +84,13 @@ Assert::lessThan($from, $to)->assert();
 |---|---|
 | Chains | `key`, `that` |
 | Logic | `all`, `any`, `not`, `each`, `some`, `when`, `optional` |
-| Presence | `exists` |
+| Presence | `exists`, `keys($x, required: [...], optional: [...], extra: false)` |
 | Types | `type($x, 'int\|string')`, `isString`, `isInteger`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
 | Classes | `isA`, `isSubclassOf` (class names are accepted only with `allowString: true`) |
 | Values | `equal` (strict by default), `in`, `empty`, `callback` |
 | Comparison | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between` |
 | Strings | `matchesRegularExpression`, `isRegularExpression` |
+| Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')` |
 
 Comparison is strict about kinds. Numbers compare with numbers, strings with strings, and dates with dates. `"10"` is never compared with `9` silently: you get a violation with code `invalid` instead.
 

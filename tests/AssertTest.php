@@ -24,6 +24,7 @@ use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Logic;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
@@ -60,6 +61,7 @@ use stdClass;
 #[UsesClass(AllOf::class)]
 #[UsesClass(AnyOf::class)]
 #[UsesClass(Each::class)]
+#[UsesClass(Keys::class)]
 #[UsesClass(Logic::class)]
 #[UsesClass(Not::class)]
 #[UsesClass(Predicate::class)]
@@ -83,6 +85,7 @@ final class AssertTest extends TestCase
     #[DataProvider('provideIteration')]
     #[DataProvider('provideReferences')]
     #[DataProvider('provideConditions')]
+    #[DataProvider('provideFormats')]
     public function testMessages(Closure $rule, mixed $data, array $expected): void
     {
         $rule = $rule();
@@ -585,6 +588,60 @@ final class AssertTest extends TestCase
     /**
      * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
      */
+    public static function provideFormats(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'keys' => [static fn(): Rule => Assert::keys($v, ['id'], ['name']), ['name' => 'a', 'x' => 1], ['id must exist', 'x must not exist']];
+
+        yield 'keys, extra allowed' => [static fn(): Rule => Assert::keys($v, ['id'], extra: true), ['id' => 1, 'x' => 1], []];
+
+        yield 'keys, defaults' => [static fn(): Rule => Assert::keys($v), ['x' => 1], ['x must not exist']];
+
+        yield 'email' => [static fn(): Rule => Assert::email($v), 'a@example.com', []];
+
+        yield 'email: fails' => [static fn(): Rule => Assert::email($v), 'a@', ['value must be an email address']];
+
+        yield 'email: unicode needs the flag' => [static fn(): Rule => Assert::email($v), 'жена@example.com', ['value must be an email address']];
+
+        yield 'email: unicode' => [static fn(): Rule => Assert::email($v, true), 'жена@example.com', []];
+
+        yield 'email: not a string' => [static fn(): Rule => Assert::email($v), 5, ['value must be of type string, int given']];
+
+        yield 'uuid' => [static fn(): Rule => Assert::uuid($v), '123E4567-e89b-12d3-a456-426614174000', []];
+
+        yield 'uuid: fails' => [static fn(): Rule => Assert::uuid($v), '123e4567e89b12d3a456426614174000', ['value must be a UUID']];
+
+        yield 'uuid: no trailing newline' => [static fn(): Rule => Assert::uuid($v), "123e4567-e89b-12d3-a456-426614174000\n", ['value must be a UUID']];
+
+        yield 'uuid: anchored at the start' => [static fn(): Rule => Assert::uuid($v), 'x123e4567-e89b-12d3-a456-426614174000', ['value must be a UUID']];
+
+        yield 'url' => [static fn(): Rule => Assert::url($v), 'https://example.com/a?b=c', []];
+
+        yield 'url: scheme is case-insensitive' => [static fn(): Rule => Assert::url($v), 'HTTP://example.com', []];
+
+        yield 'url: other scheme' => [static fn(): Rule => Assert::url($v), 'ftp://example.com', ['value must be a URL (http, https)']];
+
+        yield 'url: given schemes' => [static fn(): Rule => Assert::url($v, ['ftp', 'sftp']), 'ftp://example.com', []];
+
+        yield 'url: given schemes, fails' => [static fn(): Rule => Assert::url($v, ['ftp', 'sftp']), 'https://example.com', ['value must be a URL (ftp, sftp)']];
+
+        yield 'url: not a URL' => [static fn(): Rule => Assert::url($v), 'example.com', ['value must be a URL (http, https)']];
+
+        yield 'date' => [static fn(): Rule => Assert::dateFormat($v, 'Y-m-d'), '2026-02-28', []];
+
+        yield 'date: no such day' => [static fn(): Rule => Assert::dateFormat($v, 'Y-m-d'), '2026-02-30', ['value must be a date in the format Y-m-d']];
+
+        yield 'date: not a date' => [static fn(): Rule => Assert::dateFormat($v, 'Y-m-d'), 'today', ['value must be a date in the format Y-m-d']];
+
+        yield 'date: no time is taken from now' => [static fn(): Rule => Assert::dateFormat($v, 'H:i'), '10:30', []];
+
+        yield 'date: not a string' => [static fn(): Rule => Assert::dateFormat($v, 'Y-m-d'), 20260228, ['value must be of type string, int given']];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
     public static function provideConditions(): iterable
     {
         $age = Assert::ref('age');
@@ -661,6 +718,14 @@ final class AssertTest extends TestCase
         yield 'equal' => [static fn(): Rule => Assert::equal($v, 1, false), 2, ['value' => 2, 'expected' => 1, 'strict' => false]];
 
         yield 'in' => [static fn(): Rule => Assert::in($v, ['a']), 'c', ['value' => 'c', 'choices' => ['a'], 'strict' => true]];
+
+        yield 'email' => [static fn(): Rule => Assert::email($v, true), 'a', ['value' => 'a', 'unicode' => true]];
+
+        yield 'uuid' => [static fn(): Rule => Assert::uuid($v), 'a', ['value' => 'a']];
+
+        yield 'url' => [static fn(): Rule => Assert::url($v), 'a', ['value' => 'a', 'schemes' => ['http', 'https']]];
+
+        yield 'date' => [static fn(): Rule => Assert::dateFormat($v, 'Y'), 'a', ['value' => 'a', 'format' => 'Y']];
     }
 
     public function testViolationDetails(): void

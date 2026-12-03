@@ -23,6 +23,7 @@ use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Logic;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
@@ -58,6 +59,7 @@ use stdClass;
 #[UsesClass(AllOf::class)]
 #[UsesClass(AnyOf::class)]
 #[UsesClass(Each::class)]
+#[UsesClass(Keys::class)]
 #[UsesClass(Logic::class)]
 #[UsesClass(Not::class)]
 #[UsesClass(Predicate::class)]
@@ -151,6 +153,24 @@ final class ChainTest extends TestCase
         yield 'between, exclusive' => [static fn(): Rule => Assert::key('x')->between(1, 3, false, false), ['x' => 3], ['x must be greater than 1 and less than 3']];
 
         yield 'matchesRegularExpression' => [static fn(): Rule => Assert::key('x')->matchesRegularExpression('/a/'), ['x' => 'b'], ['x must match "/a/"']];
+
+        yield 'keys' => [static fn(): Rule => Assert::key('u')->keys(['id'], ['name']), ['u' => ['x' => 1]], ['u.id must exist', 'u.x must not exist']];
+
+        yield 'keys, extra allowed' => [static fn(): Rule => Assert::key('u')->keys(['id'], extra: true), ['u' => ['id' => 1, 'x' => 1]], []];
+
+        yield 'keys, defaults' => [static fn(): Rule => Assert::key('u')->keys(), ['u' => ['x' => 1]], ['u.x must not exist']];
+
+        yield 'email' => [static fn(): Rule => Assert::key('x')->email(), ['x' => 'жена@example.com'], ['x must be an email address']];
+
+        yield 'email, unicode' => [static fn(): Rule => Assert::key('x')->email(true), ['x' => 'жена@example.com'], []];
+
+        yield 'uuid' => [static fn(): Rule => Assert::key('x')->uuid(), ['x' => 'a'], ['x must be a UUID']];
+
+        yield 'url' => [static fn(): Rule => Assert::key('x')->url(), ['x' => 'ftp://a.b'], ['x must be a URL (http, https)']];
+
+        yield 'url, schemes' => [static fn(): Rule => Assert::key('x')->url(['ftp']), ['x' => 'ftp://a.b'], []];
+
+        yield 'dateFormat' => [static fn(): Rule => Assert::key('x')->dateFormat('Y-m-d'), ['x' => '2026-13-01'], ['x must be a date in the format Y-m-d']];
 
         yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
     }
@@ -261,6 +281,8 @@ final class ChainTest extends TestCase
         yield 'optional' => [static fn(Chain $chain): Chain => $chain->optional()];
 
         yield 'exists' => [static fn(Chain $chain): Chain => $chain->exists()];
+
+        yield 'keys' => [static fn(Chain $chain): Chain => $chain->keys()];
 
         yield 'each' => [static fn(Chain $chain): Chain => $chain->each(Assert::isString(Assert::value()))];
 
