@@ -10,11 +10,16 @@ use Override;
 
 final readonly class Literal implements Expression
 {
-    public function __construct(public mixed $value) {}
+    private Operand $operand;
+
+    public function __construct(public mixed $value)
+    {
+        $this->operand = new Operand($value, Format::value($value));
+    }
 
     #[Override]
     public function evaluate(Context $context): Operand
     {
-        return new Operand($this->value, Format::value($this->value));
+        return $this->operand;
     }
 }

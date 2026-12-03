@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Rules;
 
-use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
-use EugeneErg\Assert\Guards;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Generator;
@@ -29,24 +27,22 @@ final readonly class Each extends Rule
     public function check(Context $context, bool $negated = false): array
     {
         $node = $context->resolve($this->subject);
-        $expectation = Guards::type('iterable')($node->value);
-
-        if ($expectation !== null) {
+        if (!is_iterable($node->value)) {
             return [new Violation(
                 Violation::INVALID,
                 $node->path,
-                $node->label() . ' must ' . $expectation,
+                $node->label() . ' must be of type iterable, ' . get_debug_type($node->value) . ' given',
                 ['value' => $node->value, 'rule' => $this->some ? Violation::SOME : 'each'],
             )];
         }
 
-        $checks = $this->checks($node, $negated);
+        $checks = $this->checks($node);
 
         if ($this->some === $negated) {
-            return Logic::all($checks);
+            return Logic::all($checks, $negated);
         }
 
-        $alternatives = Logic::any($checks);
+        $alternatives = Logic::any($checks, $negated);
 
         return match ($alternatives) {
             null => [],
@@ -62,9 +58,9 @@ final readonly class Each extends Rule
     }
 
     /**
-     * @return Generator<Closure(): list<Violation>>
+     * @return Generator<array{Rule, Context}>
      */
-    private function checks(Context $node, bool $negated): Generator
+    private function checks(Context $node): Generator
     {
         /** @var iterable<mixed, mixed> $elements */
         $elements = $node->value;
@@ -74,7 +70,7 @@ final readonly class Each extends Rule
             $child = $node->element(\is_int($key) || \is_string($key) ? $key : $index, $element);
             ++$index;
 
-            yield fn(): array => $this->rule->check($child, $negated);
+            yield [$this->rule, $child];
         }
     }
 }

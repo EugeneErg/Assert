@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Rules;
 
-use Closure;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
@@ -26,16 +25,13 @@ final readonly class AllOf extends Rule
     #[Override]
     public function check(Context $context, bool $negated = false): array
     {
-        $checks = array_map(
-            static fn(Rule $rule): Closure => static fn(): array => $rule->check($context, $negated),
-            $this->rules,
-        );
+        $checks = Logic::in($this->rules, $context);
 
         if (!$negated) {
-            return Logic::all($checks);
+            return Logic::all($checks, $negated);
         }
 
-        $alternatives = Logic::any($checks);
+        $alternatives = Logic::any($checks, $negated);
 
         return $alternatives === null ? [] : [Violation::anyOf($alternatives)];
     }

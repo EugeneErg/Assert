@@ -1,0 +1,19 @@
+{
+    "name": "eugene-erg/assert-benchmarks",
+    "description": "Benchmarks of eugene-erg/assert against Laravel validation and Respect\\Validation",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "eugene-erg/assert": "*@dev",
+        "illuminate/translation": "^13.0",
+        "illuminate/validation": "^13.0",
+        "respect/validation": "^2.4"
+    },
+    "repositories": [
+        { "type": "path", "url": "..", "options": { "symlink": true } }
+    ],
+    "config": {
+        "sort-packages": true
+    }
+}

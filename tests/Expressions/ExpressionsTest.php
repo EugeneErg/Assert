@@ -40,10 +40,7 @@ final class ExpressionsTest extends TestCase
 
         self::assertSame(1, $ref->level);
         self::assertSame(['a', 0], $ref->path);
-        self::assertEquals(
-            new Operand(5, 'a[0]', ['a', 0]),
-            $ref->evaluate(Context::root(['a' => [5]])->child('b')),
-        );
+        self::assertSame(self::expected(5, 'a[0]', ['a', 0]), self::describe($ref->evaluate(Context::root(['a' => [5]])->child('b'))));
     }
 
     /**
@@ -51,7 +48,7 @@ final class ExpressionsTest extends TestCase
      */
     public function testRefToMissingKey(): void
     {
-        self::assertEquals(new Operand(null, 'a', ['a'], false), (new Ref(0, 'a'))->evaluate(Context::root([])));
+        self::assertSame(self::expected(null, 'a', ['a'], false), self::describe((new Ref(0, 'a'))->evaluate(Context::root([]))));
     }
 
     public function testRefPathIsAList(): void
@@ -72,7 +69,7 @@ final class ExpressionsTest extends TestCase
      */
     public function testLiteral(): void
     {
-        self::assertEquals(new Operand('a', '"a"'), (new Literal('a'))->evaluate(Context::root(null)));
+        self::assertSame(self::expected('a', '"a"'), self::describe((new Literal('a'))->evaluate(Context::root(null))));
     }
 
     /**
@@ -82,7 +79,7 @@ final class ExpressionsTest extends TestCase
     {
         $context = Context::root(['s' => 'ёж']);
 
-        self::assertEquals(new Operand(2, 'length of s', ['s']), (new Length(new Ref(0, 's')))->evaluate($context));
+        self::assertSame(self::expected(2, 'length of s', ['s']), self::describe((new Length(new Ref(0, 's')))->evaluate($context)));
     }
 
     public function testLengthOfNotString(): void
@@ -91,7 +88,7 @@ final class ExpressionsTest extends TestCase
             (new Length(new Literal(5)))->evaluate(Context::root(null));
             self::fail('No exception');
         } catch (InvalidOperand $exception) {
-            self::assertEquals(new Operand(5, '5'), $exception->operand);
+            self::assertSame(self::expected(5, '5'), self::describe($exception->operand));
             self::assertSame('be of type string, int given', $exception->expectation);
             self::assertSame('5 must be of type string, int given', $exception->getMessage());
         }
@@ -102,8 +99,15 @@ final class ExpressionsTest extends TestCase
      */
     public function testCount(): void
     {
-        self::assertEquals(new Operand(2, 'count of [1, 2]'), (new Count(new Literal([1, 2])))->evaluate(Context::root(null)));
-        self::assertEquals(new Operand(1, 'count of value', []), (new Count(new Ref()))->evaluate(Context::root(new ArrayObject([1]))));
+        self::assertSame(self::expected(2, 'count of [1, 2]'), self::describe((new Count(new Literal([1, 2])))->evaluate(Context::root(null))));
+        self::assertSame(self::expected(1, 'count of value', []), self::describe((new Count(new Ref()))->evaluate(Context::root(new ArrayObject([1])))));
+    }
+
+    public function testMeasureOfAMeasure(): void
+    {
+        $operand = (new Operand([1], 'tags', ['tags']))->measured(1, 'count')->measured(1, 'length');
+
+        self::assertSame(self::expected(1, 'length of count of tags', ['tags']), self::describe($operand));
     }
 
     /**
@@ -115,5 +119,23 @@ final class ExpressionsTest extends TestCase
         $this->expectExceptionMessage('"a" must be of type array|Countable, string given');
 
         (new Count(new Literal('a')))->evaluate(Context::root(null));
+    }
+
+    /**
+     * @param null|list<int|string> $path
+     *
+     * @return array{mixed, string, null|list<int|string>, bool}
+     */
+    private static function expected(mixed $value, string $label, ?array $path = null, bool $defined = true): array
+    {
+        return [$value, $label, $path, $defined];
+    }
+
+    /**
+     * @return array{mixed, string, null|list<int|string>, bool}
+     */
+    private static function describe(Operand $operand): array
+    {
+        return [$operand->value, $operand->label(), $operand->path, $operand->defined];
     }
 }

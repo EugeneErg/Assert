@@ -34,6 +34,12 @@ final readonly class Context
      */
     public function child(int|string $key): self
     {
+        if (\is_array($this->value)) {
+            $defined = \array_key_exists($key, $this->value);
+
+            return new self($defined ? $this->value[$key] : null, [...$this->path, $key], $this, $defined && $this->defined);
+        }
+
         [$defined, $value] = self::read($this->value, $key);
 
         return new self($value, [...$this->path, $key], $this, $defined && $this->defined);
@@ -85,10 +91,6 @@ final readonly class Context
      */
     private static function read(mixed $container, int|string $key): array
     {
-        if (\is_array($container)) {
-            return \array_key_exists($key, $container) ? [true, $container[$key]] : [false, null];
-        }
-
         if ($container instanceof ArrayAccess) {
             return $container->offsetExists($key) ? [true, $container->offsetGet($key)] : [false, null];
         }

@@ -27,6 +27,9 @@ use Override;
  */
 final readonly class Chain extends Rule
 {
+    /** the rules with the flags applied, built once; null while there are no rules */
+    private ?Rule $rule;
+
     /**
      * @param Expression $root    the subject the chain was started on; optional() and nullable() look at it
      * @param Expression $subject what the next rule checks: the root, or its length or count
@@ -38,7 +41,9 @@ final readonly class Chain extends Rule
         public array $rules = [],
         public bool $optional = false,
         public bool $nullable = false,
-    ) {}
+    ) {
+        $this->rule = $rules === [] ? null : $this->compile(...$rules);
+    }
 
     public static function of(mixed $subject): self
     {
@@ -53,21 +58,7 @@ final readonly class Chain extends Rule
     #[Override]
     public function check(Context $context, bool $negated = false): array
     {
-        if ($this->rules === []) {
-            throw new LogicException('The chain has no rules.');
-        }
-
-        $rule = new Sequence(...$this->rules);
-
-        if ($this->nullable) {
-            $rule = new When(Assert::not(Assert::isNull($this->root)), $rule);
-        }
-
-        if ($this->optional) {
-            $rule = new When(Assert::exists($this->ref()), $rule);
-        }
-
-        return $rule->check($context, $negated);
+        return ($this->rule ?? throw new LogicException('The chain has no rules.'))->check($context, $negated);
     }
 
     /**
@@ -267,6 +258,17 @@ final readonly class Chain extends Rule
     public function isRegularExpression(): self
     {
         return $this->rule(Assert::isRegularExpression($this->subject));
+    }
+
+    private function compile(Rule $first, Rule ...$rules): Rule
+    {
+        $rule = new Sequence($first, ...$rules);
+
+        if ($this->nullable) {
+            $rule = new When(Assert::not(Assert::isNull($this->root)), $rule);
+        }
+
+        return $this->optional ? new When(Assert::exists($this->ref()), $rule) : $rule;
     }
 
     /**

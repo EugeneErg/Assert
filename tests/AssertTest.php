@@ -709,6 +709,52 @@ final class AssertTest extends TestCase
         ));
     }
 
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideLiteralsThatPassAGuardDropItCases')]
+    public function testLiteralsThatPassAGuardDropIt(Predicate $rule, array $expected): void
+    {
+        self::assertSame($expected, array_keys($rule->guards));
+    }
+
+    /**
+     * @return iterable<string, array{Predicate, list<string>}>
+     */
+    public static function provideLiteralsThatPassAGuardDropItCases(): iterable
+    {
+        $v = Assert::value();
+        $x = Assert::ref('x');
+
+        yield 'comparison, literal limit' => [Assert::lessThan($v, 5), ['value']];
+
+        yield 'comparison, reference' => [Assert::lessThan($v, $x), ['value', 'limit']];
+
+        yield 'comparison, broken literal' => [Assert::lessThan($v, [1]), ['value', 'limit']];
+
+        yield 'between, literal' => [Assert::between($v, 1, 10), ['value', 'to']];
+
+        yield 'between, reference' => [Assert::between($v, $x, 10), ['value', 'to', 'from']];
+
+        yield 'pattern, literal' => [Assert::matchesRegularExpression($v, '/a/'), ['value']];
+
+        yield 'pattern, broken literal' => [Assert::matchesRegularExpression($v, '/a'), ['value', 'pattern']];
+
+        yield 'pattern, reference' => [Assert::matchesRegularExpression($v, $x), ['value', 'pattern']];
+
+        yield 'choices, literal' => [Assert::in($v, ['a']), []];
+
+        yield 'choices, broken literal' => [Assert::in($v, 'a'), ['choices']];
+
+        yield 'class, literal' => [Assert::isA($v, Countable::class), []];
+
+        yield 'class, broken literal' => [Assert::isA($v, 'Nope'), ['class']];
+
+        yield 'subclass, literal' => [Assert::isSubclassOf($v, Countable::class), []];
+
+        yield 'subclass, reference' => [Assert::isSubclassOf($v, $x), ['class']];
+    }
+
     public function testUnknownType(): void
     {
         $this->expectException(InvalidArgumentException::class);

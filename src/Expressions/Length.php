@@ -23,6 +23,6 @@ final readonly class Length implements Expression
             throw new InvalidOperand($operand, 'be of type string, ' . get_debug_type($operand->value) . ' given');
         }
 
-        return new Operand(mb_strlen($operand->value), 'length of ' . $operand->label, $operand->path);
+        return $operand->measured(mb_strlen($operand->value), 'length');
     }
 }

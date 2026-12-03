@@ -86,17 +86,42 @@ final class CombinatorsTest extends TestCase
 
     public function testLogicAnyStopsAtFirstPass(): void
     {
-        $calls = 0;
-        $pass = static function () use (&$calls): array {
-            ++$calls;
-
-            return [];
+        $counter = new class {
+            public int $calls = 0;
         };
+        $pass = new readonly class ($counter) extends Rule {
+            public function __construct(private object $counter) {}
 
-        self::assertNull(Logic::any([$pass, $pass]));
-        self::assertSame(1, $calls);
-        self::assertSame([], Logic::any([]));
-        self::assertSame([], Logic::all([]));
+            #[Override]
+            public function check(Context $context, bool $negated = false): array
+            {
+                \assert(property_exists($this->counter, 'calls') && \is_int($this->counter->calls));
+                ++$this->counter->calls;
+
+                return [];
+            }
+        };
+        $root = Context::root(null);
+
+        self::assertNull(Logic::any([[$pass, $root], [$pass, $root]], false));
+        self::assertSame(1, $counter->calls);
+        self::assertSame([], Logic::any([], false));
+        self::assertSame([], Logic::all([], false));
+    }
+
+    public function testLogicPassesNegationAndContext(): void
+    {
+        $root = Context::root(null);
+        $child = $root->element(0, null);
+        $a = self::fact('a', true);
+
+        self::assertEquals([self::violation('a', true)], Logic::all([[$a, $root]], true));
+        self::assertEquals([[self::violation('a', true)]], Logic::any([[$a, $root]], true));
+        self::assertSame([[$a, $root], [$a, $root]], Logic::in([$a, $a], $root));
+        self::assertEquals(
+            [new Violation('true', [0], 'NULL')],
+            Logic::all([[self::mustBeTrue(), $child]], false),
+        );
     }
 
     public function testEach(): void

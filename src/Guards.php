@@ -28,35 +28,43 @@ final class Guards
     }
 
     /**
-     * A number, a string or a date; with $sameKindAs, of the same kind as that operand,
+     * A number, a string or a date.
+     *
+     * @return Closure(mixed): ?string
+     */
+    public static function comparable(): Closure
+    {
+        return static fn(mixed $value): ?string => self::kind($value) === null
+            ? 'be of type int|float|string|' . DateTimeInterface::class . ', ' . get_debug_type($value) . ' given'
+            : null;
+    }
+
+    /**
+     * A number, a string or a date of the same kind as the other operand,
      * so that "10" is never silently compared with 9.
      *
      * @return Closure(mixed, Operands): ?string
      */
-    public static function comparable(?string $sameKindAs = null): Closure
+    public static function comparableWith(string $other): Closure
     {
-        return static function (mixed $value, Operands $operands) use ($sameKindAs): ?string {
+        return static function (mixed $value, Operands $operands) use ($other): ?string {
             $kind = self::kind($value);
 
             if ($kind === null) {
-                return 'be of type int|float|string|' . DateTimeInterface::class . ', ' . get_debug_type($value) . ' given';
+                return self::comparable()($value);
             }
 
-            if ($sameKindAs === null) {
-                return null;
-            }
-
-            $other = $operands->get($sameKindAs);
-            $otherKind = self::kind($other->value);
+            $operand = $operands->get($other);
+            $otherKind = self::kind($operand->value);
 
             return $otherKind === null || $otherKind === $kind
                 ? null
-                : 'be of type ' . $otherKind . ' to compare with ' . $other->label . ', ' . get_debug_type($value) . ' given';
+                : 'be of type ' . $otherKind . ' to compare with ' . $operand->label() . ', ' . get_debug_type($value) . ' given';
         };
     }
 
     /**
-     * @return Closure(mixed, Operands): ?string
+     * @return Closure(mixed): ?string
      */
     public static function className(): Closure
     {
@@ -68,7 +76,7 @@ final class Guards
     }
 
     /**
-     * @return Closure(mixed, Operands): ?string
+     * @return Closure(mixed): ?string
      */
     public static function regularExpression(): Closure
     {

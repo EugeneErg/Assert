@@ -18,6 +18,6 @@ final class InvalidOperand extends Exception
      */
     public function __construct(public readonly Operand $operand, public readonly string $expectation)
     {
-        parent::__construct($operand->label . ' must ' . $expectation);
+        parent::__construct($operand->label() . ' must ' . $expectation);
     }
 }
