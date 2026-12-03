@@ -2,6 +2,8 @@
 
 Composable, reusable validation rules for PHP 8.3+.
 
+**Documentation:** https://eugeneerg.github.io/assert-docs/: guides, every rule with its message, recipes.
+
 - **Chains for the common case.** `Assert::key('email')->isString()->matchesRegularExpression('/@/')`, with `optional()`, `nullable()`, `length()` and `count()`.
 - **One entry point for everything else.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
 - **References between fields.** Compare `min` with `max`, or an item with a limit two levels up.
