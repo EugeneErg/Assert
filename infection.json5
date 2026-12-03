@@ -10,7 +10,11 @@
     },
     "tmpDir": "var/infection",
     "mutators": {
-        "@default": true
+        "@default": true,
+        // without "!" the result depends on today's date (day overflow), which no test can pin down
+        "ConcatOperandRemoval": {
+            "ignoreSourceCodeByRegex": [".*createFromFormat\\('!' \\. \\$format.*"]
+        }
     },
     "minMsi": 100,
     "minCoveredMsi": 100

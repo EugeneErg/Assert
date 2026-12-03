@@ -119,6 +119,38 @@ final readonly class Chain extends Rule
         return $this->rule(new Each($this->ref(), $rule, true));
     }
 
+    /**
+     * @param list<int|string> $required
+     * @param list<int|string> $optional
+     */
+    public function keys(array $required = [], array $optional = [], bool $extra = false): self
+    {
+        return $this->rule(Assert::keys($this->ref(), $required, $optional, $extra));
+    }
+
+    public function email(bool $unicode = false): self
+    {
+        return $this->rule(Assert::email($this->subject, $unicode));
+    }
+
+    public function uuid(): self
+    {
+        return $this->rule(Assert::uuid($this->subject));
+    }
+
+    /**
+     * @param non-empty-list<string> $schemes
+     */
+    public function url(array $schemes = ['http', 'https']): self
+    {
+        return $this->rule(Assert::url($this->subject, $schemes));
+    }
+
+    public function dateFormat(string $format): self
+    {
+        return $this->rule(Assert::dateFormat($this->subject, $format));
+    }
+
     public function exists(): self
     {
         return $this->rule(Assert::exists($this->ref()));
