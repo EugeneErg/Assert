@@ -26,6 +26,7 @@ use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\Logic;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Violation;
 use Exception;
@@ -59,6 +60,7 @@ use stdClass;
 #[UsesClass(Logic::class)]
 #[UsesClass(Not::class)]
 #[UsesClass(Predicate::class)]
+#[UsesClass(When::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 final class AssertTest extends TestCase
@@ -76,6 +78,7 @@ final class AssertTest extends TestCase
     #[DataProvider('provideLogic')]
     #[DataProvider('provideIteration')]
     #[DataProvider('provideReferences')]
+    #[DataProvider('provideConditions')]
     public function testMessages(Closure $rule, mixed $data, array $expected): void
     {
         $rule = $rule();
@@ -572,6 +575,48 @@ final class AssertTest extends TestCase
             static fn(): Rule => Assert::each(Assert::value(), Assert::lessThan(Assert::value(), Assert::count(Assert::parent()))),
             [0, 1, 5],
             ['[2] must be less than count of value'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideConditions(): iterable
+    {
+        $age = Assert::ref('age');
+        $optionalAge = static fn(): Rule => Assert::optional($age, Assert::isInteger($age));
+        $company = static fn(): Rule => Assert::when(
+            Assert::equal(Assert::ref('type'), 'company'),
+            Assert::isString(Assert::ref('vat')),
+            Assert::isNull(Assert::ref('vat')),
+        );
+
+        yield 'optional: missing passes' => [$optionalAge, [], []];
+
+        yield 'optional: present holds' => [$optionalAge, ['age' => 5], []];
+
+        yield 'optional: present fails' => [$optionalAge, ['age' => '5'], ['age must be of type int, string given']];
+
+        yield 'optional: null is checked' => [$optionalAge, ['age' => null], ['age must be of type int, null given']];
+
+        yield 'not optional: missing fails' => [static fn(): Rule => Assert::not($optionalAge()), [], ['age must exist']];
+
+        yield 'not optional: present fails' => [static fn(): Rule => Assert::not($optionalAge()), ['age' => 5], ['age must not be of type int, int given']];
+
+        yield 'not optional: holds' => [static fn(): Rule => Assert::not($optionalAge()), ['age' => 'x'], []];
+
+        yield 'when: then holds' => [$company, ['type' => 'company', 'vat' => 'DE1'], []];
+
+        yield 'when: then fails' => [$company, ['type' => 'company'], ['vat must be of type string, null given']];
+
+        yield 'when: else holds' => [$company, ['type' => 'person'], []];
+
+        yield 'when: else fails' => [$company, ['type' => 'person', 'vat' => 'DE1'], ['vat must be of type null, string given']];
+
+        yield 'when inside each' => [
+            static fn(): Rule => Assert::each(Assert::ref('items'), Assert::optional(Assert::ref('qty'), Assert::greaterThan(Assert::ref('qty'), 0))),
+            ['items' => [['qty' => 1], [], ['qty' => 0]]],
+            ['items[2].qty must be greater than 0'],
         ];
     }
 
