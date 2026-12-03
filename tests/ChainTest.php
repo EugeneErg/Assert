@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert\Tests;
+
+use ArrayObject;
+use Closure;
+use Countable;
+use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Chain;
+use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\InvalidOperand;
+use EugeneErg\Assert\Expressions\Length;
+use EugeneErg\Assert\Expressions\Literal;
+use EugeneErg\Assert\Expressions\Operand;
+use EugeneErg\Assert\Expressions\Operands;
+use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\Rules\AllOf;
+use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Logic;
+use EugeneErg\Assert\Rules\Not;
+use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Rules\Sequence;
+use EugeneErg\Assert\Rules\When;
+use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Violation;
+use Exception;
+use LogicException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use stdClass;
+
+/**
+ * @internal
+ */
+#[CoversClass(Chain::class)]
+#[UsesClass(Assert::class)]
+#[UsesClass(Context::class)]
+#[UsesClass(Count::class)]
+#[UsesClass(InvalidOperand::class)]
+#[UsesClass(Length::class)]
+#[UsesClass(Literal::class)]
+#[UsesClass(Operand::class)]
+#[UsesClass(Operands::class)]
+#[UsesClass(Ref::class)]
+#[UsesClass(Format::class)]
+#[UsesClass(Guards::class)]
+#[UsesClass(Rule::class)]
+#[UsesClass(AllOf::class)]
+#[UsesClass(AnyOf::class)]
+#[UsesClass(Each::class)]
+#[UsesClass(Logic::class)]
+#[UsesClass(Not::class)]
+#[UsesClass(Predicate::class)]
+#[UsesClass(Sequence::class)]
+#[UsesClass(When::class)]
+#[UsesClass(Types::class)]
+#[UsesClass(Violation::class)]
+final class ChainTest extends TestCase
+{
+    /**
+     * @param Closure(): Rule $rule
+     * @param list<string>    $expected
+     */
+    #[DataProvider('provideRules')]
+    #[DataProvider('provideChains')]
+    public function testMessages(Closure $rule, mixed $data, array $expected): void
+    {
+        self::assertSame(
+            $expected,
+            array_map(static fn(Violation $violation): string => $violation->message, $rule()->violations($data)),
+        );
+    }
+
+    /**
+     * Every rule method, failing.
+     *
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideRules(): iterable
+    {
+        yield 'exists' => [static fn(): Rule => Assert::key('x')->exists(), [], ['x must exist']];
+
+        yield 'type' => [static fn(): Rule => Assert::key('x')->type('int|null'), ['x' => 'a'], ['x must be of type int|null, string given']];
+
+        yield 'isString' => [static fn(): Rule => Assert::key('x')->isString(), ['x' => 1], ['x must be of type string, int given']];
+
+        yield 'isInteger' => [static fn(): Rule => Assert::key('x')->isInteger(), ['x' => 'a'], ['x must be of type int, string given']];
+
+        yield 'isFloat' => [static fn(): Rule => Assert::key('x')->isFloat(), ['x' => 1], ['x must be of type float, int given']];
+
+        yield 'isBool' => [static fn(): Rule => Assert::key('x')->isBool(), ['x' => 1], ['x must be of type bool, int given']];
+
+        yield 'isNull' => [static fn(): Rule => Assert::key('x')->isNull(), ['x' => 1], ['x must be of type null, int given']];
+
+        yield 'isArray' => [static fn(): Rule => Assert::key('x')->isArray(), ['x' => 1], ['x must be of type array, int given']];
+
+        yield 'isObject' => [static fn(): Rule => Assert::key('x')->isObject(), ['x' => 1], ['x must be of type object, int given']];
+
+        yield 'isIterable' => [static fn(): Rule => Assert::key('x')->isIterable(), ['x' => 1], ['x must be of type iterable, int given']];
+
+        yield 'isCallable' => [static fn(): Rule => Assert::key('x')->isCallable(), ['x' => 1], ['x must be of type callable, int given']];
+
+        yield 'isNumeric' => [static fn(): Rule => Assert::key('x')->isNumeric(), ['x' => 'a'], ['x must be of type numeric, string given']];
+
+        yield 'instanceOf' => [static fn(): Rule => Assert::key('x')->instanceOf(Countable::class), ['x' => new stdClass()], ['x must be of type Countable, stdClass given']];
+
+        yield 'isA' => [static fn(): Rule => Assert::key('x')->isA(Countable::class), ['x' => ArrayObject::class], ['x must be a "Countable"']];
+
+        yield 'isA with class names' => [static fn(): Rule => Assert::key('x')->isA(Countable::class, true), ['x' => ArrayObject::class], []];
+
+        yield 'isSubclassOf' => [static fn(): Rule => Assert::key('x')->isSubclassOf(Exception::class), ['x' => RuntimeException::class], ['x must be a subclass of "Exception"']];
+
+        yield 'isSubclassOf with class names' => [static fn(): Rule => Assert::key('x')->isSubclassOf(Exception::class, true), ['x' => RuntimeException::class], []];
+
+        yield 'equal' => [static fn(): Rule => Assert::key('x')->equal(1), ['x' => '1'], ['x must be identical to 1']];
+
+        yield 'equal, loose' => [static fn(): Rule => Assert::key('x')->equal(1, false), ['x' => '1'], []];
+
+        yield 'in' => [static fn(): Rule => Assert::key('x')->in([1]), ['x' => '1'], ['x must be one of [1]']];
+
+        yield 'in, loose' => [static fn(): Rule => Assert::key('x')->in([1], false), ['x' => '1'], []];
+
+        yield 'empty' => [static fn(): Rule => Assert::key('x')->empty(), ['x' => 1], ['x must be empty']];
+
+        yield 'notEmpty' => [static fn(): Rule => Assert::key('x')->notEmpty(), ['x' => ''], ['x must not be empty']];
+
+        yield 'callback' => [static fn(): Rule => Assert::key('x')->callback(static fn(mixed $value): bool => false, 'be odd'), ['x' => 1], ['x must be odd']];
+
+        yield 'callback, default expectation' => [static fn(): Rule => Assert::key('x')->callback(static fn(mixed $value): bool => false), ['x' => 1], ['x must satisfy the callback']];
+
+        yield 'lessThan' => [static fn(): Rule => Assert::key('x')->lessThan(1), ['x' => 1], ['x must be less than 1']];
+
+        yield 'lessThanOrEqual' => [static fn(): Rule => Assert::key('x')->lessThanOrEqual(1), ['x' => 2], ['x must be less than or equal to 1']];
+
+        yield 'greaterThan' => [static fn(): Rule => Assert::key('x')->greaterThan(1), ['x' => 1], ['x must be greater than 1']];
+
+        yield 'greaterThanOrEqual' => [static fn(): Rule => Assert::key('x')->greaterThanOrEqual(1), ['x' => 0], ['x must be greater than or equal to 1']];
+
+        yield 'between' => [static fn(): Rule => Assert::key('x')->between(1, 3), ['x' => 4], ['x must be greater than or equal to 1 and less than or equal to 3']];
+
+        yield 'between, exclusive' => [static fn(): Rule => Assert::key('x')->between(1, 3, false, false), ['x' => 3], ['x must be greater than 1 and less than 3']];
+
+        yield 'matchesRegularExpression' => [static fn(): Rule => Assert::key('x')->matchesRegularExpression('/a/'), ['x' => 'b'], ['x must match "/a/"']];
+
+        yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideChains(): iterable
+    {
+        $email = static fn(): Rule => Assert::key('email')->isString()->matchesRegularExpression('/@/');
+
+        yield 'chain holds' => [$email, ['email' => 'a@b'], []];
+
+        yield 'chain stops at the first failure' => [$email, ['email' => 5], ['email must be of type string, int given']];
+
+        yield 'chain: second rule fails' => [$email, ['email' => 'ab'], ['email must match "/@/"']];
+
+        yield 'not chain' => [
+            static fn(): Rule => Assert::not(Assert::key('age')->isInteger()->greaterThan(5)),
+            ['age' => 7],
+            ['age must not be of type int, int given or age must not be greater than 5'],
+        ];
+
+        yield 'that: a literal' => [static fn(): Rule => Assert::that(7)->lessThan(5), null, ['7 must be less than 5']];
+
+        yield 'that: an expression' => [static fn(): Rule => Assert::that(Assert::value())->isInteger(), 'a', ['value must be of type int, string given']];
+
+        yield 'length' => [static fn(): Rule => Assert::key('name')->isString()->length()->between(2, 3), ['name' => 'a'], ['length of name must be greater than or equal to 2 and less than or equal to 3']];
+
+        yield 'length keeps earlier rules on the value' => [static fn(): Rule => Assert::key('name')->isString()->length()->between(2, 3), ['name' => 5], ['name must be of type string, int given']];
+
+        yield 'count' => [static fn(): Rule => Assert::key('tags')->count()->greaterThan(0), ['tags' => []], ['count of tags must be greater than 0']];
+
+        yield 'optional: missing passes' => [static fn(): Rule => Assert::key('age')->optional()->isInteger(), [], []];
+
+        yield 'optional: present is checked' => [static fn(): Rule => Assert::key('age')->optional()->isInteger(), ['age' => null], ['age must be of type int, null given']];
+
+        yield 'optional: negated, missing fails' => [static fn(): Rule => Assert::not(Assert::key('age')->optional()->isInteger()), [], ['age must exist']];
+
+        yield 'optional keeps the length' => [static fn(): Rule => Assert::key('n')->length()->optional()->lessThan(2), ['n' => 'abc'], ['length of n must be less than 2']];
+
+        yield 'optional keeps nullable' => [static fn(): Rule => Assert::key('n')->nullable()->optional()->isString(), ['n' => null], []];
+
+        yield 'nullable: null passes' => [static fn(): Rule => Assert::key('nick')->nullable()->isString(), ['nick' => null], []];
+
+        yield 'nullable: missing is null' => [static fn(): Rule => Assert::key('nick')->nullable()->isString(), [], []];
+
+        yield 'nullable: a value is checked' => [static fn(): Rule => Assert::key('nick')->nullable()->isString(), ['nick' => 1], ['nick must be of type string, int given']];
+
+        yield 'nullable looks at the value, not the length' => [static fn(): Rule => Assert::key('n')->length()->nullable()->lessThan(2), ['n' => null], []];
+
+        yield 'nullable keeps optional' => [static fn(): Rule => Assert::key('n')->optional()->nullable()->isString(), [], []];
+
+        yield 'nullable keeps the length' => [static fn(): Rule => Assert::key('n')->length()->nullable()->lessThan(2), ['n' => 'abc'], ['length of n must be less than 2']];
+
+        yield 'length keeps the flags' => [static fn(): Rule => Assert::key('n')->optional()->nullable()->length()->lessThan(2), [], []];
+
+        yield 'count keeps the flags' => [static fn(): Rule => Assert::key('n')->optional()->nullable()->count()->lessThan(2), ['n' => null], []];
+
+        yield 'rule keeps the flags' => [static fn(): Rule => Assert::key('n')->optional()->nullable()->rule(Assert::isString(Assert::ref('n'))), [], []];
+
+        yield 'rule' => [static fn(): Rule => Assert::key('a')->rule(Assert::isString(Assert::ref('b'))), ['b' => 1], ['b must be of type string, int given']];
+
+        yield 'each' => [
+            static fn(): Rule => Assert::key('items')->each(Assert::key('qty')->between(1, Assert::parent(2, 'max'))),
+            ['max' => 3, 'items' => [['qty' => 1], ['qty' => 4]]],
+            ['items[1].qty must be greater than or equal to 1 and less than or equal to max'],
+        ];
+
+        yield 'some' => [
+            static fn(): Rule => Assert::key('roles')->some(Assert::that(Assert::value())->equal('admin')),
+            ['roles' => ['user']],
+            ['roles[0] must be identical to "admin"'],
+        ];
+
+        yield 'some: one is enough' => [
+            static fn(): Rule => Assert::key('roles')->some(Assert::that(Assert::value())->equal('admin')),
+            ['roles' => ['user', 'admin']],
+            [],
+        ];
+    }
+
+    public function testChainWithoutRules(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The chain has no rules.');
+
+        Assert::key('a')->violations([]);
+    }
+
+    /**
+     * @param Closure(Chain): Chain $use
+     */
+    #[DataProvider('provideKeyOnlyCases')]
+    public function testKeyOnly(Closure $use): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Only a chain on a key can check presence or elements: start it with Assert::key().');
+
+        $use(Assert::that(5));
+    }
+
+    /**
+     * @return iterable<string, array{Closure(Chain): Chain}>
+     */
+    public static function provideKeyOnlyCases(): iterable
+    {
+        yield 'optional' => [static fn(Chain $chain): Chain => $chain->optional()];
+
+        yield 'exists' => [static fn(Chain $chain): Chain => $chain->exists()];
+
+        yield 'each' => [static fn(Chain $chain): Chain => $chain->each(Assert::isString(Assert::value()))];
+
+        yield 'some' => [static fn(Chain $chain): Chain => $chain->some(Assert::isString(Assert::value()))];
+    }
+
+    public function testIsImmutable(): void
+    {
+        $base = Assert::key('a');
+        $string = $base->isString();
+
+        self::assertSame([], $base->rules);
+        self::assertCount(1, $string->rules);
+        self::assertNotSame($base, $base->optional());
+        self::assertFalse($base->optional);
+        self::assertFalse($base->nullable);
+        self::assertTrue($base->optional()->optional);
+        self::assertTrue($base->nullable()->nullable);
+        self::assertSame($base->root, $base->length()->root);
+        self::assertEquals(new Length($base->root), $base->length()->subject);
+        self::assertEquals(new Count($base->root), $base->count()->subject);
+        self::assertEquals(new Literal(5), Assert::that(5)->subject);
+        self::assertSame($base->root, Chain::of($base->root)->root);
+    }
+
+    public function testKeyPath(): void
+    {
+        self::assertEquals(new Ref(0, 'a', 1), Assert::key('a', 1)->root);
+        self::assertSame([], Assert::key('a', 1)->isInteger()->check(Context::root(['a' => [1 => 5]])));
+    }
+}

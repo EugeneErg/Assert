@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert;
+
+use Closure;
+use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\Expression;
+use EugeneErg\Assert\Expressions\Length;
+use EugeneErg\Assert\Expressions\Literal;
+use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Sequence;
+use EugeneErg\Assert\Rules\When;
+use LogicException;
+use Override;
+
+/**
+ * Rules about one subject, written as a chain:
+ *
+ *     Assert::key('email')->isString()->matchesRegularExpression('/@/')
+ *     Assert::key('name')->optional()->isString()->length()->between(1, 100)
+ *
+ * The rules are checked in order and the chain stops at the first that fails.
+ * Every method returns a new chain; a chain is a {@see Rule} and goes wherever one does.
+ */
+final readonly class Chain extends Rule
+{
+    /**
+     * @param Expression $root    the subject the chain was started on; optional() and nullable() look at it
+     * @param Expression $subject what the next rule checks: the root, or its length or count
+     * @param list<Rule> $rules
+     */
+    private function __construct(
+        public Expression $root,
+        public Expression $subject,
+        public array $rules = [],
+        public bool $optional = false,
+        public bool $nullable = false,
+    ) {}
+
+    public static function of(mixed $subject): self
+    {
+        $expression = $subject instanceof Expression ? $subject : new Literal($subject);
+
+        return new self($expression, $expression);
+    }
+
+    /**
+     * @throws LogicException for a chain without rules
+     */
+    #[Override]
+    public function check(Context $context, bool $negated = false): array
+    {
+        if ($this->rules === []) {
+            throw new LogicException('The chain has no rules.');
+        }
+
+        $rule = new Sequence(...$this->rules);
+
+        if ($this->nullable) {
+            $rule = new When(Assert::not(Assert::isNull($this->root)), $rule);
+        }
+
+        if ($this->optional) {
+            $rule = new When(Assert::exists($this->ref()), $rule);
+        }
+
+        return $rule->check($context, $negated);
+    }
+
+    /**
+     * A missing key passes the whole chain. Only for a chain on a key.
+     */
+    public function optional(): self
+    {
+        $this->ref();
+
+        return new self($this->root, $this->subject, $this->rules, true, $this->nullable);
+    }
+
+    /**
+     * A null value passes the whole chain.
+     */
+    public function nullable(): self
+    {
+        return new self($this->root, $this->subject, $this->rules, $this->optional, true);
+    }
+
+    /**
+     * The next rules check the number of characters of the subject.
+     */
+    public function length(): self
+    {
+        return new self($this->root, new Length($this->subject), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
+     * The next rules check the number of elements of the subject.
+     */
+    public function count(): self
+    {
+        return new self($this->root, new Count($this->subject), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
+     * Adds any rule; it sees the same data as the chain.
+     */
+    public function rule(Rule $rule): self
+    {
+        return new self($this->root, $this->subject, [...$this->rules, $rule], $this->optional, $this->nullable);
+    }
+
+    /**
+     * The rule must hold for every element; inside it, Assert::value() is the element.
+     */
+    public function each(Rule $rule): self
+    {
+        return $this->rule(new Each($this->ref(), $rule));
+    }
+
+    /**
+     * The rule must hold for at least one element.
+     */
+    public function some(Rule $rule): self
+    {
+        return $this->rule(new Each($this->ref(), $rule, true));
+    }
+
+    public function exists(): self
+    {
+        return $this->rule(Assert::exists($this->ref()));
+    }
+
+    public function type(string $type): self
+    {
+        return $this->rule(Assert::type($this->subject, $type));
+    }
+
+    public function isString(): self
+    {
+        return $this->rule(Assert::isString($this->subject));
+    }
+
+    public function isInteger(): self
+    {
+        return $this->rule(Assert::isInteger($this->subject));
+    }
+
+    public function isFloat(): self
+    {
+        return $this->rule(Assert::isFloat($this->subject));
+    }
+
+    public function isBool(): self
+    {
+        return $this->rule(Assert::isBool($this->subject));
+    }
+
+    public function isNull(): self
+    {
+        return $this->rule(Assert::isNull($this->subject));
+    }
+
+    public function isArray(): self
+    {
+        return $this->rule(Assert::isArray($this->subject));
+    }
+
+    public function isObject(): self
+    {
+        return $this->rule(Assert::isObject($this->subject));
+    }
+
+    public function isIterable(): self
+    {
+        return $this->rule(Assert::isIterable($this->subject));
+    }
+
+    public function isCallable(): self
+    {
+        return $this->rule(Assert::isCallable($this->subject));
+    }
+
+    public function isNumeric(): self
+    {
+        return $this->rule(Assert::isNumeric($this->subject));
+    }
+
+    /**
+     * @param class-string|object $class
+     */
+    public function instanceOf(object|string $class): self
+    {
+        return $this->rule(Assert::instanceOf($this->subject, $class));
+    }
+
+    public function isA(mixed $class, bool $allowString = false): self
+    {
+        return $this->rule(Assert::isA($this->subject, $class, $allowString));
+    }
+
+    public function isSubclassOf(mixed $class, bool $allowString = false): self
+    {
+        return $this->rule(Assert::isSubclassOf($this->subject, $class, $allowString));
+    }
+
+    public function equal(mixed $expected, bool $strict = true): self
+    {
+        return $this->rule(Assert::equal($this->subject, $expected, $strict));
+    }
+
+    public function in(mixed $choices, bool $strict = true): self
+    {
+        return $this->rule(Assert::in($this->subject, $choices, $strict));
+    }
+
+    public function empty(): self
+    {
+        return $this->rule(Assert::empty($this->subject));
+    }
+
+    public function notEmpty(): self
+    {
+        return $this->rule(Assert::not(Assert::empty($this->subject)));
+    }
+
+    /**
+     * @param Closure(mixed): bool $test
+     */
+    public function callback(Closure $test, string $expectation = 'satisfy the callback'): self
+    {
+        return $this->rule(Assert::callback($this->subject, $test, $expectation));
+    }
+
+    public function lessThan(mixed $limit): self
+    {
+        return $this->rule(Assert::lessThan($this->subject, $limit));
+    }
+
+    public function lessThanOrEqual(mixed $limit): self
+    {
+        return $this->rule(Assert::lessThanOrEqual($this->subject, $limit));
+    }
+
+    public function greaterThan(mixed $limit): self
+    {
+        return $this->rule(Assert::greaterThan($this->subject, $limit));
+    }
+
+    public function greaterThanOrEqual(mixed $limit): self
+    {
+        return $this->rule(Assert::greaterThanOrEqual($this->subject, $limit));
+    }
+
+    public function between(mixed $from, mixed $to, bool $fromInclusive = true, bool $toInclusive = true): self
+    {
+        return $this->rule(Assert::between($this->subject, $from, $to, $fromInclusive, $toInclusive));
+    }
+
+    public function matchesRegularExpression(mixed $pattern): self
+    {
+        return $this->rule(Assert::matchesRegularExpression($this->subject, $pattern));
+    }
+
+    public function isRegularExpression(): self
+    {
+        return $this->rule(Assert::isRegularExpression($this->subject));
+    }
+
+    /**
+     * @throws LogicException when the chain was not started on a key
+     */
+    private function ref(): Ref
+    {
+        return $this->root instanceof Ref
+            ? $this->root
+            : throw new LogicException('Only a chain on a key can check presence or elements: start it with Assert::key().');
+    }
+}

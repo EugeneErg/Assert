@@ -9,6 +9,7 @@ use Closure;
 use Countable;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\InvalidOperand;
@@ -26,6 +27,7 @@ use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\Logic;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Violation;
@@ -43,6 +45,7 @@ use stdClass;
  * @internal
  */
 #[CoversClass(Assert::class)]
+#[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(InvalidOperand::class)]
@@ -60,6 +63,7 @@ use stdClass;
 #[UsesClass(Logic::class)]
 #[UsesClass(Not::class)]
 #[UsesClass(Predicate::class)]
+#[UsesClass(Sequence::class)]
 #[UsesClass(When::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
@@ -693,6 +697,16 @@ final class AssertTest extends TestCase
             [new Violation(Violation::INVALID, ['name'], 'name must be of type string, int given', ['value' => 5, 'rule' => 'lessThan'])],
             $violations,
         );
+    }
+
+    public function testChains(): void
+    {
+        self::assertEquals(new Ref(0, 'a', 1), Assert::key('a', 1)->root);
+        self::assertEquals(new Literal(5), Assert::that(5)->root);
+        self::assertSame(['a[1] must be of type int, string given'], array_map(
+            static fn(Violation $violation): string => $violation->message,
+            Assert::key('a', 1)->isInteger()->violations(['a' => [1 => 'x']]),
+        ));
     }
 
     public function testUnknownType(): void

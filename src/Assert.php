@@ -70,6 +70,25 @@ final class Assert
         return new Count(self::expression($of));
     }
 
+    // Chains
+
+    /**
+     * A chain of rules about a key of the value being checked:
+     * Assert::key('email')->isString()->matchesRegularExpression('/@/').
+     */
+    public static function key(int|string $key, int|string ...$path): Chain
+    {
+        return Chain::of(new Ref(0, $key, ...$path));
+    }
+
+    /**
+     * A chain of rules about any subject: Assert::that(Assert::value())->isInteger()->greaterThan(0).
+     */
+    public static function that(mixed $subject): Chain
+    {
+        return Chain::of($subject);
+    }
+
     // Logic
 
     public static function all(Rule $rule, Rule ...$rules): AllOf

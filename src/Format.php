@@ -23,7 +23,7 @@ final class Format
             \is_bool($value) => $value ? 'true' : 'false',
             \is_int($value) => (string) $value,
             \is_float($value) => var_export($value, true),
-            \is_string($value) => '"' . addcslashes($value, '"\\') . '"',
+            \is_string($value) => '"' . addcslashes($value, "\"\0..\37") . '"',
             \is_array($value) => self::array($value, $depth),
             $value instanceof UnitEnum => $value::class . '::' . $value->name,
             $value instanceof DateTimeInterface => $value->format(DateTimeInterface::ATOM),
