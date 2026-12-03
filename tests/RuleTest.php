@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert\Tests;
+
+use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\ValidationException;
+use EugeneErg\Assert\Violation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use Override;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * @internal
+ */
+#[CoversClass(Rule::class)]
+#[CoversClass(ValidationException::class)]
+#[CoversClass(Violation::class)]
+#[UsesClass(Context::class)]
+final class RuleTest extends TestCase
+{
+    /**
+     * @throws ValidationException
+     */
+    public function testPassingRule(): void
+    {
+        $rule = self::rule([]);
+
+        self::assertSame([], $rule->violations('data'));
+        self::assertTrue($rule->validate('data'));
+        $rule->assert('data');
+    }
+
+    public function testRuleGetsTheDataAsRoot(): void
+    {
+        $rule = new readonly class extends Rule {
+            #[Override]
+            public function check(Context $context, bool $negated = false): array
+            {
+                return [new Violation('seen', $context->path, \is_string($context->value) ? $context->value : '', negated: $negated)];
+            }
+        };
+
+        self::assertEquals([new Violation('seen', [], 'data')], $rule->violations('data'));
+    }
+
+    public function testFailingRule(): void
+    {
+        $violations = [new Violation('a', [], 'first'), new Violation('b', ['x'], 'second')];
+        $rule = self::rule($violations);
+
+        self::assertFalse($rule->validate());
+
+        try {
+            $rule->assert();
+            self::fail('No exception');
+        } catch (ValidationException $exception) {
+            self::assertSame('first' . PHP_EOL . 'second', $exception->getMessage());
+            self::assertSame($violations, $exception->violations);
+        }
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testCustomMessage(): void
+    {
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Bad input');
+
+        self::rule([new Violation('a', [], 'first')])->assert(null, 'Bad input');
+    }
+
+    public function testAnyOf(): void
+    {
+        $a = new Violation('a', [], 'A');
+        $b = new Violation('b', [], 'B');
+        $c = new Violation('c', [], 'C');
+
+        self::assertEquals(
+            new Violation(Violation::ANY, [], 'A and B or C', alternatives: [[$a, $b], [$c]]),
+            Violation::anyOf([[$a, $b], [$c]]),
+        );
+    }
+
+    /**
+     * @param list<Violation> $violations
+     */
+    private static function rule(array $violations): Rule
+    {
+        return new readonly class ($violations) extends Rule {
+            /**
+             * @param list<Violation> $violations
+             */
+            public function __construct(private array $violations) {}
+
+            #[Override]
+            public function check(Context $context, bool $negated = false): array
+            {
+                return $this->violations;
+            }
+        };
+    }
+}

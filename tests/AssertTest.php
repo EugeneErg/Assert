@@ -1,0 +1,660 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert\Tests;
+
+use ArrayObject;
+use Closure;
+use Countable;
+use DateTimeImmutable;
+use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\InvalidOperand;
+use EugeneErg\Assert\Expressions\Length;
+use EugeneErg\Assert\Expressions\Literal;
+use EugeneErg\Assert\Expressions\Operand;
+use EugeneErg\Assert\Expressions\Operands;
+use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\Rules\AllOf;
+use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Logic;
+use EugeneErg\Assert\Rules\Not;
+use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Violation;
+use Exception;
+use Generator;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use stdClass;
+
+/**
+ * @internal
+ */
+#[CoversClass(Assert::class)]
+#[UsesClass(Context::class)]
+#[UsesClass(Count::class)]
+#[UsesClass(InvalidOperand::class)]
+#[UsesClass(Length::class)]
+#[UsesClass(Literal::class)]
+#[UsesClass(Operand::class)]
+#[UsesClass(Operands::class)]
+#[UsesClass(Ref::class)]
+#[UsesClass(Format::class)]
+#[UsesClass(Guards::class)]
+#[UsesClass(Rule::class)]
+#[UsesClass(AllOf::class)]
+#[UsesClass(AnyOf::class)]
+#[UsesClass(Each::class)]
+#[UsesClass(Logic::class)]
+#[UsesClass(Not::class)]
+#[UsesClass(Predicate::class)]
+#[UsesClass(Types::class)]
+#[UsesClass(Violation::class)]
+final class AssertTest extends TestCase
+{
+    /**
+     * @param Closure(): Rule $rule
+     * @param list<string>    $expected
+     */
+    #[DataProvider('provideComparison')]
+    #[DataProvider('provideMeasures')]
+    #[DataProvider('provideTypes')]
+    #[DataProvider('provideClasses')]
+    #[DataProvider('provideValues')]
+    #[DataProvider('provideStrings')]
+    #[DataProvider('provideLogic')]
+    #[DataProvider('provideIteration')]
+    #[DataProvider('provideReferences')]
+    public function testMessages(Closure $rule, mixed $data, array $expected): void
+    {
+        $rule = $rule();
+        $messages = array_map(static fn(Violation $violation): string => $violation->message, $rule->violations($data));
+
+        self::assertSame($expected, $messages);
+
+        if (!$data instanceof Generator) {
+            self::assertSame($expected === [], $rule->validate($data));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideComparison(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'less than: holds' => [static fn(): Rule => Assert::lessThan($v, 5), 3, []];
+
+        yield 'less than: equal fails' => [static fn(): Rule => Assert::lessThan($v, 5), 5, ['value must be less than 5']];
+
+        yield 'less than or equal: equal holds' => [static fn(): Rule => Assert::lessThanOrEqual($v, 5), 5, []];
+
+        yield 'less than or equal: fails' => [static fn(): Rule => Assert::lessThanOrEqual($v, 5), 6, ['value must be less than or equal to 5']];
+
+        yield 'greater than: holds' => [static fn(): Rule => Assert::greaterThan($v, 5), 6, []];
+
+        yield 'greater than: equal fails' => [static fn(): Rule => Assert::greaterThan($v, 5), 5, ['value must be greater than 5']];
+
+        yield 'greater than or equal: equal holds' => [static fn(): Rule => Assert::greaterThanOrEqual($v, 5), 5, []];
+
+        yield 'greater than or equal: fails' => [static fn(): Rule => Assert::greaterThanOrEqual($v, 5.5), 5, ['value must be greater than or equal to 5.5']];
+
+        yield 'literals only: holds' => [static fn(): Rule => Assert::lessThan(3, 5), null, []];
+
+        yield 'literals only: fails' => [static fn(): Rule => Assert::lessThan(7, 5), null, ['7 must be less than 5']];
+
+        yield 'strings' => [static fn(): Rule => Assert::lessThan($v, 'b'), 'a', []];
+
+        yield 'dates' => [
+            static fn(): Rule => Assert::lessThan($v, new DateTimeImmutable('2025-01-01T00:00:00+00:00')),
+            new DateTimeImmutable('2026-01-01T00:00:00+00:00'),
+            ['value must be less than 2025-01-01T00:00:00+00:00'],
+        ];
+
+        yield 'numeric string is not a number' => [
+            static fn(): Rule => Assert::lessThan($v, 5),
+            '3',
+            ['value must be of type int|float to compare with 5, string given'],
+        ];
+
+        yield 'subject not comparable' => [
+            static fn(): Rule => Assert::lessThan($v, 5),
+            null,
+            ['value must be of type int|float|string|DateTimeInterface, null given'],
+        ];
+
+        yield 'limit not comparable' => [
+            static fn(): Rule => Assert::lessThan($v, [1]),
+            3,
+            ['[1] must be of type int|float|string|DateTimeInterface, array given'],
+        ];
+
+        yield 'less than: negated' => [static fn(): Rule => Assert::not(Assert::lessThan($v, 5)), 3, ['value must not be less than 5']];
+
+        yield 'less than: negated, guard is not negated' => [
+            static fn(): Rule => Assert::not(Assert::lessThan($v, 5)),
+            null,
+            ['value must be of type int|float|string|DateTimeInterface, null given'],
+        ];
+
+        yield 'between: lower bound holds' => [static fn(): Rule => Assert::between($v, 1, 10), 1, []];
+
+        yield 'between: upper bound holds' => [static fn(): Rule => Assert::between($v, 1, 10), 10, []];
+
+        yield 'between: below' => [
+            static fn(): Rule => Assert::between($v, 1, 10),
+            0,
+            ['value must be greater than or equal to 1 and less than or equal to 10'],
+        ];
+
+        yield 'between exclusive: lower bound fails' => [
+            static fn(): Rule => Assert::between($v, 1, 10, false, false),
+            1,
+            ['value must be greater than 1 and less than 10'],
+        ];
+
+        yield 'between exclusive: upper bound fails' => [
+            static fn(): Rule => Assert::between($v, 1, 10, false, false),
+            10,
+            ['value must be greater than 1 and less than 10'],
+        ];
+
+        yield 'between exclusive: inside' => [static fn(): Rule => Assert::between($v, 1, 10, false, false), 5, []];
+
+        yield 'between: subject not comparable' => [
+            static fn(): Rule => Assert::between($v, 1, 10),
+            [5],
+            ['value must be of type int|float|string|DateTimeInterface, array given'],
+        ];
+
+        yield 'between: bound of another kind' => [
+            static fn(): Rule => Assert::between($v, 1, 'z'),
+            5,
+            ['"z" must be of type int|float to compare with 1, string given'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideMeasures(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'length: holds' => [static fn(): Rule => Assert::between(Assert::length($v), 2, 3), 'ab', []];
+
+        yield 'length: counts characters, not bytes' => [static fn(): Rule => Assert::lessThanOrEqual(Assert::length($v), 3), 'жжж', []];
+
+        yield 'length: fails' => [
+            static fn(): Rule => Assert::lessThanOrEqual(Assert::length($v), 3),
+            'abcd',
+            ['length of value must be less than or equal to 3'],
+        ];
+
+        yield 'length: of a literal' => [static fn(): Rule => Assert::lessThan(Assert::length('abc'), 3), null, ['length of "abc" must be less than 3']];
+
+        yield 'length: not a string' => [
+            static fn(): Rule => Assert::lessThan(Assert::length($v), 3),
+            5,
+            ['value must be of type string, int given'],
+        ];
+
+        yield 'count: array' => [static fn(): Rule => Assert::lessThan(Assert::count($v), 2), [1], []];
+
+        yield 'count: fails' => [static fn(): Rule => Assert::lessThan(Assert::count($v), 2), [1, 2], ['count of value must be less than 2']];
+
+        yield 'count: Countable' => [static fn(): Rule => Assert::equal(Assert::count($v), 2), new ArrayObject([1, 2]), []];
+
+        yield 'count: not countable' => [
+            static fn(): Rule => Assert::equal(Assert::count($v), 0),
+            'abc',
+            ['value must be of type array|Countable, string given'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideTypes(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'string: holds' => [static fn(): Rule => Assert::isString($v), 'a', []];
+
+        yield 'string: fails' => [static fn(): Rule => Assert::isString($v), 1, ['value must be of type string, int given']];
+
+        yield 'integer' => [static fn(): Rule => Assert::isInteger($v), 1.0, ['value must be of type int, float given']];
+
+        yield 'float' => [static fn(): Rule => Assert::isFloat($v), 1, ['value must be of type float, int given']];
+
+        yield 'bool' => [static fn(): Rule => Assert::isBool($v), 0, ['value must be of type bool, int given']];
+
+        yield 'null' => [static fn(): Rule => Assert::isNull($v), false, ['value must be of type null, bool given']];
+
+        yield 'array' => [static fn(): Rule => Assert::isArray($v), new ArrayObject(), ['value must be of type array, ArrayObject given']];
+
+        yield 'object' => [static fn(): Rule => Assert::isObject($v), [], ['value must be of type object, array given']];
+
+        yield 'iterable: generator' => [static fn(): Rule => Assert::isIterable($v), (static fn(): Generator => yield 1)(), []];
+
+        yield 'iterable: fails' => [static fn(): Rule => Assert::isIterable($v), 'abc', ['value must be of type iterable, string given']];
+
+        yield 'callable: function name' => [static fn(): Rule => Assert::isCallable($v), 'strlen', []];
+
+        yield 'callable: fails' => [static fn(): Rule => Assert::isCallable($v), 'no_such_function', ['value must be of type callable, string given']];
+
+        yield 'numeric: string' => [static fn(): Rule => Assert::isNumeric($v), '1.5', []];
+
+        yield 'numeric: fails' => [static fn(): Rule => Assert::isNumeric($v), '1.5x', ['value must be of type numeric, string given']];
+
+        yield 'scalar' => [static fn(): Rule => Assert::type($v, 'scalar'), null, ['value must be of type scalar, null given']];
+
+        yield 'mixed' => [static fn(): Rule => Assert::type($v, 'mixed'), null, []];
+
+        yield 'union: first' => [static fn(): Rule => Assert::type($v, 'int|string'), 1, []];
+
+        yield 'union: second' => [static fn(): Rule => Assert::type($v, 'int|string'), 'a', []];
+
+        yield 'union: fails' => [static fn(): Rule => Assert::type($v, 'int|string'), 1.5, ['value must be of type int|string, float given']];
+
+        yield 'interface' => [static fn(): Rule => Assert::type($v, Countable::class), new ArrayObject(), []];
+
+        yield 'instance of: class name' => [
+            static fn(): Rule => Assert::instanceOf($v, Countable::class),
+            new stdClass(),
+            ['value must be of type Countable, stdClass given'],
+        ];
+
+        yield 'instance of: object' => [static fn(): Rule => Assert::instanceOf($v, new ArrayObject()), new ArrayObject(), []];
+
+        yield 'type: negated' => [static fn(): Rule => Assert::not(Assert::isString($v)), 'a', ['value must not be of type string, string given']];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideClasses(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'is a: object' => [static fn(): Rule => Assert::isA($v, Countable::class), new ArrayObject(), []];
+
+        yield 'is a: class name is not allowed by default' => [
+            static fn(): Rule => Assert::isA($v, Countable::class),
+            ArrayObject::class,
+            ['value must be a "Countable"'],
+        ];
+
+        yield 'is a: class name allowed' => [static fn(): Rule => Assert::isA($v, Countable::class, true), ArrayObject::class, []];
+
+        yield 'is a: neither object nor string' => [static fn(): Rule => Assert::isA($v, Countable::class, true), 5, ['value must be a "Countable"']];
+
+        yield 'is a: unknown class' => [static fn(): Rule => Assert::isA($v, 'Nope'), new stdClass(), ['"Nope" must be an existing class, interface or enum']];
+
+        yield 'is a: class is not a string' => [static fn(): Rule => Assert::isA($v, 5), new stdClass(), ['5 must be of type class-string, int given']];
+
+        yield 'subclass: unknown class' => [
+            static fn(): Rule => Assert::isSubclassOf($v, 'Nope'),
+            new stdClass(),
+            ['"Nope" must be an existing class, interface or enum'],
+        ];
+
+        yield 'subclass: holds' => [static fn(): Rule => Assert::isSubclassOf($v, Exception::class), new RuntimeException(), []];
+
+        yield 'subclass: the class itself fails' => [
+            static fn(): Rule => Assert::isSubclassOf($v, Exception::class),
+            new Exception(),
+            ['value must be a subclass of "Exception"'],
+        ];
+
+        yield 'subclass: class name allowed' => [static fn(): Rule => Assert::isSubclassOf($v, Exception::class, true), RuntimeException::class, []];
+
+        yield 'subclass: class name not allowed' => [
+            static fn(): Rule => Assert::isSubclassOf($v, Exception::class),
+            RuntimeException::class,
+            ['value must be a subclass of "Exception"'],
+        ];
+
+        yield 'subclass: neither object nor string' => [
+            static fn(): Rule => Assert::isSubclassOf($v, Exception::class, true),
+            [],
+            ['value must be a subclass of "Exception"'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideValues(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'equal: identical' => [static fn(): Rule => Assert::equal($v, 1), 1, []];
+
+        yield 'equal: strict by default' => [static fn(): Rule => Assert::equal($v, 1), '1', ['value must be identical to 1']];
+
+        yield 'equal: loose holds' => [static fn(): Rule => Assert::equal($v, 1, false), '1', []];
+
+        yield 'equal: loose fails' => [static fn(): Rule => Assert::equal($v, 1, false), '2', ['value must be equal to 1']];
+
+        yield 'in: holds' => [static fn(): Rule => Assert::in($v, ['a', 'b']), 'a', []];
+
+        yield 'in: fails' => [static fn(): Rule => Assert::in($v, ['a', 'b']), 'c', ['value must be one of ["a", "b"]']];
+
+        yield 'in: strict by default' => [static fn(): Rule => Assert::in($v, ['1']), 1, ['value must be one of ["1"]']];
+
+        yield 'in: loose' => [static fn(): Rule => Assert::in($v, ['1'], false), 1, []];
+
+        yield 'in: loose fails' => [static fn(): Rule => Assert::in($v, ['1'], false), 2, ['value must be one of ["1"]']];
+
+        yield 'in: choices are not an array' => [static fn(): Rule => Assert::in($v, 'ab'), 'a', ['"ab" must be of type array, string given']];
+
+        foreach (['null' => null, 'false' => false, '0' => 0, '0.0' => 0.0, '""' => '', '"0"' => '0', '[]' => []] as $name => $empty) {
+            yield 'empty: ' . $name => [static fn(): Rule => Assert::empty($v), $empty, []];
+        }
+
+        yield 'empty: fails' => [static fn(): Rule => Assert::empty($v), ' ', ['value must be empty']];
+
+        yield 'not empty' => [static fn(): Rule => Assert::not(Assert::empty($v)), '', ['value must not be empty']];
+
+        yield 'callback: holds' => [static fn(): Rule => Assert::callback($v, static fn(mixed $value): bool => $value === 2, 'be two'), 2, []];
+
+        yield 'callback: fails' => [static fn(): Rule => Assert::callback($v, static fn(mixed $value): bool => $value === 2, 'be two'), 3, ['value must be two']];
+
+        yield 'callback: default expectation' => [
+            static fn(): Rule => Assert::callback($v, static fn(mixed $value): bool => false),
+            3,
+            ['value must satisfy the callback'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideStrings(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'matches: holds' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'), 'abc', []];
+
+        yield 'matches: fails' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'), 'bc', ['value must match "/^a/"']];
+
+        yield 'matches: subject is not a string' => [
+            static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'),
+            5,
+            ['value must be of type string, int given'],
+        ];
+
+        yield 'matches: invalid pattern' => [
+            static fn(): Rule => Assert::matchesRegularExpression($v, '/^a'),
+            'abc',
+            ['"/^a" must be a valid regular expression (No ending delimiter \'/\' found)'],
+        ];
+
+        yield 'matches: pattern is not a string' => [
+            static fn(): Rule => Assert::matchesRegularExpression($v, 5),
+            'abc',
+            ['5 must be of type string, int given'],
+        ];
+
+        yield 'regular expression: holds' => [static fn(): Rule => Assert::isRegularExpression($v), '/a/', []];
+
+        yield 'regular expression: fails' => [static fn(): Rule => Assert::isRegularExpression($v), '/a', ['value must be a valid regular expression']];
+
+        yield 'regular expression: not a string' => [static fn(): Rule => Assert::isRegularExpression($v), 1, ['value must be of type string, int given']];
+
+        yield 'regular expression: negated' => [
+            static fn(): Rule => Assert::not(Assert::isRegularExpression($v)),
+            '/a/',
+            ['value must not be a valid regular expression'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideLogic(): iterable
+    {
+        $v = Assert::value();
+        $stringOrInt = static fn(): Rule => Assert::any(Assert::isString($v), Assert::isInteger($v));
+        $nonEmptyString = static fn(): Rule => Assert::all(Assert::isString($v), Assert::not(Assert::empty($v)));
+
+        yield 'all: holds' => [static fn(): Rule => $nonEmptyString(), 'a', []];
+
+        yield 'all: reports every failure' => [
+            static fn(): Rule => Assert::all(Assert::isInteger(Assert::ref('a')), Assert::isInteger(Assert::ref('b'))),
+            ['a' => 'x', 'b' => 'y'],
+            ['a must be of type int, string given', 'b must be of type int, string given'],
+        ];
+
+        yield 'any: first holds' => [static fn(): Rule => $stringOrInt(), 'a', []];
+
+        yield 'any: second holds' => [static fn(): Rule => $stringOrInt(), 1, []];
+
+        yield 'any: fails' => [
+            static fn(): Rule => $stringOrInt(),
+            1.5,
+            ['value must be of type string, float given or value must be of type int, float given'],
+        ];
+
+        yield 'not all: holds when one fails' => [static fn(): Rule => Assert::not($nonEmptyString()), '', []];
+
+        yield 'not all: fails' => [
+            static fn(): Rule => Assert::not($nonEmptyString()),
+            'a',
+            ['value must not be of type string, string given or value must be empty'],
+        ];
+
+        yield 'not any: holds' => [static fn(): Rule => Assert::not($stringOrInt()), 1.5, []];
+
+        yield 'not any: reports what held' => [static fn(): Rule => Assert::not($stringOrInt()), 'a', ['value must not be of type string, string given']];
+
+        yield 'double negation' => [static fn(): Rule => Assert::not(Assert::not(Assert::isString($v))), 1, ['value must be of type string, int given']];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideIteration(): iterable
+    {
+        $tags = Assert::ref('tags');
+        $string = static fn(): Rule => Assert::isString(Assert::value());
+
+        yield 'each: holds' => [static fn(): Rule => Assert::each($tags, $string()), ['tags' => ['a', 'b']], []];
+
+        yield 'each: empty holds' => [static fn(): Rule => Assert::each($tags, $string()), ['tags' => []], []];
+
+        yield 'each: reports every element' => [
+            static fn(): Rule => Assert::each($tags, $string()),
+            ['tags' => ['a', 1, 'b', null]],
+            ['tags[1] must be of type string, int given', 'tags[3] must be of type string, null given'],
+        ];
+
+        yield 'each: not iterable' => [static fn(): Rule => Assert::each($tags, $string()), ['tags' => 5], ['tags must be of type iterable, int given']];
+
+        yield 'each: missing' => [static fn(): Rule => Assert::each($tags, $string()), [], ['tags must be of type iterable, null given']];
+
+        yield 'each: the value itself' => [static fn(): Rule => Assert::each(Assert::value(), $string()), ['a', 1], ['[1] must be of type string, int given']];
+
+        yield 'each: generator with keys that are not keys' => [
+            static fn(): Rule => Assert::each(Assert::value(), $string()),
+            (static function (): Generator {
+                yield 'a' => 'x';
+
+                yield 1.5 => 1;
+            })(),
+            ['[1] must be of type string, int given'],
+        ];
+
+        yield 'some: holds' => [static fn(): Rule => Assert::some($tags, $string()), ['tags' => [1, 'a']], []];
+
+        yield 'some: fails' => [
+            static fn(): Rule => Assert::some($tags, $string()),
+            ['tags' => [1, 2]],
+            ['tags[0] must be of type string, int given or tags[1] must be of type string, int given'],
+        ];
+
+        yield 'some: empty fails' => [static fn(): Rule => Assert::some($tags, $string()), ['tags' => []], ['tags must contain at least one element']];
+
+        yield 'some: not iterable' => [static fn(): Rule => Assert::some($tags, $string()), ['tags' => 'a'], ['tags must be of type iterable, string given']];
+
+        yield 'not each: holds' => [static fn(): Rule => Assert::not(Assert::each($tags, $string())), ['tags' => ['a', 1]], []];
+
+        yield 'not each: fails' => [
+            static fn(): Rule => Assert::not(Assert::each($tags, $string())),
+            ['tags' => ['a']],
+            ['tags[0] must not be of type string, string given'],
+        ];
+
+        yield 'not each: empty fails' => [
+            static fn(): Rule => Assert::not(Assert::each($tags, $string())),
+            ['tags' => []],
+            ['tags must contain at least one element'],
+        ];
+
+        yield 'not some: holds' => [static fn(): Rule => Assert::not(Assert::some($tags, $string())), ['tags' => [1, 2]], []];
+
+        yield 'not some: empty holds' => [static fn(): Rule => Assert::not(Assert::some($tags, $string())), ['tags' => []], []];
+
+        yield 'not some: fails' => [
+            static fn(): Rule => Assert::not(Assert::some($tags, $string())),
+            ['tags' => ['a', 1, 'b']],
+            ['tags[0] must not be of type string, string given', 'tags[2] must not be of type string, string given'],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideReferences(): iterable
+    {
+        $range = static fn(): Rule => Assert::lessThanOrEqual(Assert::ref('min'), Assert::ref('max'));
+
+        yield 'fields: hold' => [static fn(): Rule => $range(), ['min' => 1, 'max' => 2], []];
+
+        yield 'fields: fail' => [static fn(): Rule => $range(), ['min' => 3, 'max' => 2], ['min must be less than or equal to max']];
+
+        yield 'path' => [
+            static fn(): Rule => Assert::isInteger(Assert::ref('a', 'b')),
+            ['a' => ['b' => 'x']],
+            ['a.b must be of type int, string given'],
+        ];
+
+        yield 'missing key' => [static fn(): Rule => Assert::isInteger(Assert::ref('x')), [], ['x must be of type int, null given']];
+
+        yield 'exists: null value' => [static fn(): Rule => Assert::exists(Assert::ref('x')), ['x' => null], []];
+
+        yield 'exists: fails' => [static fn(): Rule => Assert::exists(Assert::ref('x')), [], ['x must exist']];
+
+        yield 'exists: under a missing key' => [static fn(): Rule => Assert::exists(Assert::ref('a', 'b')), ['a' => null], ['a.b must exist']];
+
+        yield 'not exists' => [static fn(): Rule => Assert::not(Assert::exists(Assert::ref('x'))), ['x' => 1], ['x must not exist']];
+
+        yield 'parent from an element' => [
+            static fn(): Rule => Assert::each(Assert::ref('items'), Assert::lessThanOrEqual(Assert::ref('qty'), Assert::parent(2, 'max'))),
+            ['max' => 3, 'items' => [['qty' => 1], ['qty' => 5]]],
+            ['items[1].qty must be less than or equal to max'],
+        ];
+
+        yield 'parent is the iterable' => [
+            static fn(): Rule => Assert::each(Assert::value(), Assert::lessThan(Assert::value(), Assert::count(Assert::parent()))),
+            [0, 1, 5],
+            ['[2] must be less than count of value'],
+        ];
+    }
+
+    /**
+     * @param Closure(): Rule      $rule
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('provideParametersCases')]
+    public function testParameters(Closure $rule, mixed $data, array $expected): void
+    {
+        self::assertSame(
+            [$expected],
+            array_map(static fn(Violation $violation): array => $violation->parameters, $rule()->violations($data)),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, array<string, mixed>}>
+     */
+    public static function provideParametersCases(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'type' => [static fn(): Rule => Assert::isString($v), 1, ['value' => 1, 'type' => 'string']];
+
+        yield 'is a' => [
+            static fn(): Rule => Assert::isA($v, Countable::class),
+            'x',
+            ['value' => 'x', 'class' => Countable::class, 'allowString' => false],
+        ];
+
+        yield 'subclass' => [
+            static fn(): Rule => Assert::isSubclassOf($v, Exception::class, true),
+            'x',
+            ['value' => 'x', 'class' => Exception::class, 'allowString' => true],
+        ];
+
+        yield 'equal' => [static fn(): Rule => Assert::equal($v, 1, false), 2, ['value' => 2, 'expected' => 1, 'strict' => false]];
+
+        yield 'in' => [static fn(): Rule => Assert::in($v, ['a']), 'c', ['value' => 'c', 'choices' => ['a'], 'strict' => true]];
+    }
+
+    public function testViolationDetails(): void
+    {
+        $violations = Assert::lessThan(Assert::ref('a', 0), 5)->violations(['a' => [7]]);
+
+        self::assertEquals(
+            [new Violation('lessThan', ['a', 0], 'a[0] must be less than 5', ['value' => 7, 'limit' => 5])],
+            $violations,
+        );
+    }
+
+    public function testViolationKeepsOptions(): void
+    {
+        $violations = Assert::not(Assert::between(Assert::value(), 1, 3, toInclusive: false))->violations(2);
+
+        self::assertEquals(
+            [new Violation(
+                'between',
+                [],
+                'value must not be greater than or equal to 1 and less than 3',
+                ['value' => 2, 'from' => 1, 'to' => 3, 'fromInclusive' => true, 'toInclusive' => false],
+                true,
+            )],
+            $violations,
+        );
+    }
+
+    public function testGuardViolationDetails(): void
+    {
+        $violations = Assert::lessThan(Assert::length(Assert::ref('name')), 3)->violations(['name' => 5]);
+
+        self::assertEquals(
+            [new Violation(Violation::INVALID, ['name'], 'name must be of type string, int given', ['value' => 5, 'rule' => 'lessThan'])],
+            $violations,
+        );
+    }
+
+    public function testUnknownType(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown type "integer".');
+
+        Assert::type(Assert::value(), 'int|integer');
+    }
+}
