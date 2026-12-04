@@ -55,6 +55,29 @@ final class ExpressionsTest extends TestCase
         self::assertSame(self::expected(null, 'a', ['a'], false), self::describe((new Ref(0, 'a'))->evaluate(Context::root([]))));
     }
 
+    /**
+     * @throws InvalidOperand
+     */
+    public function testRefFromANodeBelowTheRoot(): void
+    {
+        $line = Context::root(['lines' => [['sku' => 'a']]])->child('lines')->element(0, ['sku' => 'a']);
+
+        self::assertSame(self::expected('a', 'lines[0].sku', ['lines', 0, 'sku']), self::describe((new Ref(0, 'sku'))->evaluate($line)));
+        self::assertSame(self::expected(['sku' => 'a'], 'lines[0]', ['lines', 0]), self::describe((new Ref())->evaluate($line)));
+    }
+
+    /**
+     * @throws InvalidOperand
+     */
+    public function testRefIntoObjects(): void
+    {
+        $data = new ArrayObject(['a' => (object) ['b' => 5]]);
+
+        self::assertSame(self::expected(5, 'a.b', ['a', 'b']), self::describe((new Ref(0, 'a', 'b'))->evaluate(Context::root($data))));
+        self::assertSame(self::expected(null, 'a.c', ['a', 'c'], false), self::describe((new Ref(0, 'a', 'c'))->evaluate(Context::root(['a' => (object) []]))));
+        self::assertSame(self::expected(null, 'a.b.c', ['a', 'b', 'c'], false), self::describe((new Ref(0, 'a', 'b', 'c'))->evaluate(Context::root(['a' => []]))));
+    }
+
     public function testRefPathIsAList(): void
     {
         self::assertSame(['a', 'b'], (new Ref(0, ...['x' => 'a', 'y' => 'b']))->path);

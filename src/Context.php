@@ -83,18 +83,30 @@ final readonly class Context
 
     public function resolve(Ref $ref): self
     {
-        $node = $this;
-
-        for ($level = 0; $level < $ref->level; ++$level) {
-            $node = $node->parent ?? throw new LogicException(\sprintf(
-                'Reference goes %d level(s) up from "%s", above the root of the data.',
-                $ref->level,
-                $this->label(),
-            ));
-        }
+        $node = $this->ancestor($ref->level);
 
         foreach ($ref->path as $key) {
             $node = $node->child($key);
+        }
+
+        return $node;
+    }
+
+    /**
+     * The node $levels up: 0 is this node, 1 its parent.
+     *
+     * @throws LogicException above the root of the data
+     */
+    public function ancestor(int $levels): self
+    {
+        $node = $this;
+
+        for ($level = 0; $level < $levels; ++$level) {
+            $node = $node->parent ?? throw new LogicException(\sprintf(
+                'Reference goes %d level(s) up from "%s", above the root of the data.',
+                $levels,
+                $this->label(),
+            ));
         }
 
         return $node;
@@ -105,9 +117,19 @@ final readonly class Context
      */
     public function label(): string
     {
+        return self::labelOf($this->path);
+    }
+
+    /**
+     * The label of a path, as {@see label()} writes it.
+     *
+     * @param list<int|string> $path
+     */
+    public static function labelOf(array $path): string
+    {
         $label = '';
 
-        foreach ($this->path as $key) {
+        foreach ($path as $key) {
             $label .= \is_int($key) ? '[' . $key . ']' : ($label === '' ? '' : '.') . $key;
         }
 

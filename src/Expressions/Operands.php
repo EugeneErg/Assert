@@ -23,12 +23,12 @@ final readonly class Operands
 
     public function get(string $name): Operand
     {
-        return $this->items[$name] ?? throw new LogicException(\sprintf('Unknown operand "%s".', $name));
+        return $this->items[$name] ?? self::unknown($name);
     }
 
     public function value(string $name): mixed
     {
-        return $this->get($name)->value;
+        return ($this->items[$name] ?? self::unknown($name))->value;
     }
 
     /**
@@ -36,7 +36,7 @@ final readonly class Operands
      */
     public function string(string $name): string
     {
-        $value = $this->value($name);
+        $value = ($this->items[$name] ?? self::unknown($name))->value;
 
         return \is_string($value) ? $value : throw new LogicException(\sprintf('Operand "%s" is not a string.', $name));
     }
@@ -48,8 +48,13 @@ final readonly class Operands
      */
     public function array(string $name): array
     {
-        $value = $this->value($name);
+        $value = ($this->items[$name] ?? self::unknown($name))->value;
 
         return \is_array($value) ? $value : throw new LogicException(\sprintf('Operand "%s" is not an array.', $name));
+    }
+
+    private static function unknown(string $name): never
+    {
+        throw new LogicException(\sprintf('Unknown operand "%s".', $name));
     }
 }

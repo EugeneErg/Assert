@@ -28,8 +28,23 @@ final readonly class Ref implements Expression
     #[Override]
     public function evaluate(Context $context): Operand
     {
-        $node = $context->resolve($this);
+        // keys of arrays, the common case, are read without a node for each key
+        $node = $this->level === 0 ? $context : $context->ancestor($this->level);
+        $value = $node->value;
+        $defined = $node->defined;
 
-        return new Operand($node->value, $node, $node->path, $node->defined);
+        foreach ($this->path as $key) {
+            if (!\is_array($value)) {
+                // objects, ArrayAccess and what lies under a missing key: through the nodes
+                $target = $node->resolve(new self(0, ...$this->path));
+
+                return new Operand($target->value, $target, $target->path, $target->defined);
+            }
+
+            $defined = $defined && \array_key_exists($key, $value);
+            $value = $defined ? $value[$key] : null;
+        }
+
+        return new Operand($value, null, [...$node->path, ...$this->path], $defined);
     }
 }

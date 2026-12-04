@@ -28,23 +28,24 @@ PHP 8.3.6 on x86_64, illuminate/validation 13.45, respect/validation 2.5 (3.x ne
 
 | Lines | eugene-erg/assert | illuminate/validation | respect/validation |
 |---:|---:|---:|---:|
-| 10 | 0.19 ms | 2.95 ms | 0.11 ms |
-| 100 | 1.77 ms | 22 ms | 0.71 ms |
-| 1 000 | 17 ms | 219 ms | 6.5 ms |
-| 10 000 | 170 ms | 2 341 ms, 15.6 MB | 72 ms |
+| 10 | 0.10 ms | 1.7 ms | 0.08 ms |
+| 100 | 0.93 ms | 16 ms | 0.50 ms |
+| 1 000 | 8.9 ms | 155 ms | 4.6 ms |
+| 10 000 | 93 ms | 1 624 ms, 15.6 MB | 47 ms |
 
 ### Every line invalid (all errors collected)
 
 | Lines | eugene-erg/assert | illuminate/validation | respect/validation |
 |---:|---:|---:|---:|
-| 10 | 0.25 ms | 3.4 ms | 1.05 ms |
-| 100 | 2.3 ms | 29 ms | 8.8 ms, 4.4 MB |
-| 1 000 | 22 ms, 0.9 MB | 278 ms, 2.6 MB | 98 ms, 44 MB |
-| 10 000 | 252 ms, 8.9 MB | 2 929 ms, 27 MB | 1 106 ms, 441 MB |
+| 10 | 0.15 ms | 3.5 ms | 1.1 ms |
+| 100 | 1.4 ms | 24 ms | 7.3 ms, 4.4 MB |
+| 1 000 | 18 ms, 2.0 MB | 210 ms, 2.6 MB | 93 ms, 44 MB |
+| 10 000 | 160 ms, 20 MB | 2 123 ms, 27 MB | 1 005 ms, 441 MB |
 
 ## Reading them
 
-- **Against Laravel**, Assert is about 13× faster on valid data and 12× faster on invalid data, with far less memory. All three libraries grow linearly with the number of lines here.
-- **Against Respect\Validation**, Assert is about 2.5× slower when the data is valid: every rule of Assert resolves its operands, so that any of them can be a reference into the data. When the data is invalid, Assert is about 4.5× faster and uses about 50× less memory, because Respect builds a tree of exception objects for its messages.
+- **Against Laravel**, Assert is about 17× faster on valid data and 13× faster on invalid data, with less memory. All three libraries grow linearly with the number of lines here.
+- **Against Respect\Validation**, Assert is about 2× slower when the data is valid: every rule of Assert resolves its operands, so that any of them can be a reference into the data. When the data is invalid, Assert is about 6× faster and uses about 20× less memory, because Respect builds a tree of exception objects for its messages.
+- **Since v0.6.0** the valid case is about 30% faster: keys of arrays are read without a node of the data for each, a type is checked by one call, and lists and "all of" loop without generators.
 
 Numbers vary with the machine; run the script to compare on yours.

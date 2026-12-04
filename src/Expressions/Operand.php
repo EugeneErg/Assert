@@ -12,14 +12,14 @@ use EugeneErg\Assert\Context;
 final readonly class Operand
 {
     /**
-     * @param Context|string        $source where the label comes from: the node of the data, or the label itself;
-     *                                      a node is turned into a label only when a message needs it
+     * @param null|Context|string   $source where the label comes from: the node of the data, the label itself,
+     *                                      or null for the path; a node or a path is turned into a label only when a message needs it
      * @param null|list<int|string> $path   where the value lies in the data; null for a literal
      * @param string                $prefix put before the label, e.g. "length of "
      */
     public function __construct(
         public mixed $value,
-        private Context|string $source,
+        private Context|string|null $source,
         public ?array $path = null,
         public bool $defined = true,
         private string $prefix = '',
@@ -30,7 +30,11 @@ final readonly class Operand
      */
     public function label(): string
     {
-        return $this->prefix . (\is_string($this->source) ? $this->source : $this->source->label());
+        return $this->prefix . match (true) {
+            \is_string($this->source) => $this->source,
+            $this->source === null => Context::labelOf($this->path ?? []),
+            default => $this->source->label(),
+        };
     }
 
     /**

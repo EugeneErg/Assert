@@ -11,6 +11,14 @@
     "tmpDir": "var/infection",
     "mutators": {
         "@default": true,
+        // shortcuts for speed that lead to the same result as the general way: ancestor(0) is the node itself,
+        // and the nodes read arrays as the loop does
+        "DecrementInteger": {
+            "ignoreSourceCodeByRegex": [".*\\$this->level === 0 \\? \\$context : .*"]
+        },
+        "LogicalNot": {
+            "ignoreSourceCodeByRegex": [".*if \\(!\\\\is_array\\(\\$value\\)\\) \\{.*"]
+        },
         // without "!" the result depends on today's date (day overflow), which no test can pin down
         "ConcatOperandRemoval": {
             "ignoreSourceCodeByRegex": [".*createFromFormat\\('!' \\. \\$format.*"]

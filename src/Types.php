@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -30,6 +31,28 @@ final class Types
                 throw new InvalidArgumentException(\sprintf('Unknown type "%s".', $name));
             }
         }
+    }
+
+    /**
+     * A test of the type, worked out once: a single built-in type is one call.
+     *
+     * @return Closure(mixed): bool
+     */
+    public static function checker(string $type): Closure
+    {
+        return match ($type) {
+            'int' => \is_int(...),
+            'float' => \is_float(...),
+            'string' => \is_string(...),
+            'bool' => \is_bool(...),
+            'array' => \is_array(...),
+            'object' => \is_object(...),
+            'iterable' => is_iterable(...),
+            'numeric' => is_numeric(...),
+            'scalar' => \is_scalar(...),
+            'null' => static fn(mixed $value): bool => $value === null,
+            default => static fn(mixed $value): bool => self::matches($value, $type),
+        };
     }
 
     public static function matches(mixed $value, string $type): bool
