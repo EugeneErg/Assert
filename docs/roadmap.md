@@ -24,7 +24,7 @@ Code and documentation from one source, both ways.
 
 ## Next
 
-1. **Respect is ~2× faster on valid data** (was 2.5×; v0.6.1 made the valid case ~30% faster). What is left, by the profile: each rule of a chain reads its key again, and each rule builds an `Operands` object. Next: read the subject once per chain.
+1. **Respect is ~2× faster on valid data** (was 2.5×; v0.6.1 made the valid case ~30% faster). Tried and dropped: caching nodes of the data (slower: an object per node), reading the key of a chain once (no gain: the lookup costs what it saves). What is left is spread thin: an `Operand` (~0.2 µs), an `Operands` (~0.1 µs) and a few calls per rule. A real step would be compiling a rule into one closure; not planned until someone needs it.
 
 ## Ideas, not decided
 
