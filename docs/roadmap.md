@@ -4,17 +4,21 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.6.0**: names of fields in messages: `TemplateFormatter::withNames(['items.*.qty' => 'quantity'])`; violations carry the paths of their arguments (`Violation::$paths`).
 - **v0.5.0**: messages as templates; `MessageFormatter`, `TemplateFormatter`, `DictionaryFormatter`. The bridge eugene-erg/assert-icu-i18n-translator v0.1.0 is out.
 - **v0.4.0**: `keys()`; formats `email`, `uuid`, `url`, `dateFormat`.
 - **v0.3.0**: benchmarks against Laravel validation and Respect\Validation, about 2× faster checks, a Comparison page on the site.
 - **v0.2.0**: chains (`Assert::key()`, `Assert::that()`), `Rules\Sequence`, backslashes no longer doubled in messages.
 - **v0.1.0**: the redesign: one facade, references, structured violations, `when`/`optional`.
 
-## v0.6.0 (in progress)
+## In progress: eugene-erg/assert-open-api
 
-- [x] Names of fields in messages: `TemplateFormatter::withNames(['items.*.qty' => 'quantity'])`, translated like templates; violations carry the paths of their arguments (`Violation::$paths`)
-- [ ] Docs site: names of fields
-- [ ] Tag v0.6.0
+Code and documentation from one source, both ways.
+
+- [x] Rules → OpenAPI schema (`SchemaExporter`), with what the schema cannot say listed, not lost
+- [ ] Repository, CI, tag v0.1.0, Packagist
+- [ ] Docs site: an Integrations page
+- [ ] OpenAPI schema → rules: "open the docs, get the asserts"
 
 ## Next
 
@@ -22,11 +26,10 @@ The working plan. Done items move to the changelog of a release.
 
 ## Ideas, not decided
 
-- Export rules to JSON Schema / OpenAPI.
 - A PHPStan extension that narrows types after `Assert::that($x)->isString()->assert()` on a literal subject.
 - Rename the facade to avoid the clash with `Webmozart\Assert\Assert` (alias in docs for now).
 
 ## Known limits
 
 - PHPStan does not narrow types after a rule runs: rules are objects, not assertion functions.
-- Messages are English only until the message templates land.
+- Messages are English unless translated: by a dictionary, or by the ICU bridge.
