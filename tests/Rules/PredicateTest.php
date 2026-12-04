@@ -67,6 +67,18 @@ final class PredicateTest extends TestCase
         );
     }
 
+    public function testPathsOfReferences(): void
+    {
+        $rule = new Predicate(
+            'le',
+            ['value' => new Ref(0, 'a'), 'limit' => new Ref(0, 'b'), 'root' => new Ref(), 'literal' => new Literal(1)],
+            static fn(Operands $operands): bool => false,
+            'be at most {limit}',
+        );
+
+        self::assertSame(['subject' => ['a'], 'value' => ['a'], 'limit' => ['b']], self::only($rule->check(Context::root(['a' => 1, 'b' => 0])))->paths);
+    }
+
     public function testDetails(): void
     {
         $rule = new Predicate(
@@ -91,6 +103,7 @@ final class PredicateTest extends TestCase
 
         self::assertSame('{subject} must be greater than {zero}', $failed->template);
         self::assertSame(['subject' => 'n', 'value' => 'n', 'zero' => '0'], $failed->arguments);
+        self::assertSame(['subject' => ['n'], 'value' => ['n']], $failed->paths);
         self::assertSame('{subject} must not be greater than {zero}', $negated->template);
         self::assertSame('{subject} must be a number', $invalid->template);
         self::assertSame(['subject' => 'n'], $invalid->arguments);

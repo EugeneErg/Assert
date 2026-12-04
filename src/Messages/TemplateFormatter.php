@@ -14,11 +14,29 @@ use Override;
  */
 abstract class TemplateFormatter implements MessageFormatter
 {
+    /** @var array<string, string> English names by path pattern */
+    private array $names = [];
+
+    /**
+     * Names for values of the data, in English, by path: "items.*.qty" => "quantity".
+     * A "*" stands for any one key. A name is translated like a template, so a dictionary
+     * or a translation service turns "quantity" into the name in the language of the message.
+     *
+     * @param array<string, string> $names
+     */
+    final public function withNames(array $names): static
+    {
+        $formatter = clone $this;
+        $formatter->names = $names;
+
+        return $formatter;
+    }
+
     #[Override]
     final public function format(Violation $violation, string $locale): string
     {
         if ($violation->alternatives === []) {
-            return $this->translate($violation->template, $violation->arguments, $locale);
+            return $this->translate($violation->template, $this->name($violation, $locale), $locale);
         }
 
         return $this->join(array_map(
@@ -47,6 +65,50 @@ abstract class TemplateFormatter implements MessageFormatter
      * @param array<string, string> $arguments
      */
     abstract protected function translate(string $template, array $arguments, string $locale): string;
+
+    /**
+     * The arguments of the violation, with the names of the values that have one.
+     *
+     * @return array<string, string>
+     */
+    private function name(Violation $violation, string $locale): array
+    {
+        $arguments = $violation->arguments;
+
+        foreach ($violation->paths as $argument => $path) {
+            $name = $this->nameOf($path);
+
+            if ($name !== null && \array_key_exists($argument, $arguments)) {
+                $arguments[$argument] = $this->translate($name, [], $locale);
+            }
+        }
+
+        return $arguments;
+    }
+
+    /**
+     * @param list<int|string> $path
+     */
+    private function nameOf(array $path): ?string
+    {
+        foreach ($this->names as $pattern => $name) {
+            $keys = explode('.', $pattern);
+
+            if (\count($keys) !== \count($path)) {
+                continue;
+            }
+
+            foreach (array_map(null, $keys, $path) as [$key, $segment]) {
+                if ($key !== '*' && $key !== (string) $segment) {
+                    continue 2;
+                }
+            }
+
+            return $name;
+        }
+
+        return null;
+    }
 
     /**
      * @param list<string> $parts

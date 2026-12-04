@@ -93,6 +93,11 @@ final class RuleTest extends TestCase
         self::assertSame(['value' => 2], $templated->parameters);
         self::assertTrue($templated->negated);
         self::assertSame([], $templated->alternatives);
+        self::assertSame(['subject' => ['y']], $templated->paths);
+        self::assertSame([], $plain->paths);
+        self::assertSame([], Violation::of('c', [], new Message('m'))->paths);
+        self::assertSame(['subject' => ['a'], 'limit' => ['b']], Violation::of('c', ['a'], new Message('m'), paths: ['limit' => ['b'], 'subject' => ['z']])->paths);
+        self::assertSame(['limit' => ['b']], Violation::of('c', [], new Message('m'), paths: ['limit' => ['b']])->paths);
         self::assertFalse(Violation::of('c', [], new Message('m'))->negated);
         self::assertSame([], Violation::of('c', [], new Message('m'))->parameters);
     }

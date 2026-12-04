@@ -142,6 +142,13 @@ $formatter = new DictionaryFormatter(['ru' => [
 $formatter->formatAll($rule->violations($data), 'ru');  // a template without a translation stays English
 ```
 
+Paths such as `items[1].qty` can get names, written in English and translated like templates:
+
+```php
+$formatter = $formatter->withNames(['items.*.qty' => 'quantity', 'email' => 'e-mail']);
+// with 'quantity' => 'количество' in the dictionary: "количество должно быть меньше 5"
+```
+
 For machine translation into any language, extend `Messages\TemplateFormatter` and translate the template in `translate()`; eugene-erg/assert-icu-i18n-translator does it with eugene-erg/icu-i18n-translator.
 
 ## Custom rules
