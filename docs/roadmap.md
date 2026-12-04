@@ -19,8 +19,8 @@ Code and documentation from one source, both ways.
 - [x] Repository, CI, v0.1.0 on Packagist; Integrations page on the docs site
 - [x] OpenAPI schema → rules (`SchemaImporter`), built as chains
 - [x] Rules → PHP code (`RulePrinter`): "open the docs, get the asserts"
-- [ ] Tag v0.2.0
-- [ ] A command: `openapi.json` in, a PHP file with a rule per schema out
+- [x] A whole document as a class of rules (`ClassPrinter`): a method, not a command, so it runs from any script or console
+- [x] Tag v0.2.0
 
 ## Next
 
