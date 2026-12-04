@@ -7,6 +7,7 @@ namespace EugeneErg\Assert\Tests\Rules;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use Generator;
 use Override;
 use stdClass;
+use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,12 +38,15 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Rule::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
 final class CombinatorsTest extends TestCase
 {
+    use ViolationAssertions;
+
     public function testNotFlipsNegation(): void
     {
         self::assertSame([], (new Not(self::fact('a', false)))->check(Context::root(null)));
-        self::assertEquals([self::violation('a', true)], (new Not(self::fact('a', true)))->check(Context::root(null)));
+        self::assertViolations([self::violation('a', true)], (new Not(self::fact('a', true)))->check(Context::root(null)));
         self::assertSame([], (new Not(self::fact('a', true)))->check(Context::root(null), true));
     }
 
@@ -51,9 +56,9 @@ final class CombinatorsTest extends TestCase
         $rule = new AllOf(...$rules);
 
         self::assertSame($rules, $rule->rules);
-        self::assertEquals([self::violation('a', false), self::violation('c', false)], $rule->check(Context::root(null)));
+        self::assertViolations([self::violation('a', false), self::violation('c', false)], $rule->check(Context::root(null)));
         self::assertSame([], $rule->check(Context::root(null), true));
-        self::assertEquals(
+        self::assertViolations(
             [Violation::anyOf([[self::violation('a', true)]])],
             (new AllOf(self::fact('a', true)))->check(Context::root(null), true),
         );
@@ -73,12 +78,12 @@ final class CombinatorsTest extends TestCase
     {
         $rule = new AnyOf(self::fact('a', false), self::fact('b', false));
 
-        self::assertEquals(
+        self::assertViolations(
             [Violation::anyOf([[self::violation('a', false)], [self::violation('b', false)]])],
             $rule->check(Context::root(null)),
         );
         self::assertSame([], (new AnyOf(self::fact('a', false), self::fact('b', true)))->check(Context::root(null)));
-        self::assertEquals(
+        self::assertViolations(
             [self::violation('b', true)],
             (new AnyOf(self::fact('a', false), self::fact('b', true)))->check(Context::root(null), true),
         );
@@ -115,10 +120,10 @@ final class CombinatorsTest extends TestCase
         $child = $root->element(0, null);
         $a = self::fact('a', true);
 
-        self::assertEquals([self::violation('a', true)], Logic::all([[$a, $root]], true));
+        self::assertViolations([self::violation('a', true)], Logic::all([[$a, $root]], true));
         self::assertEquals([[self::violation('a', true)]], Logic::any([[$a, $root]], true));
         self::assertSame([[$a, $root], [$a, $root]], Logic::in([$a, $a], $root));
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('true', [0], 'NULL')],
             Logic::all([[self::mustBeTrue(), $child]], false),
         );
@@ -130,11 +135,11 @@ final class CombinatorsTest extends TestCase
 
         self::assertFalse($rule->some);
         self::assertSame([], $rule->check(Context::root([true, true])));
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('true', [1], 'false'), new Violation('true', [2], 'false')],
             $rule->check(Context::root([true, false, false])),
         );
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::SOME, [], 'value must contain at least one element', ['value' => []], true)],
             $rule->check(Context::root([]), true),
         );
@@ -145,15 +150,15 @@ final class CombinatorsTest extends TestCase
         $rule = new Each(new Ref(0, 'list'), self::mustBeTrue(), true);
 
         self::assertSame([], $rule->check(Context::root(['list' => [false, true]])));
-        self::assertEquals(
+        self::assertViolations(
             [Violation::anyOf([[new Violation('true', ['list', 0], 'false')]])],
             $rule->check(Context::root(['list' => [false]])),
         );
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::SOME, ['list'], 'list must contain at least one element', ['value' => []])],
             $rule->check(Context::root(['list' => []])),
         );
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('true', ['list', 0], 'true', negated: true)],
             $rule->check(Context::root(['list' => [true, false]]), true),
         );
@@ -177,11 +182,11 @@ final class CombinatorsTest extends TestCase
 
     public function testEachNeedsIterable(): void
     {
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::INVALID, ['list'], 'list must be of type iterable, int given', ['value' => 1, 'rule' => 'each'])],
             (new Each(new Ref(0, 'list'), self::mustBeTrue()))->check(Context::root(['list' => 1])),
         );
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::INVALID, [], 'value must be of type iterable, null given', ['value' => null, 'rule' => Violation::SOME])],
             (new Each(new Ref(), self::mustBeTrue(), true))->check(Context::root(null), true),
         );

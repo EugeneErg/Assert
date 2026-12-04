@@ -8,6 +8,8 @@ use ArrayObject;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Tests\Fixtures\Point;
@@ -15,6 +17,7 @@ use EugeneErg\Assert\Violation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
+use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,8 +29,12 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Ref::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
+#[UsesClass(Guards::class)]
 final class KeysTest extends TestCase
 {
+    use ViolationAssertions;
+
     /**
      * @param list<int|string> $required
      * @param list<int|string> $optional
@@ -36,7 +43,7 @@ final class KeysTest extends TestCase
     #[DataProvider('provideCheckCases')]
     public function testCheck(array $required, array $optional, bool $extra, mixed $data, array $expected): void
     {
-        self::assertEquals($expected, (new Keys(new Ref(0, 'user'), $required, $optional, $extra))->check(Context::root(['user' => $data])));
+        self::assertViolations($expected, (new Keys(new Ref(0, 'user'), $required, $optional, $extra))->check(Context::root(['user' => $data])));
     }
 
     /**
@@ -82,11 +89,11 @@ final class KeysTest extends TestCase
         $rule = new Keys(new Ref(), ['a'], ['b']);
 
         self::assertSame([], $rule->check(Context::root(['b' => 1]), true));
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('keys', [], 'value must not have exactly the keys required ["a"], optional ["b"], no others', ['value' => ['a' => 1], 'required' => ['a'], 'optional' => ['b'], 'extra' => false], true)],
             $rule->check(Context::root(['a' => 1]), true),
         );
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('keys', [], 'value must not have exactly the keys required ["a"], others allowed', ['value' => ['a' => 1], 'required' => ['a'], 'optional' => [], 'extra' => true], true)],
             (new Keys(new Ref(), ['a'], extra: true))->check(Context::root(['a' => 1]), true),
         );

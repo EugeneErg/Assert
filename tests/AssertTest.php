@@ -20,6 +20,9 @@ use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
 use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Messages\DictionaryFormatter;
+use EugeneErg\Assert\Messages\TemplateFormatter;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
@@ -57,6 +60,8 @@ use stdClass;
 #[UsesClass(Ref::class)]
 #[UsesClass(Format::class)]
 #[UsesClass(Guards::class)]
+#[UsesClass(DictionaryFormatter::class)]
+#[UsesClass(TemplateFormatter::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(AllOf::class)]
 #[UsesClass(AnyOf::class)]
@@ -69,8 +74,11 @@ use stdClass;
 #[UsesClass(When::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
 final class AssertTest extends TestCase
 {
+    use ViolationAssertions;
+
     /**
      * @param Closure(): Rule $rule
      * @param list<string>    $expected
@@ -732,7 +740,7 @@ final class AssertTest extends TestCase
     {
         $violations = Assert::lessThan(Assert::ref('a', 0), 5)->violations(['a' => [7]]);
 
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('lessThan', ['a', 0], 'a[0] must be less than 5', ['value' => 7, 'limit' => 5])],
             $violations,
         );
@@ -742,7 +750,7 @@ final class AssertTest extends TestCase
     {
         $violations = Assert::not(Assert::between(Assert::value(), 1, 3, toInclusive: false))->violations(2);
 
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(
                 'between',
                 [],
@@ -758,7 +766,7 @@ final class AssertTest extends TestCase
     {
         $violations = Assert::lessThan(Assert::length(Assert::ref('name')), 3)->violations(['name' => 5]);
 
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::INVALID, ['name'], 'name must be of type string, int given', ['value' => 5, 'rule' => 'lessThan'])],
             $violations,
         );
@@ -818,6 +826,74 @@ final class AssertTest extends TestCase
         yield 'subclass, literal' => [Assert::isSubclassOf($v, Countable::class), []];
 
         yield 'subclass, reference' => [Assert::isSubclassOf($v, $x), ['class']];
+    }
+
+    public function testTranslatedMessages(): void
+    {
+        $formatter = new DictionaryFormatter(['ru' => [
+            '{subject} must be less than {limit}' => '{subject} должно быть меньше {limit}',
+            '{subject} must be of type {expected}, {given} given' => '{subject} должно быть типа {expected}, а не {given}',
+        ]]);
+        $rule = Assert::all(Assert::key('qty')->lessThan(5), Assert::key('name')->isString());
+
+        self::assertSame(
+            ['qty должно быть меньше 5', 'name должно быть типа string, а не int'],
+            $formatter->formatAll($rule->violations(['qty' => 7, 'name' => 1]), 'ru'),
+        );
+        self::assertSame([], $formatter->formatAll([], 'ru'));
+    }
+
+    /**
+     * The templates are what translations are keyed by: they must not change by accident.
+     *
+     * @param Closure(): Rule       $rule
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideTemplatesCases')]
+    public function testTemplates(Closure $rule, mixed $data, string $template, array $arguments): void
+    {
+        $violations = $rule()->violations($data);
+
+        self::assertSame([$template], array_map(static fn(Violation $violation): string => $violation->template, $violations));
+        self::assertSame([$arguments], array_map(static fn(Violation $violation): array => $violation->arguments, $violations));
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, string, array<string, string>}>
+     */
+    public static function provideTemplatesCases(): iterable
+    {
+        $v = Assert::value();
+
+        yield 'comparison' => [static fn(): Rule => Assert::lessThan($v, 5), 7, '{subject} must be less than {limit}', ['subject' => 'value', 'value' => 'value', 'limit' => '5']];
+
+        yield 'negated' => [static fn(): Rule => Assert::not(Assert::lessThan($v, 5)), 3, '{subject} must not be less than {limit}', ['subject' => 'value', 'value' => 'value', 'limit' => '5']];
+
+        yield 'type' => [static fn(): Rule => Assert::isString($v), 1, '{subject} must be of type {expected}, {given} given', ['subject' => 'value', 'value' => 'value', 'expected' => 'string', 'given' => 'int']];
+
+        yield 'guard' => [static fn(): Rule => Assert::lessThan($v, 5), null, '{subject} must be of type {expected}, {given} given', ['subject' => 'value', 'expected' => 'int|float|string|DateTimeInterface', 'given' => 'null']];
+
+        yield 'kinds' => [static fn(): Rule => Assert::lessThan($v, 5), '1', '{subject} must be of type {expected} to compare with {other}, {given} given', ['subject' => 'value', 'expected' => 'int|float', 'other' => '5', 'given' => 'string']];
+
+        yield 'length' => [static fn(): Rule => Assert::lessThan(Assert::length($v), 5), 1, '{subject} must be of type {expected}, {given} given', ['subject' => 'value', 'expected' => 'string', 'given' => 'int']];
+
+        yield 'regular expression' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/a'), 'a', '{subject} must be a valid regular expression ({error})', ['subject' => '"/a"', 'error' => "No ending delimiter '/' found"]];
+
+        yield 'class' => [static fn(): Rule => Assert::isA($v, 'Nope'), 1, '{subject} must be an existing class, interface or enum', ['subject' => '"Nope"']];
+
+        yield 'url' => [static fn(): Rule => Assert::url($v), 'a', '{subject} must be a URL ({schemes})', ['subject' => 'value', 'value' => 'value', 'schemes' => 'http, https']];
+
+        yield 'date' => [static fn(): Rule => Assert::dateFormat($v, 'Y'), 'a', '{subject} must be a date in the format {format}', ['subject' => 'value', 'value' => 'value', 'format' => 'Y']];
+
+        yield 'exists' => [static fn(): Rule => Assert::exists(Assert::ref('id')), [], '{subject} must exist', ['subject' => 'id', 'value' => 'id']];
+
+        yield 'not iterable' => [static fn(): Rule => Assert::each($v, Assert::isString($v)), 1, '{subject} must be of type {expected}, {given} given', ['subject' => 'value', 'expected' => 'iterable', 'given' => 'int']];
+
+        yield 'empty iterable' => [static fn(): Rule => Assert::some($v, Assert::isString($v)), [], '{subject} must contain at least one element', ['subject' => 'value']];
+
+        yield 'extra key' => [static fn(): Rule => Assert::keys($v), ['x' => 1], '{subject} must not exist', ['subject' => 'x']];
+
+        yield 'keys, negated' => [static fn(): Rule => Assert::not(Assert::keys($v, ['a'], ['b'])), ['a' => 1], '{subject} must not have exactly the keys required {required}, optional {optional}, no others', ['subject' => 'value', 'required' => '["a"]', 'optional' => '["b"]']];
     }
 
     public function testUnknownType(): void

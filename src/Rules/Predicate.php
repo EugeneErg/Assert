@@ -10,6 +10,7 @@ use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\InvalidOperand;
 use EugeneErg\Assert\Expressions\Operand;
 use EugeneErg\Assert\Expressions\Operands;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use InvalidArgumentException;
@@ -18,26 +19,28 @@ use Override;
 /**
  * A leaf rule: a test over named operands plus the expectation it describes.
  *
- * The first operand is the subject. The message is "<subject> must [not] <expectation>",
- * where {name} in the expectation is replaced by the label of that operand.
+ * The first operand is the subject. The message is "{subject} must [not] <expectation>",
+ * where {name} in the expectation stands for the label of that operand.
  */
 final readonly class Predicate extends Rule
 {
     /**
-     * @param string                                           $code        identifies the rule in violations, e.g. "lessThan"
-     * @param non-empty-array<string, Expression>              $operands
-     * @param Closure(Operands): bool                          $test
-     * @param Closure(Operands): string|string                 $expectation
-     * @param array<string, Closure(mixed, Operands): ?string> $guards      preconditions by operand name, never negated
-     * @param array<string, mixed>                             $options     rule settings reported in the violation parameters
+     * @param string                                            $code        identifies the rule in violations, e.g. "lessThan"
+     * @param non-empty-array<string, Expression>               $operands
+     * @param Closure(Operands): bool                           $test
+     * @param string                                            $expectation completes "{subject} must ..."; {name} stands for the label of an operand or a detail
+     * @param array<string, Closure(mixed, Operands): ?Message> $guards      preconditions by operand name, never negated
+     * @param array<string, mixed>                              $options     rule settings reported in the violation parameters
+     * @param null|Closure(Operands): array<string, string>     $details     more placeholders of the expectation, e.g. the type given
      */
     public function __construct(
         public string $code,
         public array $operands,
         public Closure $test,
-        public Closure|string $expectation,
+        public string $expectation,
         public array $guards = [],
         public array $options = [],
+        public ?Closure $details = null,
     ) {
         foreach (array_keys($guards) as $name) {
             if (!\array_key_exists($name, $operands)) {
@@ -76,37 +79,31 @@ final readonly class Predicate extends Rule
         }
 
         $subject = $operands->subject();
+        $arguments = [];
 
-        return [new Violation(
+        foreach ($items as $name => $operand) {
+            $arguments[$name] = $operand->label();
+        }
+
+        if ($this->details !== null) {
+            $arguments = [...$arguments, ...($this->details)($operands)];
+        }
+
+        return [Violation::of(
             $this->code,
             $subject->path ?? [],
-            $subject->label() . ' must ' . ($negated ? 'not ' : '') . $this->describe($operands),
+            (new Message($this->expectation, $arguments))->about($subject->label(), $negated),
             [...array_map(static fn(Operand $operand): mixed => $operand->value, $items), ...$this->options],
             $negated,
         )];
     }
 
-    private function describe(Operands $operands): string
+    private function guardViolation(Operand $operand, Message $expectation): Violation
     {
-        if ($this->expectation instanceof Closure) {
-            return ($this->expectation)($operands);
-        }
-
-        $labels = [];
-
-        foreach ($operands->items as $name => $operand) {
-            $labels['{' . $name . '}'] = $operand->label();
-        }
-
-        return strtr($this->expectation, $labels);
-    }
-
-    private function guardViolation(Operand $operand, string $expectation): Violation
-    {
-        return new Violation(
+        return Violation::of(
             Violation::INVALID,
             $operand->path ?? [],
-            $operand->label() . ' must ' . $expectation,
+            $expectation->about($operand->label()),
             ['value' => $operand->value, 'rule' => $this->code],
         );
     }

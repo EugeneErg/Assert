@@ -13,6 +13,8 @@ use EugeneErg\Assert\Expressions\Literal;
 use EugeneErg\Assert\Expressions\Operand;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -29,6 +31,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Operand::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Format::class)]
+#[UsesClass(Guards::class)]
+#[UsesClass(Message::class)]
 final class ExpressionsTest extends TestCase
 {
     /**
@@ -89,7 +93,8 @@ final class ExpressionsTest extends TestCase
             self::fail('No exception');
         } catch (InvalidOperand $exception) {
             self::assertSame(self::expected(5, '5'), self::describe($exception->operand));
-            self::assertSame('be of type string, int given', $exception->expectation);
+            self::assertSame('be of type {expected}, {given} given', $exception->expectation->template);
+            self::assertSame(['expected' => 'string', 'given' => 'int'], $exception->expectation->arguments);
             self::assertSame('5 must be of type string, int given', $exception->getMessage());
         }
     }

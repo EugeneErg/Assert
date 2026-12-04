@@ -7,6 +7,8 @@ namespace EugeneErg\Assert\Rules;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Override;
@@ -38,10 +40,10 @@ final readonly class Keys extends Rule
         $keys = $node->keys();
 
         if ($keys === null) {
-            return [new Violation(
+            return [Violation::of(
                 Violation::INVALID,
                 $node->path,
-                $node->label() . ' must be of type array|object, ' . get_debug_type($node->value) . ' given',
+                Guards::mismatch('array|object', $node->value)->about($node->label()),
                 ['value' => $node->value, 'rule' => 'keys'],
             )];
         }
@@ -52,10 +54,10 @@ final readonly class Keys extends Rule
             return $violations;
         }
 
-        return $violations === [] ? [new Violation(
+        return $violations === [] ? [Violation::of(
             'keys',
             $node->path,
-            $node->label() . ' must not have exactly the keys ' . $this->describe(),
+            $this->describe()->about($node->label(), true),
             ['value' => $node->value, 'required' => $this->required, 'optional' => $this->optional, 'extra' => $this->extra],
             true,
         )] : [];
@@ -74,7 +76,7 @@ final readonly class Keys extends Rule
             $child = $node->child($key);
 
             if (!$child->defined) {
-                $violations[] = new Violation('exists', $child->path, $child->label() . ' must exist', ['value' => null]);
+                $violations[] = Violation::of('exists', $child->path, (new Message('exist'))->about($child->label()), ['value' => null]);
             }
         }
 
@@ -88,17 +90,20 @@ final readonly class Keys extends Rule
         foreach ($keys as $key) {
             if (!\in_array((string) $key, $allowed, true)) {
                 $child = $node->child($key);
-                $violations[] = new Violation('exists', $child->path, $child->label() . ' must not exist', ['value' => $child->value], true);
+                $violations[] = Violation::of('exists', $child->path, (new Message('exist'))->about($child->label(), true), ['value' => $child->value], true);
             }
         }
 
         return $violations;
     }
 
-    private function describe(): string
+    private function describe(): Message
     {
-        return 'required ' . Format::value($this->required)
-            . ($this->optional === [] ? '' : ', optional ' . Format::value($this->optional))
-            . ($this->extra ? ', others allowed' : ', no others');
+        return new Message(
+            'have exactly the keys required {required}'
+                . ($this->optional === [] ? '' : ', optional {optional}')
+                . ($this->extra ? ', others allowed' : ', no others'),
+            ['required' => Format::value($this->required), 'optional' => Format::value($this->optional)],
+        );
     }
 }

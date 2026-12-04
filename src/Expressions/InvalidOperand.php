@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Expressions;
 
+use EugeneErg\Assert\Message;
 use Exception;
 
 /**
@@ -14,10 +15,10 @@ use Exception;
 final class InvalidOperand extends Exception
 {
     /**
-     * @param string $expectation what the operand must be, e.g. "be of type string, int given"
+     * @param Message $expectation what the operand must be, e.g. "be of type {expected}, {given} given"
      */
-    public function __construct(public readonly Operand $operand, public readonly string $expectation)
+    public function __construct(public readonly Operand $operand, public readonly Message $expectation)
     {
-        parent::__construct($operand->label() . ' must ' . $expectation);
+        parent::__construct($expectation->about($operand->label())->text());
     }
 }

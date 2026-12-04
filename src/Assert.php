@@ -178,9 +178,9 @@ final class Assert
             'type',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => Types::matches($operands->value('value'), $type),
-            static fn(Operands $operands): string => 'be of type ' . $type . ', '
-                . get_debug_type($operands->value('value')) . ' given',
+            'be of type {expected}, {given} given',
             options: ['type' => $type],
+            details: static fn(Operands $operands): array => ['expected' => $type, 'given' => get_debug_type($operands->value('value'))],
         );
     }
 
@@ -447,8 +447,9 @@ final class Assert
             $subject,
             static fn(string $value): bool => filter_var($value, FILTER_VALIDATE_URL) !== false
                 && \in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), $schemes, true),
-            'be a URL (' . implode(', ', $schemes) . ')',
+            'be a URL ({schemes})',
             ['schemes' => $schemes],
+            ['schemes' => implode(', ', $schemes)],
         );
     }
 
@@ -466,7 +467,8 @@ final class Assert
 
                 return $date !== false && $date->format($format) === $value;
             },
-            'be a date in the format ' . $format,
+            'be a date in the format {format}',
+            ['format' => $format],
             ['format' => $format],
         );
     }
@@ -474,8 +476,9 @@ final class Assert
     /**
      * @param Closure(string): bool $test
      * @param array<string, mixed>  $options
+     * @param array<string, string> $details placeholders of the expectation other than the operands
      */
-    private static function format(string $code, mixed $subject, Closure $test, string $expectation, array $options = []): Predicate
+    private static function format(string $code, mixed $subject, Closure $test, string $expectation, array $options = [], array $details = []): Predicate
     {
         return new Predicate(
             $code,
@@ -484,6 +487,7 @@ final class Assert
             $expectation,
             ['value' => Guards::type('string')],
             $options,
+            $details === [] ? null : static fn(): array => $details,
         );
     }
 
@@ -491,9 +495,9 @@ final class Assert
      * The guard of one operand, unless the argument is a literal that passes it: it would pass on every check.
      * Only for guards that look at their own operand alone.
      *
-     * @param Closure(mixed): ?string $guard
+     * @param Closure(mixed): ?Message $guard
      *
-     * @return array<string, Closure(mixed): ?string>
+     * @return array<string, Closure(mixed): ?Message>
      */
     private static function unlessLiteral(string $name, Closure $guard, mixed $argument): array
     {

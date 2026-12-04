@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Tests;
 
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\ValidationException;
 use EugeneErg\Assert\Violation;
@@ -20,8 +21,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ValidationException::class)]
 #[CoversClass(Violation::class)]
 #[UsesClass(Context::class)]
+#[UsesClass(Message::class)]
 final class RuleTest extends TestCase
 {
+    use ViolationAssertions;
+
     /**
      * @throws ValidationException
      */
@@ -44,7 +48,7 @@ final class RuleTest extends TestCase
             }
         };
 
-        self::assertEquals([new Violation('seen', [], 'data')], $rule->violations('data'));
+        self::assertViolations([new Violation('seen', [], 'data')], $rule->violations('data'));
     }
 
     public function testFailingRule(): void
@@ -72,6 +76,25 @@ final class RuleTest extends TestCase
         $this->expectExceptionMessage('Bad input');
 
         self::rule([new Violation('a', [], 'first')])->assert(null, 'Bad input');
+    }
+
+    public function testTemplate(): void
+    {
+        $plain = new Violation('a', ['x'], 'x is bad');
+        $templated = Violation::of('b', ['y'], new Message('{subject} must be {n}', ['subject' => 'y', 'n' => '1']), ['value' => 2], true);
+
+        self::assertSame('x is bad', $plain->template);
+        self::assertSame([], $plain->arguments);
+        self::assertSame('b', $templated->code);
+        self::assertSame(['y'], $templated->path);
+        self::assertSame('y must be 1', $templated->message);
+        self::assertSame('{subject} must be {n}', $templated->template);
+        self::assertSame(['subject' => 'y', 'n' => '1'], $templated->arguments);
+        self::assertSame(['value' => 2], $templated->parameters);
+        self::assertTrue($templated->negated);
+        self::assertSame([], $templated->alternatives);
+        self::assertFalse(Violation::of('c', [], new Message('m'))->negated);
+        self::assertSame([], Violation::of('c', [], new Message('m'))->parameters);
     }
 
     public function testAnyOf(): void

@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Expressions;
 
 use Countable;
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Guards;
 use Override;
 
 /**
@@ -21,10 +22,7 @@ final readonly class Count implements Expression
         $operand = $this->of->evaluate($context);
 
         if (!\is_array($operand->value) && !$operand->value instanceof Countable) {
-            throw new InvalidOperand(
-                $operand,
-                'be of type array|Countable, ' . get_debug_type($operand->value) . ' given',
-            );
+            throw new InvalidOperand($operand, Guards::mismatch('array|Countable', $operand->value));
         }
 
         return $operand->measured(\count($operand->value), 'count');

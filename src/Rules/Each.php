@@ -7,6 +7,8 @@ namespace EugeneErg\Assert\Rules;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Generator;
@@ -28,10 +30,10 @@ final readonly class Each extends Rule
     {
         $node = $context->resolve($this->subject);
         if (!is_iterable($node->value)) {
-            return [new Violation(
+            return [Violation::of(
                 Violation::INVALID,
                 $node->path,
-                $node->label() . ' must be of type iterable, ' . get_debug_type($node->value) . ' given',
+                Guards::mismatch('iterable', $node->value)->about($node->label()),
                 ['value' => $node->value, 'rule' => $this->some ? Violation::SOME : 'each'],
             )];
         }
@@ -46,10 +48,10 @@ final readonly class Each extends Rule
 
         return match ($alternatives) {
             null => [],
-            [] => [new Violation(
+            [] => [Violation::of(
                 Violation::SOME,
                 $node->path,
-                $node->label() . ' must contain at least one element',
+                (new Message('contain at least one element'))->about($node->label()),
                 ['value' => $node->value],
                 $negated,
             )],

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use EugeneErg\Assert\Expressions\Operand;
 use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Types;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,12 +22,13 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Operand::class)]
 #[UsesClass(Operands::class)]
 #[UsesClass(Types::class)]
+#[UsesClass(Message::class)]
 final class GuardsTest extends TestCase
 {
     public function testType(): void
     {
         self::assertNull(Guards::type('int')(1));
-        self::assertSame('be of type int, string given', Guards::type('int')('1'));
+        self::assertSame('be of type int, string given', self::text(Guards::type('int')('1')));
     }
 
     #[DataProvider('provideComparableCases')]
@@ -34,7 +36,7 @@ final class GuardsTest extends TestCase
     {
         $operands = new Operands(['other' => new Operand($other, 'other')]);
 
-        self::assertSame($expected, Guards::comparableWith('other')($value, $operands));
+        self::assertSame($expected, self::text(Guards::comparableWith('other')($value, $operands)));
     }
 
     /**
@@ -64,23 +66,23 @@ final class GuardsTest extends TestCase
     public function testComparableAlone(): void
     {
         self::assertNull(Guards::comparable()(1));
-        self::assertSame('be of type int|float|string|DateTimeInterface, null given', Guards::comparable()(null));
+        self::assertSame('be of type int|float|string|DateTimeInterface, null given', self::text(Guards::comparable()(null)));
     }
 
     public function testClassName(): void
     {
         self::assertNull(Guards::className()(self::class));
-        self::assertSame('be an existing class, interface or enum', Guards::className()('Nope'));
-        self::assertSame('be of type class-string, int given', Guards::className()(1));
+        self::assertSame('be an existing class, interface or enum', self::text(Guards::className()('Nope')));
+        self::assertSame('be of type class-string, int given', self::text(Guards::className()(1)));
     }
 
     public function testRegularExpression(): void
     {
         self::assertNull(Guards::regularExpression()('/a/u'));
-        self::assertSame('be of type string, null given', Guards::regularExpression()(null));
+        self::assertSame('be of type string, null given', self::text(Guards::regularExpression()(null)));
         self::assertSame(
             'be a valid regular expression (Unknown modifier \'k\')',
-            Guards::regularExpression()('/a/k'),
+            self::text(Guards::regularExpression()('/a/k')),
         );
     }
 
@@ -105,5 +107,18 @@ final class GuardsTest extends TestCase
         } finally {
             restore_error_handler();
         }
+    }
+
+    public function testMismatch(): void
+    {
+        $message = Guards::mismatch('int', 'a');
+
+        self::assertSame('be of type {expected}, {given} given', $message->template);
+        self::assertSame(['expected' => 'int', 'given' => 'string'], $message->arguments);
+    }
+
+    private static function text(?Message $message): ?string
+    {
+        return $message?->text();
     }
 }

@@ -18,10 +18,15 @@ final readonly class Violation
     /** An operand cannot be checked by the rule at all: wrong type, unknown class, broken pattern. Never negated. */
     public const string INVALID = 'invalid';
 
+    /** The message with {name} placeholders: what a translation translates. */
+    public string $template;
+
     /**
-     * @param list<int|string>     $path         path of the checked value inside the data; empty for the root or a literal
-     * @param array<string, mixed> $parameters   operand values and options of the rule
-     * @param list<list<self>>     $alternatives for {@see self::ANY}: the failed alternatives, each as its own violations
+     * @param list<int|string>      $path         path of the checked value inside the data; empty for the root or a literal
+     * @param array<string, mixed>  $parameters   operand values and options of the rule
+     * @param list<list<self>>      $alternatives for {@see self::ANY}: the failed alternatives, each as its own violations
+     * @param null|string           $template     the message with {name} placeholders, for translation; the message itself when null
+     * @param array<string, string> $arguments    the text of each placeholder of the template
      */
     public function __construct(
         public string $code,
@@ -30,7 +35,20 @@ final readonly class Violation
         public array $parameters = [],
         public bool $negated = false,
         public array $alternatives = [],
-    ) {}
+        ?string $template = null,
+        public array $arguments = [],
+    ) {
+        $this->template = $template ?? $message;
+    }
+
+    /**
+     * @param list<int|string>     $path
+     * @param array<string, mixed> $parameters
+     */
+    public static function of(string $code, array $path, Message $message, array $parameters = [], bool $negated = false): self
+    {
+        return new self($code, $path, $message->text(), $parameters, $negated, [], $message->template, $message->arguments);
+    }
 
     /**
      * @param list<non-empty-list<self>> $alternatives

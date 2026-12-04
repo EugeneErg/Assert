@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Tests\Rules;
 
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Violation;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Context::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
 final class WhenTest extends TestCase
 {
     /**
