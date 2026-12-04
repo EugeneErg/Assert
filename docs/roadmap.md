@@ -16,9 +16,11 @@ The working plan. Done items move to the changelog of a release.
 Code and documentation from one source, both ways.
 
 - [x] Rules → OpenAPI schema (`SchemaExporter`), with what the schema cannot say listed, not lost
-- [ ] Repository, CI, tag v0.1.0, Packagist
-- [ ] Docs site: an Integrations page
-- [ ] OpenAPI schema → rules: "open the docs, get the asserts"
+- [x] Repository, CI, v0.1.0 on Packagist; Integrations page on the docs site
+- [x] OpenAPI schema → rules (`SchemaImporter`), built as chains
+- [x] Rules → PHP code (`RulePrinter`): "open the docs, get the asserts"
+- [ ] Tag v0.2.0
+- [ ] A command: `openapi.json` in, a PHP file with a rule per schema out
 
 ## Next
 
