@@ -6,6 +6,9 @@ parameters:
     paths:
         - src
         - tests
+    excludePaths:
+        # read by the type inference test with the extension on
+        - tests/PHPStan/data
     tmpDir: var/phpstan
 
     treatPhpDocTypesAsCertain: false

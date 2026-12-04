@@ -1,0 +1,5 @@
+services:
+    -
+        class: EugeneErg\Assert\PHPStan\RuleTypeSpecifyingExtension
+        tags:
+            - phpstan.typeSpecifier.methodTypeSpecifyingExtension

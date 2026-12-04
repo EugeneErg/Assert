@@ -50,5 +50,12 @@
             "@test",
             "@infection"
         ]
+    },
+    "extra": {
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
+        }
     }
 }
