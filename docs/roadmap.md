@@ -23,7 +23,8 @@ The working plan. Done items move to the changelog of a release.
 ## Before 1.0
 
 - Decide on renaming the facade (the clash with `Webmozart\Assert\Assert`): it breaks every user, so it goes with 1.0 or not at all.
-- Review the public API once more: what is `@internal`, what is promised.
+- [x] Review the public API: what is promised is in [api.md](api.md); helpers used only inside are `@internal`.
+- Check backward compatibility in CI against the last tag (roave/backward-compatibility-check), from 1.0 on.
 
 ## Known limits
 
