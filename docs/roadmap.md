@@ -24,7 +24,7 @@ Code and documentation from one source, both ways.
 
 ## Next
 
-1. **Respect is ~2.5× faster on valid data.** Profile what is left: one `Operands` object and one `Context` per rule and element.
+1. **Respect is ~2× faster on valid data** (was 2.5×; v0.6.1 made the valid case ~30% faster). What is left, by the profile: each rule of a chain reads its key again, and each rule builds an `Operands` object. Next: read the subject once per chain.
 
 ## Ideas, not decided
 

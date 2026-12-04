@@ -38,13 +38,11 @@ final readonly class Each extends Rule
             )];
         }
 
-        $checks = $this->checks($node);
-
         if ($this->some === $negated) {
-            return Logic::all($checks, $negated);
+            return $this->every($node, $negated);
         }
 
-        $alternatives = Logic::any($checks, $negated);
+        $alternatives = Logic::any($this->checks($node), $negated);
 
         return match ($alternatives) {
             null => [],
@@ -60,6 +58,30 @@ final readonly class Each extends Rule
     }
 
     /**
+     * The violations of the rule for every element: the loop of {@see Logic::all()} without a generator.
+     *
+     * @return list<Violation>
+     */
+    private function every(Context $node, bool $negated): array
+    {
+        /** @var iterable<mixed, mixed> $elements */
+        $elements = $node->value;
+        $violations = [];
+        $index = 0;
+
+        foreach ($elements as $key => $element) {
+            // inline, not self::key(): this loop runs for every element of every list
+            foreach ($this->rule->check($node->element(\is_int($key) || \is_string($key) ? $key : $index, $element), $negated) as $violation) {
+                $violations[] = $violation;
+            }
+
+            ++$index;
+        }
+
+        return $violations;
+    }
+
+    /**
      * @return Generator<array{Rule, Context}>
      */
     private function checks(Context $node): Generator
@@ -69,10 +91,18 @@ final readonly class Each extends Rule
         $index = 0;
 
         foreach ($elements as $key => $element) {
-            $child = $node->element(\is_int($key) || \is_string($key) ? $key : $index, $element);
+            $child = $node->element(self::key($key, $index), $element);
             ++$index;
 
             yield [$this->rule, $child];
         }
+    }
+
+    /**
+     * The key of an element in paths: its own, or its position when a generator yields another kind of key.
+     */
+    private static function key(mixed $key, int $index): int|string
+    {
+        return \is_int($key) || \is_string($key) ? $key : $index;
     }
 }

@@ -180,6 +180,33 @@ final class CombinatorsTest extends TestCase
         );
     }
 
+    public function testSomeUsesPositionForKeysThatCannotBePaths(): void
+    {
+        $elements = (static function (): Generator {
+            yield new stdClass() => false;
+
+            yield 'k' => false;
+
+            yield 1.5 => false;
+        })();
+        $violations = (new Each(new Ref(), self::mustBeTrue(), true))->check(Context::root($elements));
+
+        self::assertCount(1, $violations);
+        self::assertArrayHasKey(0, $violations);
+        self::assertSame(
+            [[0], ['k'], [2]],
+            array_map(static fn(array $alternative): array => array_merge(...array_map(static fn(Violation $violation): array => $violation->path, $alternative)), $violations[0]->alternatives),
+        );
+    }
+
+    public function testNegatedAnyOfReportsEveryRule(): void
+    {
+        self::assertViolations(
+            [self::violation('a', true), self::violation('b', true)],
+            (new AnyOf(self::fact('a', true), self::fact('b', true)))->check(Context::root(null), true),
+        );
+    }
+
     public function testEachNeedsIterable(): void
     {
         self::assertViolations(

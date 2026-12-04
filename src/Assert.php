@@ -173,11 +173,12 @@ final class Assert
     public static function type(mixed $subject, string $type): Predicate
     {
         Types::assertKnown($type);
+        $matches = Types::checker($type);
 
         return new Predicate(
             'type',
             ['value' => self::expression($subject)],
-            static fn(Operands $operands): bool => Types::matches($operands->value('value'), $type),
+            static fn(Operands $operands): bool => $matches($operands->value('value')),
             'be of type {expected}, {given} given',
             options: ['type' => $type],
             details: static fn(Operands $operands): array => ['expected' => $type, 'given' => get_debug_type($operands->value('value'))],

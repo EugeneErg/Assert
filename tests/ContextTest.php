@@ -136,6 +136,30 @@ final class ContextTest extends TestCase
         self::assertSame($root, $root->resolve(new Ref()));
     }
 
+    public function testAncestor(): void
+    {
+        $root = Context::root(['a' => ['b' => 1]]);
+        $b = $root->child('a')->child('b');
+
+        self::assertSame($b, $b->ancestor(0));
+        self::assertSame(['a'], $b->ancestor(1)->path);
+        self::assertSame($root, $b->ancestor(2));
+    }
+
+    public function testLabelOfAPath(): void
+    {
+        self::assertSame('value', Context::labelOf([]));
+        self::assertSame('items[1].qty', Context::labelOf(['items', 1, 'qty']));
+    }
+
+    public function testAncestorAboveRoot(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Reference goes 3 level(s) up from "a", above the root of the data.');
+
+        Context::root(['a' => 1])->child('a')->ancestor(3);
+    }
+
     public function testResolveAboveRoot(): void
     {
         $this->expectException(LogicException::class);

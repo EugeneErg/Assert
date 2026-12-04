@@ -25,13 +25,19 @@ final readonly class AllOf extends Rule
     #[Override]
     public function check(Context $context, bool $negated = false): array
     {
-        $checks = Logic::in($this->rules, $context);
-
         if (!$negated) {
-            return Logic::all($checks, $negated);
+            $violations = [];
+
+            foreach ($this->rules as $rule) {
+                foreach ($rule->check($context) as $violation) {
+                    $violations[] = $violation;
+                }
+            }
+
+            return $violations;
         }
 
-        $alternatives = Logic::any($checks, $negated);
+        $alternatives = Logic::any(Logic::in($this->rules, $context), $negated);
 
         return $alternatives === null ? [] : [Violation::anyOf($alternatives)];
     }

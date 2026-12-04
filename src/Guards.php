@@ -22,7 +22,9 @@ final class Guards
      */
     public static function type(string $type): Closure
     {
-        return static fn(mixed $value): ?Message => Types::matches($value, $type) ? null : self::mismatch($type, $value);
+        $matches = Types::checker($type);
+
+        return static fn(mixed $value): ?Message => $matches($value) ? null : self::mismatch($type, $value);
     }
 
     /**
