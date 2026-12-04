@@ -74,6 +74,68 @@ final class FormatterTest extends TestCase
         self::assertSame([], $formatter->formatAll([], 'ru'));
     }
 
+    public function testNames(): void
+    {
+        $formatter = (new DictionaryFormatter(['ru' => [...self::RU, 'quantity' => 'количество', 'maximum' => 'максимум']]))
+            ->withNames(['items.*.qty' => 'quantity', 'max' => 'maximum', 'unused' => 'never'])
+        ;
+        $violation = self::named(['subject' => 'items[1].qty', 'limit' => 'max'], ['subject' => ['items', 1, 'qty'], 'limit' => ['max']]);
+
+        self::assertSame('количество должно быть меньше максимум', $formatter->format($violation, 'ru'));
+        self::assertSame('quantity must be less than maximum', $formatter->format($violation, 'en'));
+    }
+
+    public function testNamesMatchWholePaths(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['items.*' => 'item', 'qty' => 'quantity', 'a.qty' => 'q']);
+
+        self::assertSame('items[1].qty must be less than 5', $formatter->format(self::named(['subject' => 'items[1].qty', 'limit' => '5'], ['subject' => ['items', 1, 'qty']]), 'en'));
+        self::assertSame('b.qty must be less than 5', $formatter->format(self::named(['subject' => 'b.qty', 'limit' => '5'], ['subject' => ['b', 'qty']]), 'en'));
+        self::assertSame('item must be less than 5', $formatter->format(self::named(['subject' => 'items[1]', 'limit' => '5'], ['subject' => ['items', 1]]), 'en'));
+        self::assertSame('q must be less than 5', $formatter->format(self::named(['subject' => 'a.qty', 'limit' => '5'], ['subject' => ['a', 'qty']]), 'en'));
+    }
+
+    public function testAnIntKeyInAPattern(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['items.0.qty' => 'first quantity']);
+
+        self::assertSame('first quantity must be less than 5', $formatter->format(self::named(['subject' => 'items[0].qty', 'limit' => '5'], ['subject' => ['items', 0, 'qty']]), 'en'));
+    }
+
+    public function testTheFirstMatchingNameWins(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['a.*' => 'first', 'a.b' => 'second']);
+
+        self::assertSame('first must be less than 5', $formatter->format(self::named(['subject' => 'a.b', 'limit' => '5'], ['subject' => ['a', 'b']]), 'en'));
+    }
+
+    public function testAPathWithoutAnArgumentIsIgnored(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['x' => 'name']);
+        $violation = new Violation('c', ['x'], 'x must be less than 5', [], false, [], '{subject} must be less than {limit}', ['subject' => 'x', 'limit' => '5'], ['other' => ['x']]);
+
+        self::assertSame('x must be less than 5', $formatter->format($violation, 'en'));
+    }
+
+    public function testWithNamesKeepsTheOriginal(): void
+    {
+        $formatter = new DictionaryFormatter();
+        $named = $formatter->withNames(['x' => 'name']);
+        $violation = self::named(['subject' => 'x', 'limit' => '5'], ['subject' => ['x']]);
+
+        self::assertNotSame($formatter, $named);
+        self::assertSame('x must be less than 5', $formatter->format($violation, 'en'));
+        self::assertSame('name must be less than 5', $named->format($violation, 'en'));
+    }
+
+    public function testNamesInAlternatives(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['x' => 'name']);
+        $violation = Violation::anyOf([[self::named(['subject' => 'x', 'limit' => '5'], ['subject' => ['x']])], [self::named(['subject' => 'y', 'limit' => '1'], ['subject' => ['y']])]]);
+
+        self::assertSame('name must be less than 5 or y must be less than 1', $formatter->format($violation, 'en'));
+    }
+
     public function testCustomTranslation(): void
     {
         $formatter = new class extends TemplateFormatter {
@@ -86,6 +148,17 @@ final class FormatterTest extends TestCase
 
         self::assertSame('xx:a', $formatter->format(new Violation('c', [], 'a'), 'xx'));
         self::assertSame('xx:xx:a or xx:b', $formatter->format(Violation::anyOf([[new Violation('c', [], 'a')], [new Violation('c', [], 'b')]]), 'xx'));
+    }
+
+    /**
+     * "{subject} must be less than {limit}" with the paths of its arguments.
+     *
+     * @param array<string, string>           $arguments
+     * @param array<string, list<int|string>> $paths
+     */
+    private static function named(array $arguments, array $paths): Violation
+    {
+        return new Violation('lessThan', [], '', [], false, [], '{subject} must be less than {limit}', $arguments, $paths);
     }
 
     /**

@@ -80,9 +80,14 @@ final readonly class Predicate extends Rule
 
         $subject = $operands->subject();
         $arguments = [];
+        $paths = [];
 
         foreach ($items as $name => $operand) {
             $arguments[$name] = $operand->label();
+
+            if ($operand->path !== null && $operand->path !== []) {
+                $paths[$name] = $operand->path;
+            }
         }
 
         if ($this->details !== null) {
@@ -95,6 +100,7 @@ final readonly class Predicate extends Rule
             (new Message($this->expectation, $arguments))->about($subject->label(), $negated),
             [...array_map(static fn(Operand $operand): mixed => $operand->value, $items), ...$this->options],
             $negated,
+            $paths,
         )];
     }
 

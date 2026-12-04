@@ -22,11 +22,12 @@ final readonly class Violation
     public string $template;
 
     /**
-     * @param list<int|string>      $path         path of the checked value inside the data; empty for the root or a literal
-     * @param array<string, mixed>  $parameters   operand values and options of the rule
-     * @param list<list<self>>      $alternatives for {@see self::ANY}: the failed alternatives, each as its own violations
-     * @param null|string           $template     the message with {name} placeholders, for translation; the message itself when null
-     * @param array<string, string> $arguments    the text of each placeholder of the template
+     * @param list<int|string>                $path         path of the checked value inside the data; empty for the root or a literal
+     * @param array<string, mixed>            $parameters   operand values and options of the rule
+     * @param list<list<self>>                $alternatives for {@see self::ANY}: the failed alternatives, each as its own violations
+     * @param null|string                     $template     the message with {name} placeholders, for translation; the message itself when null
+     * @param array<string, string>           $arguments    the text of each placeholder of the template
+     * @param array<string, list<int|string>> $paths        where in the data the arguments that name a value lie, by argument
      */
     public function __construct(
         public string $code,
@@ -37,17 +38,31 @@ final readonly class Violation
         public array $alternatives = [],
         ?string $template = null,
         public array $arguments = [],
+        public array $paths = [],
     ) {
         $this->template = $template ?? $message;
     }
 
     /**
-     * @param list<int|string>     $path
-     * @param array<string, mixed> $parameters
+     * The subject of the message lies at $path; other arguments that name a value of the data are in $paths.
+     *
+     * @param list<int|string>                $path
+     * @param array<string, mixed>            $parameters
+     * @param array<string, list<int|string>> $paths
      */
-    public static function of(string $code, array $path, Message $message, array $parameters = [], bool $negated = false): self
+    public static function of(string $code, array $path, Message $message, array $parameters = [], bool $negated = false, array $paths = []): self
     {
-        return new self($code, $path, $message->text(), $parameters, $negated, [], $message->template, $message->arguments);
+        return new self(
+            $code,
+            $path,
+            $message->text(),
+            $parameters,
+            $negated,
+            [],
+            $message->template,
+            $message->arguments,
+            ($path === [] ? [] : ['subject' => $path]) + $paths,
+        );
     }
 
     /**
