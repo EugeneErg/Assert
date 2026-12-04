@@ -86,15 +86,19 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         $call = $node->var;
 
         while ($call instanceof MethodCall) {
-            if (!$call->name instanceof Identifier) {
+            $method = $call->name;
+
+            if (!$method instanceof Identifier) {
                 return new SpecifiedTypes();
             }
 
-            array_unshift($steps, [$call->name->toString(), $call->getArgs()]);
+            array_unshift($steps, [$method->toString(), $call->getArgs()]);
             $call = $call->var;
         }
 
-        if (!$call instanceof StaticCall || !$call->class instanceof Name || !$call->name instanceof Identifier
+        $facade = $call instanceof StaticCall ? $call->name : null;
+
+        if (!$call instanceof StaticCall || !$call->class instanceof Name || !$facade instanceof Identifier
             || $scope->resolveName($call->class) !== Assert::class) {
             return new SpecifiedTypes();
         }
@@ -108,8 +112,8 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
             return new SpecifiedTypes();
         }
 
-        if ($call->name->toString() !== 'that') {
-            array_unshift($steps, [$call->name->toString(), \array_slice($arguments, 1)]);
+        if ($facade->toString() !== 'that') {
+            array_unshift($steps, [$facade->toString(), \array_slice($arguments, 1)]);
         }
 
         $type = $this->narrow($scope->getType($subject->value), $steps, $scope);
