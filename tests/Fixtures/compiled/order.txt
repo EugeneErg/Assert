@@ -1,0 +1,71 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+$v1 = (\is_array($v0) ? ($v0['id'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'id'));
+$v2 = $v1;
+if (!(\is_string($v2))) {
+return false;
+}
+$v4 = $v2;
+if (!(\is_string($v4))) {
+return false;
+}
+$v5 = mb_strlen($v4);
+if (!((\is_int($v5) || \is_float($v5)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v5, 1, 36))) {
+return false;
+}
+if (!(($v5 <=> 1) >= 0 && ($v5 <=> 36) <= 0)) {
+return false;
+}
+l3:
+$v6 = (\is_array($v0) ? ($v0['maxQty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'maxQty'));
+$v7 = $v6;
+if ($v7 === null) {
+goto l8;
+}
+if (!(\is_int($v7))) {
+return false;
+}
+$v9 = (\is_array($v0) ? ($v0['minQty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'minQty'));
+if (!((\is_int($v7) || \is_float($v7)) && (\is_int($v9) || \is_float($v9)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v7, $v9))) {
+return false;
+}
+if (!(($v7 <=> $v9) >= 0)) {
+return false;
+}
+l8:
+$v10 = (\is_array($v0) ? ($v0['lines'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'lines'));
+$v11 = $v10;
+if (!($c->defined && (\is_array($v0) ? \array_key_exists('lines', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'lines')))) {
+goto l12;
+}
+if (!(\is_array($v11))) {
+return false;
+}
+$v13 = (\is_array($v0) ? ($v0['lines'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'lines'));
+if (!is_iterable($v13)) {
+return false;
+}
+foreach ($v13 as $v14 => $v15) {
+$v16 = (\is_array($v15) ? ($v15['sku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v15, 'sku'));
+$v17 = $v16;
+if (!(\is_string($v17))) {
+return false;
+}
+if (!(preg_match('/^[A-Z]+$/', $v17) === 1)) {
+return false;
+}
+l18:
+$v19 = (\is_array($v15) ? ($v15['qty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v15, 'qty'));
+$v20 = $v19;
+$v22 = (\is_array($v0) ? ($v0['maxQty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'maxQty'));
+if (!((\is_int($v20) || \is_float($v20)) && (\is_int($v22) || \is_float($v22)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v20, 1, $v22))) {
+return false;
+}
+if (!(($v20 <=> 1) > 0 && ($v20 <=> $v22) < 0)) {
+return false;
+}
+l21:
+}
+l12:
+return true;
+}

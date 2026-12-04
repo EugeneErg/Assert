@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert;
 
 use Closure;
+use WeakMap;
 use DateTimeImmutable;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
@@ -31,6 +32,24 @@ use EugeneErg\Assert\Rules\When;
 final class Assert
 {
     // Expressions
+
+    /**
+     * Whether a predicate was built here: the compiler writes those as code, by their code.
+     *
+     * @internal
+     */
+    public static function isBuiltin(Predicate $predicate): bool
+    {
+        return self::builtins()[$predicate] ?? false;
+    }
+
+    /**
+     * The rule with its check written as plain PHP code: many times faster on valid data, same violations.
+     */
+    public static function compile(Rule $rule): Compiled
+    {
+        return new Compiled($rule);
+    }
 
     /**
      * The value being checked: the data itself, or the current element inside {@see self::each()}.
@@ -159,12 +178,12 @@ final class Assert
      */
     public static function exists(Ref $subject): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'exists',
             ['value' => $subject],
             static fn(Operands $operands): bool => $operands->get('value')->defined,
             'exist',
-        );
+        ));
     }
 
     /**
@@ -175,14 +194,14 @@ final class Assert
         Types::assertKnown($type);
         $matches = Types::checker($type);
 
-        return new Predicate(
+        return self::builtin(new Predicate(
             'type',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => $matches($operands->value('value')),
             'be of type {expected}, {given} given',
             options: ['type' => $type],
             details: static fn(Operands $operands): array => ['expected' => $type, 'given' => get_debug_type($operands->value('value'))],
-        );
+        ));
     }
 
     public static function isString(mixed $subject): Predicate
@@ -251,7 +270,7 @@ final class Assert
      */
     public static function isA(mixed $subject, mixed $class, bool $allowString = false): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'isA',
             ['value' => self::expression($subject), 'class' => self::expression($class)],
             static function (Operands $operands) use ($allowString): bool {
@@ -268,7 +287,7 @@ final class Assert
             'be a {class}',
             self::unlessLiteral('class', Guards::className(), $class),
             ['allowString' => $allowString],
-        );
+        ));
     }
 
     /**
@@ -276,7 +295,7 @@ final class Assert
      */
     public static function isSubclassOf(mixed $subject, mixed $class, bool $allowString = false): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'isSubclassOf',
             ['value' => self::expression($subject), 'class' => self::expression($class)],
             static function (Operands $operands) use ($allowString): bool {
@@ -293,14 +312,14 @@ final class Assert
             'be a subclass of {class}',
             self::unlessLiteral('class', Guards::className(), $class),
             ['allowString' => $allowString],
-        );
+        ));
     }
 
     // Values
 
     public static function equal(mixed $subject, mixed $expected, bool $strict = true): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'equal',
             ['value' => self::expression($subject), 'expected' => self::expression($expected)],
             static fn(Operands $operands): bool => $strict
@@ -308,19 +327,19 @@ final class Assert
                 : self::looselyEquals($operands->value('value'), $operands->value('expected')),
             $strict ? 'be identical to {expected}' : 'be equal to {expected}',
             options: ['strict' => $strict],
-        );
+        ));
     }
 
     public static function in(mixed $subject, mixed $choices, bool $strict = true): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'in',
             ['value' => self::expression($subject), 'choices' => self::expression($choices)],
             static fn(Operands $operands): bool => self::contains($operands->array('choices'), $operands->value('value'), $strict),
             'be one of {choices}',
             self::unlessLiteral('choices', Guards::type('array'), $choices),
             ['strict' => $strict],
-        );
+        ));
     }
 
     /**
@@ -328,12 +347,12 @@ final class Assert
      */
     public static function empty(mixed $subject): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'empty',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => \in_array($operands->value('value'), [null, false, 0, 0.0, '', '0', []], true),
             'be empty',
-        );
+        ));
     }
 
     /**
@@ -342,12 +361,12 @@ final class Assert
      */
     public static function callback(mixed $subject, Closure $test, string $expectation = 'satisfy the callback'): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'callback',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => $test($operands->value('value')),
             $expectation,
-        );
+        ));
     }
 
     // Comparison
@@ -374,7 +393,7 @@ final class Assert
 
     public static function between(mixed $subject, mixed $from, mixed $to, bool $fromInclusive = true, bool $toInclusive = true): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'between',
             ['value' => self::expression($subject), 'from' => self::expression($from), 'to' => self::expression($to)],
             static function (Operands $operands) use ($fromInclusive, $toInclusive): bool {
@@ -388,32 +407,32 @@ final class Assert
             ['value' => Guards::comparableWith('from'), 'to' => Guards::comparableWith('from')]
                 + self::unlessLiteral('from', Guards::comparable(), $from),
             ['fromInclusive' => $fromInclusive, 'toInclusive' => $toInclusive],
-        );
+        ));
     }
 
     // Strings
 
     public static function matchesRegularExpression(mixed $subject, mixed $pattern): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'matchesRegularExpression',
             ['value' => self::expression($subject), 'pattern' => self::expression($pattern)],
             static fn(Operands $operands): bool => preg_match($operands->string('pattern'), $operands->string('value')) === 1,
             'match {pattern}',
             ['value' => Guards::type('string')]
                 + self::unlessLiteral('pattern', Guards::regularExpression(), $pattern),
-        );
+        ));
     }
 
     public static function isRegularExpression(mixed $subject): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             'isRegularExpression',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => Guards::regularExpressionError($operands->string('value')) === null,
             'be a valid regular expression',
             ['value' => Guards::type('string')],
-        );
+        ));
     }
 
     // Formats
@@ -481,7 +500,7 @@ final class Assert
      */
     private static function format(string $code, mixed $subject, Closure $test, string $expectation, array $options = [], array $details = []): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             $code,
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => $test($operands->string('value')),
@@ -489,7 +508,7 @@ final class Assert
             ['value' => Guards::type('string')],
             $options,
             $details === [] ? null : static fn(): array => $details,
-        );
+        ));
     }
 
     /**
@@ -515,13 +534,13 @@ final class Assert
      */
     private static function compare(string $code, mixed $subject, mixed $limit, string $expectation, Closure $accepts): Predicate
     {
-        return new Predicate(
+        return self::builtin(new Predicate(
             $code,
             ['value' => self::expression($subject), 'limit' => self::expression($limit)],
             static fn(Operands $operands): bool => $accepts($operands->value('value') <=> $operands->value('limit')),
             $expectation,
             ['value' => Guards::comparableWith('limit')] + self::unlessLiteral('limit', Guards::comparable(), $limit),
-        );
+        ));
     }
 
     /**
@@ -545,5 +564,23 @@ final class Assert
     private static function looselyEquals(mixed $a, mixed $b): bool
     {
         return $a == $b; // @phpstan-ignore equal.notAllowed (loose comparison is what the caller asked for)
+    }
+
+    private static function builtin(Predicate $predicate): Predicate
+    {
+        self::builtins()[$predicate] = true;
+
+        return $predicate;
+    }
+
+    /**
+     * @return WeakMap<Predicate, bool>
+     */
+    private static function builtins(): WeakMap
+    {
+        /** @var null|WeakMap<Predicate, bool> $builtins */
+        static $builtins = null;
+
+        return $builtins ??= new WeakMap();
     }
 }

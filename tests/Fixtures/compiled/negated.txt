@@ -1,0 +1,74 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+$v5 = \EugeneErg\Assert\Compilation\Runtime::path($v0, ['a', 'b']);
+if (!(($c->defined && \EugeneErg\Assert\Compilation\Runtime::defined($v0, ['a', 'b'])))) {
+goto l3;
+}
+$v6 = \EugeneErg\Assert\Compilation\Runtime::path($v0, ['a', 'b']);
+if (($v6 === 'x')) {
+goto l2;
+}
+goto l4;
+l3:
+if ((\in_array($v0, [null, false, 0, 0.0, '', '0', []], true))) {
+goto l2;
+}
+l4:
+goto l1;
+l2:
+if (!($v0 === null)) {
+goto l8;
+}
+$v10 = $v0;
+if (!(\is_array($v10) || $v10 instanceof \Countable)) {
+goto l7;
+}
+$v11 = \count($v10);
+if (!((\is_int($v11) || \is_float($v11)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v11, 2))) {
+goto l7;
+}
+if ((($v11 <=> 2) < 0)) {
+goto l7;
+}
+goto l9;
+l8:
+goto l7;
+l9:
+goto l1;
+l7:
+if (($v0 === null)) {
+goto l12;
+}
+if ((\is_bool($v0))) {
+goto l12;
+}
+goto l1;
+l12:
+if (!is_iterable($v0)) {
+goto l13;
+}
+foreach ($v0 as $v14 => $v15) {
+if ((\is_int($v15))) {
+goto l13;
+}
+}
+goto l1;
+l13:
+if ((\is_string($v0))) {
+goto l18;
+}
+goto l17;
+l18:
+if ((is_numeric($v0))) {
+goto l19;
+}
+goto l17;
+l19:
+goto l16;
+l17:
+goto l1;
+l16:
+return false;
+l1:
+return true;
+}

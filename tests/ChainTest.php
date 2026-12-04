@@ -9,6 +9,10 @@ use Closure;
 use Countable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
+use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Slot;
+use EugeneErg\Assert\Compiled;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\InvalidOperand;
@@ -44,6 +48,10 @@ use stdClass;
 /**
  * @internal
  */
+#[CoversClass(Compiled::class)]
+#[CoversClass(Compiler::class)]
+#[CoversClass(Runtime::class)]
+#[CoversClass(Slot::class)]
 #[CoversClass(Chain::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Context::class)]
@@ -71,6 +79,8 @@ use stdClass;
 #[UsesClass(Message::class)]
 final class ChainTest extends TestCase
 {
+    use CompiledAssertions;
+
     /**
      * @param Closure(): Rule $rule
      * @param list<string>    $expected
@@ -83,6 +93,7 @@ final class ChainTest extends TestCase
             $expected,
             array_map(static fn(Violation $violation): string => $violation->message, $rule()->violations($data)),
         );
+        self::assertCompiledAgrees($rule(), $data, $expected);
     }
 
     /**

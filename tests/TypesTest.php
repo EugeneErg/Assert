@@ -9,6 +9,8 @@ use Countable;
 use EugeneErg\Assert\Tests\Fixtures\Flag;
 use EugeneErg\Assert\Types;
 use InvalidArgumentException;
+use ReflectionException;
+use ReflectionFunction;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +25,7 @@ final class TypesTest extends TestCase
     #[DataProvider('provideMatchesCases')]
     public function testMatches(string $type, mixed $value, bool $expected): void
     {
+        self::assertSame($expected, Types::checker($type)($value), 'checker');
         Types::assertKnown($type);
 
         self::assertSame($expected, Types::matches($value, $type));
@@ -70,6 +73,16 @@ final class TypesTest extends TestCase
         yield 'union' => ['int|null', null, true];
 
         yield 'union: none' => ['int|null', 'a', false];
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testCheckersOfBuiltInTypes(): void
+    {
+        foreach (['int', 'float', 'string', 'bool', 'array', 'object', 'iterable', 'numeric', 'scalar', 'null'] as $type) {
+            self::assertSame('is_' . $type, (new ReflectionFunction(Types::checker($type)))->getName(), $type);
+        }
     }
 
     public function testUnknown(): void

@@ -151,6 +151,19 @@ $formatter = $formatter->withNames(['items.*.qty' => 'quantity', 'email' => 'e-m
 
 For machine translation into any language, extend `Messages\TemplateFormatter` and translate the template in `translate()`; eugene-erg/assert-icu-i18n-translator does it with eugene-erg/icu-i18n-translator.
 
+## Compiling
+
+A rule used many times can be compiled: its check is written once as plain PHP code that reads the data directly.
+
+```php
+$order = Assert::compile($rules);   // once, like the rule
+
+$order->validate($data);            // ~20× faster on valid data
+$order->violations($data);          // the same violations as $rules
+```
+
+The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks and rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
+
 ## Custom rules
 
 Extend `EugeneErg\Assert\Rule` and implement `check(Context $context, bool $negated): list<Violation>`. For a simple predicate, `Assert::callback($subject, fn (mixed $v): bool => ..., 'be a prime number')` is usually enough.

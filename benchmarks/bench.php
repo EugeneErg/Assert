@@ -66,9 +66,13 @@ $respect = static fn(array $order): v => v::key('id', v::stringType()->length(1,
             ->key('qty', v::intType()->between(1, $order['maxQty'])),
     ));
 
+// built once, like the rule
+$compiled = Assert::compile($assert);
+
 /** @var array<string, Closure(array<mixed>): int> number of errors found */
 $libraries = [
     'eugene-erg/assert' => static fn(array $order): int => count($assert->violations($order)),
+    'assert, compiled' => static fn(array $order): int => count($compiled->violations($order)),
     'illuminate/validation' => static function (array $order) use ($laravel, $laravelRules): int {
         $validator = $laravel->make($order, $laravelRules);
 

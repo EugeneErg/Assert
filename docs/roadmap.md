@@ -4,6 +4,8 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.6.1**: valid data checked ~30% faster: keys of arrays read directly, a type checked in one call, loops without generators.
+
 - **v0.6.0**: names of fields in messages: `TemplateFormatter::withNames(['items.*.qty' => 'quantity'])`; violations carry the paths of their arguments (`Violation::$paths`).
 - **v0.5.0**: messages as templates; `MessageFormatter`, `TemplateFormatter`, `DictionaryFormatter`. The bridge eugene-erg/assert-icu-i18n-translator v0.1.0 is out.
 - **v0.4.0**: `keys()`; formats `email`, `uuid`, `url`, `dateFormat`.
@@ -22,9 +24,13 @@ Code and documentation from one source, both ways.
 - [x] A whole document as a class of rules (`ClassPrinter`): a method, not a command, so it runs from any script or console
 - [x] Tag v0.2.0
 
-## Next
+## In progress: v0.7.0, compiled rules
 
-1. **Respect is ~2× faster on valid data** (was 2.5×; v0.6.1 made the valid case ~30% faster). Tried and dropped: caching nodes of the data (slower: an object per node), reading the key of a chain once (no gain: the lookup costs what it saves). What is left is spread thin: an `Operand` (~0.2 µs), an `Operands` (~0.1 µs) and a few calls per rule. A real step would be compiling a rule into one closure; not planned until someone needs it.
+- [x] `Assert::compile($rule)`: the check written as PHP code, ~20× faster on valid data, ~12× faster than Respect; violations from the rule itself
+- [x] Every message test also runs the compiled code, alone and negated; the generated code is pinned by snapshots
+- [ ] Docs: a Compiling page on the site
+- [ ] Tag v0.7.0
+- [ ] Later, if asked: write the code to a file for opcache instead of `eval`; collect violations in the code too
 
 ## Ideas, not decided
 
