@@ -19,6 +19,7 @@ use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
 use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
@@ -67,6 +68,7 @@ use stdClass;
 #[UsesClass(When::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
 final class ChainTest extends TestCase
 {
     /**

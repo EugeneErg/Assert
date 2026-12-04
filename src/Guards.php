@@ -10,7 +10,7 @@ use EugeneErg\Assert\Expressions\Operands;
 
 /**
  * Preconditions on operands. A guard returns null when the value is acceptable,
- * otherwise what the value must be ("be of type string, int given").
+ * otherwise what the value must be ("be of type {expected}, {given} given").
  * A failed guard is a violation whether or not the rule is negated.
  *
  * @internal
@@ -18,24 +18,22 @@ use EugeneErg\Assert\Expressions\Operands;
 final class Guards
 {
     /**
-     * @return Closure(mixed): ?string
+     * @return Closure(mixed): ?Message
      */
     public static function type(string $type): Closure
     {
-        return static fn(mixed $value): ?string => Types::matches($value, $type)
-            ? null
-            : 'be of type ' . $type . ', ' . get_debug_type($value) . ' given';
+        return static fn(mixed $value): ?Message => Types::matches($value, $type) ? null : self::mismatch($type, $value);
     }
 
     /**
      * A number, a string or a date.
      *
-     * @return Closure(mixed): ?string
+     * @return Closure(mixed): ?Message
      */
     public static function comparable(): Closure
     {
-        return static fn(mixed $value): ?string => self::kind($value) === null
-            ? 'be of type int|float|string|' . DateTimeInterface::class . ', ' . get_debug_type($value) . ' given'
+        return static fn(mixed $value): ?Message => self::kind($value) === null
+            ? self::mismatch('int|float|string|' . DateTimeInterface::class, $value)
             : null;
     }
 
@@ -43,11 +41,11 @@ final class Guards
      * A number, a string or a date of the same kind as the other operand,
      * so that "10" is never silently compared with 9.
      *
-     * @return Closure(mixed, Operands): ?string
+     * @return Closure(mixed, Operands): ?Message
      */
     public static function comparableWith(string $other): Closure
     {
-        return static function (mixed $value, Operands $operands) use ($other): ?string {
+        return static function (mixed $value, Operands $operands) use ($other): ?Message {
             $kind = self::kind($value);
 
             if ($kind === null) {
@@ -59,35 +57,39 @@ final class Guards
 
             return $otherKind === null || $otherKind === $kind
                 ? null
-                : 'be of type ' . $otherKind . ' to compare with ' . $operand->label() . ', ' . get_debug_type($value) . ' given';
+                : new Message('be of type {expected} to compare with {other}, {given} given', [
+                    'expected' => $otherKind,
+                    'other' => $operand->label(),
+                    'given' => get_debug_type($value),
+                ]);
         };
     }
 
     /**
-     * @return Closure(mixed): ?string
+     * @return Closure(mixed): ?Message
      */
     public static function className(): Closure
     {
-        return static fn(mixed $value): ?string => match (true) {
-            !\is_string($value) => 'be of type class-string, ' . get_debug_type($value) . ' given',
-            !Types::isClass($value) => 'be an existing class, interface or enum',
+        return static fn(mixed $value): ?Message => match (true) {
+            !\is_string($value) => self::mismatch('class-string', $value),
+            !Types::isClass($value) => new Message('be an existing class, interface or enum'),
             default => null,
         };
     }
 
     /**
-     * @return Closure(mixed): ?string
+     * @return Closure(mixed): ?Message
      */
     public static function regularExpression(): Closure
     {
-        return static function (mixed $value): ?string {
+        return static function (mixed $value): ?Message {
             if (!\is_string($value)) {
-                return 'be of type string, ' . get_debug_type($value) . ' given';
+                return self::mismatch('string', $value);
             }
 
             $error = self::regularExpressionError($value);
 
-            return $error === null ? null : 'be a valid regular expression (' . $error . ')';
+            return $error === null ? null : new Message('be a valid regular expression ({error})', ['error' => $error]);
         };
     }
 
@@ -107,6 +109,14 @@ final class Guards
         restore_error_handler();
 
         return $result === false ? ($error ?? preg_last_error_msg()) : null;
+    }
+
+    /**
+     * "be of type {expected}, {given} given".
+     */
+    public static function mismatch(string $expected, mixed $value): Message
+    {
+        return new Message('be of type {expected}, {given} given', ['expected' => $expected, 'given' => get_debug_type($value)]);
     }
 
     private static function kind(mixed $value): ?string

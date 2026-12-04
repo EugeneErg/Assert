@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Expressions;
 
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Guards;
 use Override;
 
 /**
@@ -20,7 +21,7 @@ final readonly class Length implements Expression
         $operand = $this->of->evaluate($context);
 
         if (!\is_string($operand->value)) {
-            throw new InvalidOperand($operand, 'be of type string, ' . get_debug_type($operand->value) . ' given');
+            throw new InvalidOperand($operand, Guards::mismatch('string', $operand->value));
         }
 
         return $operand->measured(mb_strlen($operand->value), 'length');

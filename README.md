@@ -119,6 +119,31 @@ The condition only chooses a branch: its own failures are not reported. Under `n
 - **`any`:** none of the alternatives held. The failed alternatives are listed in `alternatives`.
 - **`some`:** an iterable had no elements to satisfy `some` (or `not(each)`).
 
+## Messages in other languages
+
+Every violation keeps its message as an English template and its arguments:
+
+```php
+$violation->message;    // "qty must be less than 5"
+$violation->template;   // "{subject} must be less than {limit}"
+$violation->arguments;  // ["subject" => "qty", "value" => "qty", "limit" => "5"]
+```
+
+A translation translates the template once, whatever the values. `DictionaryFormatter` takes translations written by hand:
+
+```php
+use EugeneErg\Assert\Messages\DictionaryFormatter;
+
+$formatter = new DictionaryFormatter(['ru' => [
+    '{subject} must be less than {limit}' => '{subject} должно быть меньше {limit}',
+    '{left} or {right}' => '{left} или {right}',
+]]);
+
+$formatter->formatAll($rule->violations($data), 'ru');  // a template without a translation stays English
+```
+
+For machine translation into any language, extend `Messages\TemplateFormatter` and translate the template in `translate()`; eugene-erg/assert-icu-i18n-translator does it with eugene-erg/icu-i18n-translator.
+
 ## Custom rules
 
 Extend `EugeneErg\Assert\Rule` and implement `check(Context $context, bool $negated): list<Violation>`. For a simple predicate, `Assert::callback($subject, fn (mixed $v): bool => ..., 'be a prime number')` is usually enough.

@@ -4,21 +4,27 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.4.0**: `keys()`; formats `email`, `uuid`, `url`, `dateFormat`.
 - **v0.3.0**: benchmarks against Laravel validation and Respect\Validation, about 2× faster checks, a Comparison page on the site.
 - **v0.2.0**: chains (`Assert::key()`, `Assert::that()`), `Rules\Sequence`, backslashes no longer doubled in messages.
 - **v0.1.0**: the redesign: one facade, references, structured violations, `when`/`optional`.
 
-## v0.4.0 (in progress)
+## v0.5.0 (in progress)
 
-- [x] `keys(required, optional, extra)`: missing keys as "must exist", extra keys as "must not exist", each with its path
-- [x] Formats: `email`, `uuid`, `url`, `dateFormat`
-- [ ] Docs site: the new rules
-- [ ] Tag v0.4.0
+- [x] Violations carry an English template and its arguments (`Message`)
+- [x] `Messages\MessageFormatter`, `TemplateFormatter` (puts alternatives together), `DictionaryFormatter`
+- [ ] Docs site: messages in other languages
+- [ ] Tag v0.5.0
+
+## Then: eugene-erg/assert-icu-i18n-translator
+
+A separate repository: a `TemplateFormatter` that translates templates with eugene-erg/icu-i18n-translator
+(`translateMessage($template, $arguments, $locale, 'en', 'validation error message')`). Needs the empty repository on GitHub.
 
 ## Next
 
 1. **Respect is ~2.5× faster on valid data.** Profile what is left: one `Operands` object and one `Context` per rule and element.
-2. **Messages in other languages**: a message-template interface keyed by violation code, and a bridge to eugene-erg/icu-i18n-translator.
+2. **Field names in messages**: "количество" instead of `items[1].qty`, given as a map from path to name.
 
 ## Ideas, not decided
 

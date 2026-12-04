@@ -13,12 +13,16 @@ use EugeneErg\Assert\Expressions\Operand;
 use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Violation;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -33,10 +37,14 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Operands::class)]
 #[UsesClass(Ref::class)]
 #[UsesClass(Format::class)]
+#[UsesClass(Message::class)]
+#[UsesClass(Guards::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Violation::class)]
 final class PredicateTest extends TestCase
 {
+    use ViolationAssertions;
+
     public function testHolds(): void
     {
         self::assertSame([], self::positive()->check(Context::root(1)));
@@ -45,7 +53,7 @@ final class PredicateTest extends TestCase
 
     public function testFails(): void
     {
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('positive', ['n'], 'n must be greater than 0', ['value' => -1, 'zero' => 0, 'strict' => true])],
             self::positive(new Ref(0, 'n'))->check(Context::root(['n' => -1])),
         );
@@ -53,22 +61,39 @@ final class PredicateTest extends TestCase
 
     public function testFailsNegated(): void
     {
-        self::assertEquals(
+        self::assertViolations(
             [new Violation('positive', [], '1 must not be greater than 0', ['value' => 1, 'zero' => 0, 'strict' => true], true)],
             self::positive(new Literal(1))->check(Context::root(null), true),
         );
     }
 
-    public function testExpectationAsClosure(): void
+    public function testDetails(): void
     {
         $rule = new Predicate(
             'odd',
             ['value' => new Ref()],
             static fn(Operands $operands): bool => false,
-            static fn(Operands $operands): string => 'be odd, not ' . Format::value($operands->value('value')),
+            'be odd, not {number}',
+            details: static fn(Operands $operands): array => ['number' => Format::value($operands->value('value'))],
         );
+        $violation = self::only($rule->check(Context::root(2)));
 
-        self::assertSame('value must be odd, not 2', $rule->check(Context::root(2))[0]->message ?? null);
+        self::assertSame('value must be odd, not 2', $violation->message);
+        self::assertSame('{subject} must be odd, not {number}', $violation->template);
+        self::assertSame(['subject' => 'value', 'value' => 'value', 'number' => '2'], $violation->arguments);
+    }
+
+    public function testTemplates(): void
+    {
+        $failed = self::only(self::positive(new Ref(0, 'n'))->check(Context::root(['n' => -1])));
+        $negated = self::only(self::positive(new Ref(0, 'n'))->check(Context::root(['n' => 1]), true));
+        $invalid = self::only(self::positive(new Ref(0, 'n'))->check(Context::root(['n' => 'x'])));
+
+        self::assertSame('{subject} must be greater than {zero}', $failed->template);
+        self::assertSame(['subject' => 'n', 'value' => 'n', 'zero' => '0'], $failed->arguments);
+        self::assertSame('{subject} must not be greater than {zero}', $negated->template);
+        self::assertSame('{subject} must be a number', $invalid->template);
+        self::assertSame(['subject' => 'n'], $invalid->arguments);
     }
 
     public function testGuardsAreReportedAndNotNegated(): void
@@ -76,8 +101,8 @@ final class PredicateTest extends TestCase
         $rule = self::positive(new Ref(0, 'n'));
         $expected = [new Violation(Violation::INVALID, ['n'], 'n must be a number', ['value' => 'x', 'rule' => 'positive'])];
 
-        self::assertEquals($expected, $rule->check(Context::root(['n' => 'x'])));
-        self::assertEquals($expected, $rule->check(Context::root(['n' => 'x']), true));
+        self::assertViolations($expected, $rule->check(Context::root(['n' => 'x'])));
+        self::assertViolations($expected, $rule->check(Context::root(['n' => 'x']), true));
     }
 
     public function testEveryGuardIsReported(): void
@@ -87,7 +112,7 @@ final class PredicateTest extends TestCase
             ['a' => new Ref(0, 'a'), 'b' => new Ref(0, 'b')],
             static fn(Operands $operands): bool => true,
             'be a pair',
-            ['a' => static fn(mixed $value): string => 'be A', 'b' => static fn(mixed $value): string => 'be B'],
+            ['a' => static fn(mixed $value): Message => new Message('be A'), 'b' => static fn(mixed $value): Message => new Message('be B')],
         );
 
         self::assertSame(
@@ -100,7 +125,7 @@ final class PredicateTest extends TestCase
     {
         $rule = new Predicate('long', ['value' => new Length(new Ref())], static fn(Operands $operands): bool => true, 'be long');
 
-        self::assertEquals(
+        self::assertViolations(
             [new Violation(Violation::INVALID, [], 'value must be of type string, int given', ['value' => 5, 'rule' => 'long'])],
             $rule->check(Context::root(5)),
         );
@@ -111,7 +136,19 @@ final class PredicateTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Guard for unknown operand "x".');
 
-        new Predicate('a', ['value' => new Ref()], static fn(Operands $operands): bool => true, 'a', ['x' => static fn(mixed $value): ?string => null]);
+        new Predicate('a', ['value' => new Ref()], static fn(Operands $operands): bool => true, 'a', ['x' => static fn(mixed $value): ?Message => null]);
+    }
+
+    /**
+     * @param list<Violation> $violations
+     */
+    private static function only(array $violations): Violation
+    {
+        if (\count($violations) !== 1) {
+            throw new LogicException('Expected one violation.');
+        }
+
+        return $violations[0];
     }
 
     private static function positive(?Expression $subject = null): Predicate
@@ -121,7 +158,7 @@ final class PredicateTest extends TestCase
             ['value' => $subject ?? new Ref(), 'zero' => new Literal(0)],
             static fn(Operands $operands): bool => $operands->value('value') > $operands->value('zero'),
             'be greater than {zero}',
-            ['value' => static fn(mixed $value): ?string => \is_int($value) ? null : 'be a number'],
+            ['value' => static fn(mixed $value): ?Message => \is_int($value) ? null : new Message('be a number')],
             ['strict' => true],
         );
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Tests\Rules;
 
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Logic;
 use EugeneErg\Assert\Rules\Sequence;
@@ -12,6 +13,7 @@ use EugeneErg\Assert\Violation;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,8 +24,11 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Logic::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Message::class)]
 final class SequenceTest extends TestCase
 {
+    use ViolationAssertions;
+
     public function testRulesAreAList(): void
     {
         $a = self::fact('a', true);
@@ -37,7 +42,7 @@ final class SequenceTest extends TestCase
     {
         $rule = new Sequence(self::fact('a', true), self::fact('b', false), self::fact('c', false));
 
-        self::assertEquals([new Violation('b', [], 'b')], $rule->check(Context::root(null)));
+        self::assertViolations([new Violation('b', [], 'b')], $rule->check(Context::root(null)));
         self::assertSame([], (new Sequence(self::fact('a', true), self::fact('b', true)))->check(Context::root(null)));
     }
 
@@ -51,13 +56,13 @@ final class SequenceTest extends TestCase
             }
         };
 
-        self::assertEquals([new Violation('a', [], 'a'), new Violation('b', [], 'b')], (new Sequence($two))->check(Context::root(null)));
+        self::assertViolations([new Violation('a', [], 'a'), new Violation('b', [], 'b')], (new Sequence($two))->check(Context::root(null)));
     }
 
     public function testNegated(): void
     {
         self::assertSame([], (new Sequence(self::fact('a', true), self::fact('b', false)))->check(Context::root(null), true));
-        self::assertEquals(
+        self::assertViolations(
             [Violation::anyOf([[new Violation('a', [], 'a', negated: true)], [new Violation('b', [], 'b', negated: true)]])],
             (new Sequence(self::fact('a', true), self::fact('b', true)))->check(Context::root(null), true),
         );
