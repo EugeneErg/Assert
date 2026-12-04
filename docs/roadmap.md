@@ -4,6 +4,7 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.8.0**: a PHPStan extension: `assert()` and `validate()` narrow the value of `Assert::that($x)` and of facade predicates. The bridges allow 0.8 (assert-open-api v0.2.2, assert-icu-i18n-translator v0.1.2).
 - **v0.7.0**: `Assert::compile()`: rules written as PHP code, ~20× faster on valid data. The bridges allow 0.7.
 - **v0.6.1**: valid data checked ~30% faster: keys of arrays read directly, a type checked in one call, loops without generators.
 
@@ -24,12 +25,6 @@ Code and documentation from one source, both ways.
 - [x] Rules → PHP code (`RulePrinter`): "open the docs, get the asserts"
 - [x] A whole document as a class of rules (`ClassPrinter`): a method, not a command, so it runs from any script or console
 - [x] Tag v0.2.0
-
-## In progress: v0.8.0, PHPStan
-
-- [x] A type-specifying extension: `assert()` and `validate()` narrow the value of `Assert::that($x)` and `Assert::isString($x)`; registered through `extra.phpstan.includes`
-- [ ] Docs: a PHPStan page on the site
-- [ ] Tag v0.8.0
 
 ## Later, if asked
 
