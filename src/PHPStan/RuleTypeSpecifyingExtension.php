@@ -51,6 +51,8 @@ use Override;
  *
  * Only rules about a value given in the code narrow it: a rule about data passed to assert() says nothing
  * about a variable.
+ *
+ * @internal loaded by PHPStan through extension.neon
  */
 final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension, TypeSpecifierAwareExtension
 {

@@ -95,6 +95,8 @@ final readonly class Context
     /**
      * The node $levels up: 0 is this node, 1 its parent.
      *
+     * @internal
+     *
      * @throws LogicException above the root of the data
      */
     public function ancestor(int $levels): self
@@ -122,6 +124,8 @@ final readonly class Context
 
     /**
      * The label of a path, as {@see label()} writes it.
+     *
+     * @internal
      *
      * @param list<int|string> $path
      */
