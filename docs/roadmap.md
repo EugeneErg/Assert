@@ -4,6 +4,7 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.7.0**: `Assert::compile()`: rules written as PHP code, ~20× faster on valid data. The bridges allow 0.7.
 - **v0.6.1**: valid data checked ~30% faster: keys of arrays read directly, a type checked in one call, loops without generators.
 
 - **v0.6.0**: names of fields in messages: `TemplateFormatter::withNames(['items.*.qty' => 'quantity'])`; violations carry the paths of their arguments (`Violation::$paths`).
@@ -24,20 +25,21 @@ Code and documentation from one source, both ways.
 - [x] A whole document as a class of rules (`ClassPrinter`): a method, not a command, so it runs from any script or console
 - [x] Tag v0.2.0
 
-## In progress: v0.7.0, compiled rules
+## In progress: v0.8.0, PHPStan
 
-- [x] `Assert::compile($rule)`: the check written as PHP code, ~20× faster on valid data, ~12× faster than Respect; violations from the rule itself
-- [x] Every message test also runs the compiled code, alone and negated; the generated code is pinned by snapshots
-- [ ] Docs: a Compiling page on the site
-- [ ] Tag v0.7.0
-- [ ] Later, if asked: write the code to a file for opcache instead of `eval`; collect violations in the code too
+- [x] A type-specifying extension: `assert()` and `validate()` narrow the value of `Assert::that($x)` and `Assert::isString($x)`; registered through `extra.phpstan.includes`
+- [ ] Docs: a PHPStan page on the site
+- [ ] Tag v0.8.0
+
+## Later, if asked
+
+- Write the compiled code to a file for opcache instead of `eval`; collect violations in the compiled code too.
 
 ## Ideas, not decided
 
-- A PHPStan extension that narrows types after `Assert::that($x)->isString()->assert()` on a literal subject.
 - Rename the facade to avoid the clash with `Webmozart\Assert\Assert` (alias in docs for now).
 
 ## Known limits
 
-- PHPStan does not narrow types after a rule runs: rules are objects, not assertion functions.
+- PHPStan narrows only the value given to `Assert::that()` or a predicate of the facade, in the same statement as `assert()` or `validate()`: a rule kept in a variable and run later narrows nothing.
 - Messages are English unless translated: by a dictionary, or by the ICU bridge.

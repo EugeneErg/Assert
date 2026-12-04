@@ -151,6 +151,24 @@ $formatter = $formatter->withNames(['items.*.qty' => 'quantity', 'email' => 'e-m
 
 For machine translation into any language, extend `Messages\TemplateFormatter` and translate the template in `translate()`; eugene-erg/assert-icu-i18n-translator does it with eugene-erg/icu-i18n-translator.
 
+## PHPStan
+
+With [phpstan/extension-installer](https://github.com/phpstan/extension-installer), PHPStan learns what a value is after a rule about it has passed; without it, add `vendor/eugene-erg/assert/extension.neon` to the `includes` of your config.
+
+```php
+Assert::that($id)->isString()->notEmpty()->assert();
+// $id is non-falsy-string from here on
+
+if (Assert::isInteger($qty)->validate()) {
+    // $qty is int here
+}
+
+Assert::that($page)->nullable()->isInteger()->greaterThan(0)->assert();
+// $page is int<1, max>|null
+```
+
+Types (`isString()`, `type('int|string')`, `instanceOf()`), strict `equal()` and `in()` with literals, `notEmpty()`, and comparisons of integers with literal integers narrow. Rules about data passed to `assert($data)` narrow nothing: they are about the data, not about a variable.
+
 ## Compiling
 
 A rule used many times can be compiled: its check is written once as plain PHP code that reads the data directly.
