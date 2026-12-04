@@ -1,0 +1,31 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+if (!(is_iterable($v0))) {
+return false;
+}
+if (!(\EugeneErg\Assert\Types::matches($v0, 'int|string'))) {
+return false;
+}
+if (!($v0 === null)) {
+return false;
+}
+if (!(true)) {
+return false;
+}
+if (!(\EugeneErg\Assert\Types::matches($v0, 'stdClass'))) {
+return false;
+}
+if (!(\is_callable($v0))) {
+return false;
+}
+if (!(\is_float($v0))) {
+return false;
+}
+if (!(\is_object($v0))) {
+return false;
+}
+if (!(\is_scalar($v0))) {
+return false;
+}
+return true;
+}

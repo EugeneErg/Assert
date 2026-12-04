@@ -50,7 +50,7 @@ final class Types
             'iterable' => is_iterable(...),
             'numeric' => is_numeric(...),
             'scalar' => \is_scalar(...),
-            'null' => static fn(mixed $value): bool => $value === null,
+            'null' => is_null(...),
             default => static fn(mixed $value): bool => self::matches($value, $type),
         };
     }

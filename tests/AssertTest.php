@@ -10,6 +10,10 @@ use Countable;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
+use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Slot;
+use EugeneErg\Assert\Compiled;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\InvalidOperand;
@@ -48,6 +52,10 @@ use stdClass;
 /**
  * @internal
  */
+#[CoversClass(Compiled::class)]
+#[CoversClass(Compiler::class)]
+#[CoversClass(Runtime::class)]
+#[CoversClass(Slot::class)]
 #[CoversClass(Assert::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
@@ -77,6 +85,8 @@ use stdClass;
 #[UsesClass(Message::class)]
 final class AssertTest extends TestCase
 {
+    use CompiledAssertions;
+
     use ViolationAssertions;
 
     /**
@@ -103,6 +113,7 @@ final class AssertTest extends TestCase
 
         if (!$data instanceof Generator) {
             self::assertSame($expected === [], $rule->validate($data));
+            self::assertCompiledAgrees($rule, $data, $expected);
         }
     }
 

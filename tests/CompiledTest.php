@@ -1,0 +1,382 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert\Tests;
+
+use ArrayObject;
+use Closure;
+use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Chain;
+use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Slot;
+use EugeneErg\Assert\Compiled;
+use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\Expression;
+use EugeneErg\Assert\Expressions\InvalidOperand;
+use EugeneErg\Assert\Expressions\Length;
+use EugeneErg\Assert\Expressions\Literal;
+use EugeneErg\Assert\Expressions\Operand;
+use EugeneErg\Assert\Expressions\Operands;
+use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Assert\Format;
+use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Message;
+use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\Rules\AllOf;
+use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Keys;
+use EugeneErg\Assert\Rules\Logic;
+use EugeneErg\Assert\Rules\Not;
+use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Rules\Sequence;
+use EugeneErg\Assert\Rules\When;
+use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Violation;
+use LogicException;
+use Override;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use stdClass;
+
+/**
+ * @internal
+ */
+#[CoversClass(Assert::class)]
+#[CoversClass(Compiled::class)]
+#[CoversClass(Compiler::class)]
+#[CoversClass(Runtime::class)]
+#[CoversClass(Slot::class)]
+#[UsesClass(Chain::class)]
+#[UsesClass(Context::class)]
+#[UsesClass(Count::class)]
+#[UsesClass(Format::class)]
+#[UsesClass(Guards::class)]
+#[UsesClass(InvalidOperand::class)]
+#[UsesClass(Length::class)]
+#[UsesClass(Literal::class)]
+#[UsesClass(Message::class)]
+#[UsesClass(Operand::class)]
+#[UsesClass(Operands::class)]
+#[UsesClass(Ref::class)]
+#[UsesClass(Rule::class)]
+#[UsesClass(AllOf::class)]
+#[UsesClass(AnyOf::class)]
+#[UsesClass(Each::class)]
+#[UsesClass(Keys::class)]
+#[UsesClass(Logic::class)]
+#[UsesClass(Not::class)]
+#[UsesClass(Predicate::class)]
+#[UsesClass(Sequence::class)]
+#[UsesClass(When::class)]
+#[UsesClass(Types::class)]
+#[UsesClass(Violation::class)]
+final class CompiledTest extends TestCase
+{
+    use CompiledAssertions;
+
+    /**
+     * @param Closure(): Rule                  $rule
+     * @param list<array{mixed, list<string>}> $cases
+     */
+    #[DataProvider('provideAgreesWithTheRuleCases')]
+    public function testAgreesWithTheRule(Closure $rule, array $cases): void
+    {
+        foreach ($cases as [$data, $expected]) {
+            self::assertSame($expected, array_map(static fn(Violation $violation): string => $violation->message, $rule()->violations($data)));
+            self::assertCompiledAgrees($rule(), $data, $expected);
+        }
+    }
+
+    /**
+     * Each case: a rule, then data with the messages the rule gives for them.
+     *
+     * @return iterable<string, array{Closure(): Rule, list<array{mixed, list<string>}>}>
+     */
+    public static function provideAgreesWithTheRuleCases(): iterable
+    {
+        yield 'a predicate of its own' => [
+            static fn(): Rule => new Predicate('mine', ['value' => Assert::value()], static fn(Operands $operands): bool => $operands->value('value') === 1, 'be one'),
+            [[1, []], [2, ['value must be one']]],
+        ];
+
+        yield 'an expression of its own' => [
+            static fn(): Rule => Assert::isString(new readonly class implements Expression {
+                #[Override]
+                public function evaluate(Context $context): Operand
+                {
+                    return new Operand($context->value, 'mine');
+                }
+            }),
+            [['a', []], [1, ['mine must be of type string, int given']]],
+        ];
+
+        yield 'a length of an expression of its own' => [
+            static fn(): Rule => Assert::lessThan(Assert::length(new readonly class implements Expression {
+                #[Override]
+                public function evaluate(Context $context): Operand
+                {
+                    return new Operand($context->value, 'mine');
+                }
+            }), 2),
+            [['a', []], ['abc', ['length of mine must be less than 2']]],
+        ];
+
+        yield 'a predicate of its own under a known name' => [
+            static fn(): Rule => new Predicate('type', ['value' => Assert::value()], static fn(Operands $operands): bool => $operands->value('value') === 1, 'be one', options: ['type' => 'string']),
+            [[1, []], ['a', ['value must be one']]],
+        ];
+
+        yield 'a sequence, negated' => [
+            static fn(): Rule => Assert::not(new Sequence(Assert::isString(Assert::value()), Assert::uuid(Assert::value()))),
+            [['abc', []], [1, []], ['123e4567-e89b-12d3-a456-426614174000', ['value must not be of type string, string given or value must not be a UUID']]],
+        ];
+
+        yield 'a chain over an expression of its own' => [
+            static fn(): Rule => Assert::that(Assert::length(Assert::value()))->lessThan(2),
+            [['a', []], ['abc', ['length of value must be less than 2']]],
+        ];
+
+        yield 'a chain over a literal' => [static fn(): Rule => Assert::that(5)->isInteger(), [[null, []]]];
+
+        yield 'a literal list with a float' => [
+            static fn(): Rule => Assert::in(Assert::value(), [1, 1.5]),
+            [[1.5, []], [2, ['value must be one of [1, 1.5]']]],
+        ];
+
+        yield 'a literal object' => [
+            static fn(): Rule => Assert::in(Assert::value(), [1, [new stdClass()]]),
+            [[1, []], [2, ['value must be one of [1, [stdClass]]']]],
+        ];
+
+        yield 'keys of an ArrayAccess' => [
+            static fn(): Rule => Assert::key('a', 'b')->isString(),
+            [[new ArrayObject(['a' => new ArrayObject(['b' => 'x'])]), []], [new ArrayObject(['a' => []]), ['a.b must be of type string, null given']]],
+        ];
+
+        yield 'an optional path' => [
+            static fn(): Rule => Assert::key('a', 'b')->optional()->isString(),
+            [[['a' => ['b' => 'x']], []], [['a' => []], []], [[], []], [['a' => ['b' => 1]], ['a.b must be of type string, int given']]],
+        ];
+
+        yield 'a path that exists' => [
+            static fn(): Rule => Assert::exists(Assert::ref('a', 'b')),
+            [[['a' => ['b' => null]], []], [['a' => (object) ['b' => 1]], []], [['a' => 1], ['a.b must exist']]],
+        ];
+    }
+
+    /**
+     * @param Closure(): Rule $rule
+     */
+    #[DataProvider('provideWritesKnownRulesAsCodeCases')]
+    public function testWritesKnownRulesAsCode(Closure $rule): void
+    {
+        self::assertStringNotContainsString('->check(', Compiler::compile($rule())[0]);
+        self::assertStringNotContainsString('->check(', Compiler::compile(Assert::not($rule()))[0]);
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule}>
+     */
+    public static function provideWritesKnownRulesAsCodeCases(): iterable
+    {
+        $value = static fn(): Ref => Assert::value();
+
+        yield 'types' => [static fn(): Rule => Assert::all(
+            Assert::isString($value()),
+            Assert::isInteger($value()),
+            Assert::isFloat($value()),
+            Assert::isBool($value()),
+            Assert::isNull($value()),
+            Assert::isArray($value()),
+            Assert::isObject($value()),
+            Assert::isIterable($value()),
+            Assert::isCallable($value()),
+            Assert::isNumeric($value()),
+            Assert::type($value(), 'scalar'),
+            Assert::type($value(), 'mixed'),
+            Assert::type($value(), 'int|string'),
+            Assert::instanceOf($value(), stdClass::class),
+        )];
+
+        yield 'values' => [static fn(): Rule => Assert::all(
+            Assert::exists(Assert::ref('a')),
+            Assert::equal($value(), 1),
+            Assert::in($value(), [1]),
+            Assert::empty($value()),
+        )];
+
+        yield 'comparisons' => [static fn(): Rule => Assert::all(
+            Assert::lessThan($value(), 1),
+            Assert::lessThanOrEqual($value(), 1),
+            Assert::greaterThan($value(), 1),
+            Assert::greaterThanOrEqual($value(), 1),
+            Assert::between($value(), 1, 2, false, false),
+            Assert::lessThan(Assert::length($value()), 1),
+            Assert::lessThan(Assert::count($value()), 1),
+        )];
+
+        yield 'a pattern' => [static fn(): Rule => Assert::matchesRegularExpression($value(), '/a/')];
+
+        yield 'logic' => [static fn(): Rule => Assert::any(
+            Assert::not(Assert::isNull($value())),
+            Assert::when(Assert::isNull($value()), Assert::isNull($value()), Assert::isNull($value())),
+            Assert::each($value(), Assert::isNull($value())),
+            Assert::some($value(), Assert::isNull($value())),
+            new Sequence(Assert::isNull($value()), Assert::isNull($value())),
+        )];
+
+        yield 'chains' => [static fn(): Rule => Assert::key('a', 'b')->optional()->nullable()->isString()->length()->lessThan(3)];
+    }
+
+    /**
+     * @param Closure(): Rule $rule
+     */
+    #[DataProvider('provideCallsOtherRulesCases')]
+    public function testCallsOtherRules(Closure $rule): void
+    {
+        self::assertStringContainsString('->check(', Compiler::compile($rule())[0]);
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule}>
+     */
+    public static function provideCallsOtherRulesCases(): iterable
+    {
+        yield 'loose' => [static fn(): Rule => Assert::equal(Assert::value(), 1, false)];
+
+        yield 'loosely one of' => [static fn(): Rule => Assert::in(Assert::value(), [1], false)];
+
+        yield 'one of choices from the data' => [static fn(): Rule => Assert::in(Assert::value(), Assert::ref('a'))];
+
+        yield 'a pattern from the data' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), Assert::ref('a'))];
+
+        yield 'an invalid pattern' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), '/(/')];
+
+        yield 'an email' => [static fn(): Rule => Assert::email(Assert::value())];
+
+        yield 'keys' => [static fn(): Rule => Assert::keys(Assert::value())];
+    }
+
+    /**
+     * @param Closure(): Rule $rule
+     */
+    #[DataProvider('provideWritesThisCodeCases')]
+    public function testWritesThisCode(string $name, Closure $rule): void
+    {
+        self::assertStringEqualsFile(__DIR__ . '/Fixtures/compiled/' . $name . '.txt', Compiler::compile($rule())[0] . "\n");
+    }
+
+    /**
+     * The code itself, pinned: the shortcuts it takes (a key read once, numbers checked inline) are
+     * invisible in what it answers.
+     *
+     * @return iterable<string, array{string, Closure(): Rule}>
+     */
+    public static function provideWritesThisCodeCases(): iterable
+    {
+        yield 'order' => ['order', static fn(): Rule => Assert::all(
+            Assert::key('id')->isString()->length()->between(1, 36),
+            Assert::key('maxQty')->nullable()->isInteger()->greaterThanOrEqual(Assert::ref('minQty')),
+            Assert::key('lines')->optional()->isArray()->each(Assert::all(
+                Assert::key('sku')->matchesRegularExpression('/^[A-Z]+$/'),
+                Assert::key('qty')->between(1, Assert::parent(2, 'maxQty'), false, false),
+            )),
+        )];
+
+        yield 'negated' => ['negated', static fn(): Rule => Assert::not(Assert::all(
+            Assert::when(Assert::exists(Assert::ref('a', 'b')), Assert::equal(Assert::ref('a', 'b'), 'x'), Assert::empty(Assert::value())),
+            Assert::when(Assert::isNull(Assert::value()), Assert::lessThan(Assert::count(Assert::value()), 2)),
+            Assert::any(Assert::isNull(Assert::value()), Assert::isBool(Assert::value())),
+            Assert::some(Assert::value(), Assert::isInteger(Assert::value())),
+            new Sequence(Assert::isString(Assert::value()), Assert::isNumeric(Assert::value())),
+        ))];
+
+        yield 'fallback' => ['fallback', static fn(): Rule => Assert::each(
+            Assert::ref('a', 'b'),
+            Assert::all(Assert::callback(Assert::parent(1, 'c'), static fn(mixed $value): bool => true), Assert::exists(Assert::parent(1, 'd'))),
+        )];
+
+        yield 'above' => ['above', static fn(): Rule => Assert::all(
+            Assert::isString(Assert::parent(1, 'x')),
+            Assert::exists(Assert::parent(2, 'x', 'y')),
+            Assert::exists(Assert::ref('z')),
+        )];
+
+        yield 'literals' => ['literals', static fn(): Rule => Assert::all(
+            Assert::in(Assert::value(), [1, 1.5]),
+            Assert::in(Assert::value(), ['a', null, true]),
+            Assert::lessThan(Assert::value(), 2.5),
+            Assert::lessThanOrEqual(Assert::ref('a'), 'b'),
+            Assert::greaterThan(Assert::value(), Assert::ref('b')),
+            Assert::lessThan(Assert::length(Assert::ref('c')), 3),
+            Assert::equal(Assert::value(), ['k' => [1], 2 => 'v']),
+        )];
+
+        yield 'types' => ['types', static fn(): Rule => Assert::all(
+            Assert::isIterable(Assert::value()),
+            Assert::type(Assert::value(), 'int|string'),
+            Assert::isNull(Assert::value()),
+            Assert::type(Assert::value(), 'mixed'),
+            Assert::instanceOf(Assert::value(), stdClass::class),
+            Assert::isCallable(Assert::value()),
+            Assert::isFloat(Assert::value()),
+            Assert::isObject(Assert::value()),
+            Assert::type(Assert::value(), 'scalar'),
+        )];
+    }
+
+    public function testKeepsTheRule(): void
+    {
+        $rule = Assert::isString(Assert::value());
+
+        self::assertSame($rule, Assert::compile($rule)->rule);
+    }
+
+    public function testWorksInsideOtherRules(): void
+    {
+        $compiled = Assert::compile(Assert::all(
+            Assert::lessThan(Assert::ref('qty'), Assert::parent(2, 'max')),
+            Assert::exists(Assert::parent(2, 'max')),
+        ));
+        $rule = Assert::each(Assert::ref('lines'), $compiled);
+
+        self::assertTrue($rule->validate(['max' => 5, 'lines' => [['qty' => 1]]]));
+        self::assertSame(
+            ['lines[0].qty must be less than max'],
+            array_map(static fn(Violation $violation): string => $violation->message, $rule->violations(['max' => 5, 'lines' => [['qty' => 9]]])),
+        );
+        self::assertFalse(Assert::compile(Assert::each(Assert::ref('lines'), Assert::exists(Assert::parent(2, 'max'))))->validate(['lines' => [1]]));
+    }
+
+    public function testNegatedAsksTheRule(): void
+    {
+        $rule = Assert::not(Assert::compile(Assert::isString(Assert::value())));
+
+        self::assertTrue($rule->validate(1));
+        self::assertSame(['value must not be of type string, string given'], array_map(static fn(Violation $violation): string => $violation->message, $rule->violations('a')));
+        // a guard fails the rule both ways: the length of what is not a string
+        self::assertFalse(Assert::not(Assert::compile(Assert::lessThan(Assert::length(Assert::value()), 3)))->validate(5));
+    }
+
+    public function testAChainWithoutRules(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The chain has no rules.');
+
+        Assert::compile(Assert::key('a'))->validate([]);
+    }
+
+    public function testReferencesAboveTheRoot(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('above the root of the data');
+
+        Assert::compile(Assert::isString(Assert::parent()))->validate(1);
+    }
+}

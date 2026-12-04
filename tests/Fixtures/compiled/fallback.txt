@@ -1,0 +1,18 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+$v1 = (\is_array($v0) ? ($v0['a'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'a'));
+$v2 = (\is_array($v1) ? ($v1['b'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'b'));
+if (!is_iterable($v2)) {
+return false;
+}
+foreach ($v2 as $v3 => $v4) {
+if ($o[0]->check($c->child('a')->child('b')->element(\is_int($v3) || \is_string($v3) ? $v3 : 0, $v4)) !== []) {
+return false;
+}
+$v6 = (\is_array($v2) ? ($v2['d'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v2, 'd'));
+if (!(($c->child('a')->child('b')->defined && (\is_array($v2) ? \array_key_exists('d', $v2) : \EugeneErg\Assert\Compilation\Runtime::has($v2, 'd'))))) {
+return false;
+}
+}
+return true;
+}

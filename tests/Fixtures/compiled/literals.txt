@@ -1,0 +1,45 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+if (!(\in_array($v0, $o[0], true))) {
+return false;
+}
+if (!(\in_array($v0, ['a', NULL, true], true))) {
+return false;
+}
+if (!((\is_int($v0) || \is_float($v0)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v0, $o[1]))) {
+return false;
+}
+if (!(($v0 <=> $o[1]) < 0)) {
+return false;
+}
+$v1 = (\is_array($v0) ? ($v0['a'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'a'));
+if (!((\is_int($v1) || \is_float($v1)) && (\is_int('b') || \is_float('b')) || \EugeneErg\Assert\Compilation\Runtime::comparable($v1, 'b'))) {
+return false;
+}
+if (!(($v1 <=> 'b') <= 0)) {
+return false;
+}
+$v2 = (\is_array($v0) ? ($v0['b'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'b'));
+if (!((\is_int($v0) || \is_float($v0)) && (\is_int($v2) || \is_float($v2)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v0, $v2))) {
+return false;
+}
+if (!(($v0 <=> $v2) > 0)) {
+return false;
+}
+$v3 = (\is_array($v0) ? ($v0['c'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'c'));
+$v4 = $v3;
+if (!(\is_string($v4))) {
+return false;
+}
+$v5 = mb_strlen($v4);
+if (!((\is_int($v5) || \is_float($v5)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v5, 3))) {
+return false;
+}
+if (!(($v5 <=> 3) < 0)) {
+return false;
+}
+if (!($v0 === ['k' => [1], 2 => 'v'])) {
+return false;
+}
+return true;
+}
