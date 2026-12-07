@@ -39,6 +39,8 @@ final readonly class Operand
 
     /**
      * A measure of this operand at the same place: its length or its count.
+     *
+     * @internal
      */
     public function measured(mixed $value, string $measure): self
     {
