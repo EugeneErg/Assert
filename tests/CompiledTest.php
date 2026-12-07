@@ -273,6 +273,15 @@ final class CompiledTest extends TestCase
             Assert::multipleOf($value(), Assert::ref('a')),
             Assert::unique($value()),
         )];
+
+        yield 'codes' => [static fn(): Rule => Assert::all(
+            Assert::countryCode($value()),
+            Assert::currencyCode($value()),
+            Assert::languageCode($value()),
+            Assert::iban($value()),
+            Assert::luhn($value()),
+            Assert::isbn($value(), 13),
+        )];
     }
 
     /**

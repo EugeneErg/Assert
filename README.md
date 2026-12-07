@@ -92,6 +92,7 @@ Assert::lessThan($from, $to)->assert();
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
 | Strings | `matchesRegularExpression`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
+| Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |
 | Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
 
 The formats of JSON Schema (`ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `uuid`, `email`) are tested against the official [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (draft 2020-12). Two known differences: `hostname` does not decode punycode labels (`xn--...`), and `email` follows PHP's `filter_var()`, which rejects quoted local parts, IP domains without brackets and one-label domains.

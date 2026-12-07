@@ -787,6 +787,38 @@ final class AssertTest extends TestCase
 
         yield 'contains: not a string' => [static fn(): Rule => Assert::contains($v, 'd'), ['d'], ['value must be of type string, array given']];
 
+        yield 'country code' => [static fn(): Rule => Assert::countryCode($v), 'RU', []];
+
+        yield 'country code: fails' => [static fn(): Rule => Assert::countryCode($v), 'ru', ['value must be a country code (ISO 3166-1 alpha-2)']];
+
+        yield 'currency code' => [static fn(): Rule => Assert::currencyCode($v), 'RUB', []];
+
+        yield 'currency code: fails' => [static fn(): Rule => Assert::currencyCode($v), 'RUR', ['value must be a currency code (ISO 4217)']];
+
+        yield 'language code' => [static fn(): Rule => Assert::languageCode($v), 'ru', []];
+
+        yield 'language code: fails' => [static fn(): Rule => Assert::languageCode($v), 'rus', ['value must be a language code (ISO 639-1)']];
+
+        yield 'iban' => [static fn(): Rule => Assert::iban($v), 'DE89370400440532013000', []];
+
+        yield 'iban: fails' => [static fn(): Rule => Assert::iban($v), 'DE89370400440532013001', ['value must be an IBAN']];
+
+        yield 'luhn' => [static fn(): Rule => Assert::luhn($v), '4111111111111111', []];
+
+        yield 'luhn: fails' => [static fn(): Rule => Assert::luhn($v), '4111111111111112', ['value must have a valid Luhn check digit']];
+
+        yield 'luhn: a number is not a string' => [static fn(): Rule => Assert::luhn($v), 59, ['value must be of type string, int given']];
+
+        yield 'isbn' => [static fn(): Rule => Assert::isbn($v), '978-3-16-148410-0', []];
+
+        yield 'isbn: fails' => [static fn(): Rule => Assert::isbn($v), '978-3-16-148410-1', ['value must be an ISBN']];
+
+        yield 'isbn-10' => [static fn(): Rule => Assert::isbn($v, 10), '9783161484100', ['value must be an ISBN-10']];
+
+        yield 'isbn-13' => [static fn(): Rule => Assert::isbn($v, 13), '0306406152', ['value must be an ISBN-13']];
+
+        yield 'isbn-13, holds' => [static fn(): Rule => Assert::isbn($v, 13), '9783161484100', []];
+
         yield 'positive' => [static fn(): Rule => Assert::positive($v), 0.5, []];
 
         yield 'positive: fails' => [static fn(): Rule => Assert::positive($v), 0, ['value must be greater than 0']];
@@ -917,6 +949,8 @@ final class AssertTest extends TestCase
         yield 'ip, any version' => [static fn(): Rule => Assert::ip($v), 'a', ['value' => 'a', 'version' => null]];
 
         yield 'hostname' => [static fn(): Rule => Assert::hostname($v), '-', ['value' => '-']];
+
+        yield 'isbn' => [static fn(): Rule => Assert::isbn($v, 10), '-', ['value' => '-', 'type' => 10]];
     }
 
     public function testViolationDetails(): void

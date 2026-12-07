@@ -47,6 +47,12 @@ final class Checks
         'slug' => [],
         'hexColor' => [],
         'semver' => [],
+        'countryCode' => [],
+        'currencyCode' => [],
+        'languageCode' => [],
+        'iban' => [],
+        'luhn' => [],
+        'isbn' => ['type'],
     ];
 
     private const string UNRESERVED = 'A-Za-z0-9\-._~';
@@ -355,6 +361,91 @@ final class Checks
         return true;
     }
 
+    /**
+     * A country of ISO 3166-1 in two capital letters: "RU", "DE".
+     */
+    public static function countryCode(string $value): bool
+    {
+        return isset(Codes::COUNTRIES[$value]);
+    }
+
+    /**
+     * A currency of ISO 4217 in three capital letters: "RUB", "EUR".
+     */
+    public static function currencyCode(string $value): bool
+    {
+        return isset(Codes::CURRENCIES[$value]);
+    }
+
+    /**
+     * A language of ISO 639-1 in two lowercase letters: "ru", "en".
+     */
+    public static function languageCode(string $value): bool
+    {
+        return isset(Codes::LANGUAGES[$value]);
+    }
+
+    /**
+     * An IBAN as it is sent, without spaces: a country of the IBAN registry, its check digits right (mod 97),
+     * the account number in the format of that country.
+     */
+    public static function iban(string $value): bool
+    {
+        $account = Codes::IBAN[substr($value, 0, 2)] ?? null;
+
+        if ($account === null || preg_match('/^[A-Z]{2}[0-9]{2}' . $account . '$/D', $value) !== 1) {
+            return false;
+        }
+
+        // the country and the check digits go to the end, letters become numbers: A is 10, Z is 35
+        $remainder = 0;
+
+        foreach (str_split(substr($value, 4) . substr($value, 0, 4)) as $character) {
+            $number = ctype_digit($character) ? self::digit($character) : \ord(strtoupper($character)) - 55;
+            $remainder = ($remainder * ($number > 9 ? 100 : 10) + $number) % 97;
+        }
+
+        return $remainder === 1;
+    }
+
+    /**
+     * Digits whose last is the check digit of Luhn: numbers of cards, IMEI.
+     */
+    public static function luhn(string $value): bool
+    {
+        if (preg_match('/^[0-9]{2,}$/D', $value) !== 1) {
+            return false;
+        }
+
+        // every second digit from the right is doubled, and the digits of the result summed: 7 gives 14, so 5
+        $digits = array_reverse(str_split($value));
+        $sum = array_sum(array_map(
+            static fn(string $digit, int $position): int => self::digitSum(self::digit($digit) * ($position % 2 + 1)),
+            $digits,
+            array_keys($digits),
+        ));
+
+        return $sum % 10 === 0;
+    }
+
+    /**
+     * An ISBN-10 or ISBN-13 ($type 10 or 13 takes only that one), with or without hyphens between digits: "978-3-16-148410-0".
+     */
+    public static function isbn(string $value, ?int $type): bool
+    {
+        if (preg_match('/^[0-9](?:-?[0-9])*(?:-?[0-9X])$/D', $value) !== 1) {
+            return false;
+        }
+
+        $digits = str_replace('-', '', $value);
+
+        return match (\strlen($digits)) {
+            10 => $type !== 13 && self::isbn10($digits),
+            13 => $type !== 10 && self::isbn13($digits),
+            default => false,
+        };
+    }
+
     private static function reference(string $value, bool $relative): bool
     {
         $unreserved = self::UNRESERVED;
@@ -382,5 +473,52 @@ final class Checks
         return $literal === null
             || filter_var($literal, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false
             || preg_match("`^v[0-9A-Fa-f]+\\.[{$unreserved}{$subDelims}:]+$`D", $literal) === 1;
+    }
+
+    /**
+     * Ten characters, X only last (checked by the caller): X stands for 10.
+     */
+    private static function isbn10(string $digits): bool
+    {
+        $characters = str_split($digits);
+        $sum = array_sum(array_map(
+            static fn(string $digit, int $position): int => ($digit === 'X' ? 10 : self::digit($digit)) * (10 - $position),
+            $characters,
+            array_keys($characters),
+        ));
+
+        return $sum % 11 === 0;
+    }
+
+    private static function isbn13(string $digits): bool
+    {
+        if (!\in_array(substr($digits, 0, 3), ['978', '979'], true) || str_contains($digits, 'X')) {
+            return false;
+        }
+
+        $characters = str_split($digits);
+        $sum = array_sum(array_map(
+            static fn(string $digit, int $position): int => self::digit($digit) * ($position % 2 === 0 ? 1 : 3),
+            $characters,
+            array_keys($characters),
+        ));
+
+        return $sum % 10 === 0;
+    }
+
+    /**
+     * The value of a digit character.
+     */
+    private static function digit(string $character): int
+    {
+        return \ord($character) - 48;
+    }
+
+    /**
+     * The sum of the digits of a number below 100.
+     */
+    private static function digitSum(int $number): int
+    {
+        return intdiv($number, 10) + $number % 10;
     }
 }

@@ -366,3 +366,29 @@ function positiveFloat(float $a): void
     Assert::that($a)->positive()->assert();
     assertType('float', $a);
 }
+
+function codes(mixed $a, mixed $b): void
+{
+    if (Assert::that($a)->countryCode()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->currencyCode()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->languageCode()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->iban()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->isbn()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    Assert::that($b)->luhn()->assert();
+    assertType('numeric-string', $b);
+}

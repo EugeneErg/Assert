@@ -166,8 +166,8 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         $narrowed = match ($name) {
             'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat', 'blank', 'startsWith', 'endsWith', 'contains' => new StringType(),
             'email', 'uuid', 'url', 'ip', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone',
-            'alpha', 'alphanumeric', 'slug', 'hexColor', 'semver' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
-            'digits' => new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
+            'alpha', 'alphanumeric', 'slug', 'hexColor', 'semver', 'countryCode', 'currencyCode', 'languageCode', 'iban', 'isbn' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
+            'digits', 'luhn' => new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
             'lowercase' => new IntersectionType([new StringType(), new AccessoryLowercaseStringType()]),
             'uppercase' => new IntersectionType([new StringType(), new AccessoryUppercaseStringType()]),
             'multipleOf' => new UnionType([new IntegerType(), new FloatType()]),
