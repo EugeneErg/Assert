@@ -9,7 +9,7 @@ use Closure;
 use Countable;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
-use EugeneErg\Assert\FormatChecks;
+use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -58,7 +58,7 @@ use stdClass;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Assert::class)]
-#[UsesClass(FormatChecks::class)]
+#[UsesClass(Checks::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -722,6 +722,106 @@ final class AssertTest extends TestCase
         yield 'timezone' => [static fn(): Rule => Assert::timezone($v), 'Europe/Moscow', []];
 
         yield 'timezone: fails' => [static fn(): Rule => Assert::timezone($v), 'Mars/Olympus', ['value must be a time zone']];
+
+        yield 'alpha' => [static fn(): Rule => Assert::alpha($v), 'abc', []];
+
+        yield 'alpha: fails' => [static fn(): Rule => Assert::alpha($v), 'ёж', ['value must contain only letters']];
+
+        yield 'alpha: unicode' => [static fn(): Rule => Assert::alpha($v, true), 'ёж', []];
+
+        yield 'alphanumeric' => [static fn(): Rule => Assert::alphanumeric($v), 'a1', []];
+
+        yield 'alphanumeric: fails' => [static fn(): Rule => Assert::alphanumeric($v), 'ж1', ['value must contain only letters and digits']];
+
+        yield 'alphanumeric: unicode' => [static fn(): Rule => Assert::alphanumeric($v, true), 'ж1', []];
+
+        yield 'digits' => [static fn(): Rule => Assert::digits($v), '007', []];
+
+        yield 'digits: fails' => [static fn(): Rule => Assert::digits($v), '-7', ['value must contain only digits']];
+
+        yield 'digits: a number is not a string' => [static fn(): Rule => Assert::digits($v), 7, ['value must be of type string, int given']];
+
+        yield 'lowercase' => [static fn(): Rule => Assert::lowercase($v), 'ёж', []];
+
+        yield 'lowercase: fails' => [static fn(): Rule => Assert::lowercase($v), 'Ёж', ['value must be lowercase']];
+
+        yield 'uppercase' => [static fn(): Rule => Assert::uppercase($v), 'ЁЖ', []];
+
+        yield 'uppercase: fails' => [static fn(): Rule => Assert::uppercase($v), 'Ёж', ['value must be uppercase']];
+
+        yield 'blank' => [static fn(): Rule => Assert::blank($v), ' ', []];
+
+        yield 'blank: fails' => [static fn(): Rule => Assert::blank($v), ' a', ['value must be blank']];
+
+        yield 'not blank' => [static fn(): Rule => Assert::not(Assert::blank($v)), ' ', ['value must not be blank']];
+
+        yield 'slug' => [static fn(): Rule => Assert::slug($v), 'a-b', []];
+
+        yield 'slug: fails' => [static fn(): Rule => Assert::slug($v), 'a b', ['value must be a slug']];
+
+        yield 'hex color' => [static fn(): Rule => Assert::hexColor($v), '#fff', []];
+
+        yield 'hex color: fails' => [static fn(): Rule => Assert::hexColor($v), 'fff', ['value must be a hexadecimal color']];
+
+        yield 'semver' => [static fn(): Rule => Assert::semver($v), '1.2.3', []];
+
+        yield 'semver: fails' => [static fn(): Rule => Assert::semver($v), 'v1.2.3', ['value must be a semantic version']];
+
+        yield 'starts with' => [static fn(): Rule => Assert::startsWith($v, 'ab'), 'abc', []];
+
+        yield 'starts with: fails' => [static fn(): Rule => Assert::startsWith($v, 'b'), 'abc', ['value must start with "b"']];
+
+        yield 'starts with: from the data' => [static fn(): Rule => Assert::startsWith(Assert::ref('a'), Assert::ref('b')), ['a' => 'xy', 'b' => 'y'], ['a must start with b']];
+
+        yield 'starts with: a number from the data' => [static fn(): Rule => Assert::startsWith(Assert::ref('a'), Assert::ref('b')), ['a' => 'xy', 'b' => 1], ['b must be of type string, int given']];
+
+        yield 'starts with: a number' => [static fn(): Rule => Assert::startsWith($v, 1), '1a', ['1 must be of type string, int given']];
+
+        yield 'ends with' => [static fn(): Rule => Assert::endsWith($v, 'bc'), 'abc', []];
+
+        yield 'ends with: fails' => [static fn(): Rule => Assert::endsWith($v, 'b'), 'abc', ['value must end with "b"']];
+
+        yield 'contains' => [static fn(): Rule => Assert::contains($v, 'b'), 'abc', []];
+
+        yield 'contains: fails' => [static fn(): Rule => Assert::contains($v, 'd'), 'abc', ['value must contain "d"']];
+
+        yield 'contains: not a string' => [static fn(): Rule => Assert::contains($v, 'd'), ['d'], ['value must be of type string, array given']];
+
+        yield 'positive' => [static fn(): Rule => Assert::positive($v), 0.5, []];
+
+        yield 'positive: fails' => [static fn(): Rule => Assert::positive($v), 0, ['value must be greater than 0']];
+
+        yield 'negative' => [static fn(): Rule => Assert::negative($v), -1, []];
+
+        yield 'negative: fails' => [static fn(): Rule => Assert::negative($v), 0, ['value must be less than 0']];
+
+        yield 'multiple of' => [static fn(): Rule => Assert::multipleOf($v, 5), 15, []];
+
+        yield 'multiple of: fails' => [static fn(): Rule => Assert::multipleOf($v, 5), 16, ['value must be a multiple of 5']];
+
+        yield 'multiple of: floats' => [static fn(): Rule => Assert::multipleOf($v, 0.01), 19.99, []];
+
+        yield 'multiple of: not a number' => [static fn(): Rule => Assert::multipleOf($v, 5), '15', ['value must be of type int|float, string given']];
+
+        yield 'multiple of: by zero' => [static fn(): Rule => Assert::multipleOf($v, 0), 15, ['0 must be greater than 0']];
+
+        yield 'multiple of: by a negative' => [static fn(): Rule => Assert::multipleOf($v, -5), 15, ['-5 must be greater than 0']];
+
+        yield 'multiple of: by a string' => [static fn(): Rule => Assert::multipleOf($v, '5'), 15, ['"5" must be of type int|float, string given']];
+
+        yield 'multiple of: by the data' => [static fn(): Rule => Assert::multipleOf(Assert::ref('a'), Assert::ref('b')), ['a' => 6, 'b' => 4], ['a must be a multiple of b']];
+
+        yield 'multiple of: by zero from the data' => [static fn(): Rule => Assert::multipleOf(Assert::ref('a'), Assert::ref('b')), ['a' => 6, 'b' => 0], ['b must be greater than 0']];
+
+        yield 'multiple of: by a float from the data' => [static fn(): Rule => Assert::multipleOf(Assert::ref('a'), Assert::ref('b')), ['a' => 6, 'b' => 1.5], []];
+
+        yield 'multiple of: by a string from the data' => [static fn(): Rule => Assert::multipleOf(Assert::ref('a'), Assert::ref('b')), ['a' => 6, 'b' => '2'], ['b must be of type int|float, string given']];
+
+        yield 'unique' => [static fn(): Rule => Assert::unique($v), [1, 2], []];
+
+        yield 'unique: fails' => [static fn(): Rule => Assert::unique($v), [1, 1], ['value must contain no duplicates']];
+
+        yield 'unique: not an array' => [static fn(): Rule => Assert::unique($v), 'aa', ['value must be of type array, string given']];
     }
 
     /**

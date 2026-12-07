@@ -8,7 +8,7 @@ use ArrayObject;
 use Closure;
 use Countable;
 use EugeneErg\Assert\Assert;
-use EugeneErg\Assert\FormatChecks;
+use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -54,7 +54,7 @@ use stdClass;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Chain::class)]
-#[UsesClass(FormatChecks::class)]
+#[UsesClass(Checks::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -216,6 +216,42 @@ final class ChainTest extends TestCase
         yield 'macAddress' => [static fn(): Rule => Assert::key('x')->macAddress(), ['x' => 'a'], ['x must be a MAC address']];
 
         yield 'timezone' => [static fn(): Rule => Assert::key('x')->timezone(), ['x' => 'a'], ['x must be a time zone']];
+
+        yield 'alpha' => [static fn(): Rule => Assert::key('x')->alpha(), ['x' => 'ёж'], ['x must contain only letters']];
+
+        yield 'alpha, unicode' => [static fn(): Rule => Assert::key('x')->alpha(true), ['x' => 'ёж1'], ['x must contain only letters']];
+
+        yield 'alphanumeric' => [static fn(): Rule => Assert::key('x')->alphanumeric(), ['x' => 'ж1'], ['x must contain only letters and digits']];
+
+        yield 'alphanumeric, unicode' => [static fn(): Rule => Assert::key('x')->alphanumeric(true), ['x' => 'ж-'], ['x must contain only letters and digits']];
+
+        yield 'digits' => [static fn(): Rule => Assert::key('x')->digits(), ['x' => 'a'], ['x must contain only digits']];
+
+        yield 'lowercase' => [static fn(): Rule => Assert::key('x')->lowercase(), ['x' => 'A'], ['x must be lowercase']];
+
+        yield 'uppercase' => [static fn(): Rule => Assert::key('x')->uppercase(), ['x' => 'a'], ['x must be uppercase']];
+
+        yield 'blank' => [static fn(): Rule => Assert::key('x')->blank(), ['x' => 'a'], ['x must be blank']];
+
+        yield 'slug' => [static fn(): Rule => Assert::key('x')->slug(), ['x' => 'A'], ['x must be a slug']];
+
+        yield 'hexColor' => [static fn(): Rule => Assert::key('x')->hexColor(), ['x' => 'a'], ['x must be a hexadecimal color']];
+
+        yield 'semver' => [static fn(): Rule => Assert::key('x')->semver(), ['x' => '1'], ['x must be a semantic version']];
+
+        yield 'startsWith' => [static fn(): Rule => Assert::key('x')->startsWith('b'), ['x' => 'a'], ['x must start with "b"']];
+
+        yield 'endsWith' => [static fn(): Rule => Assert::key('x')->endsWith('b'), ['x' => 'a'], ['x must end with "b"']];
+
+        yield 'contains' => [static fn(): Rule => Assert::key('x')->contains('b'), ['x' => 'a'], ['x must contain "b"']];
+
+        yield 'positive' => [static fn(): Rule => Assert::key('x')->positive(), ['x' => 0], ['x must be greater than 0']];
+
+        yield 'negative' => [static fn(): Rule => Assert::key('x')->negative(), ['x' => 0], ['x must be less than 0']];
+
+        yield 'multipleOf' => [static fn(): Rule => Assert::key('x')->multipleOf(2), ['x' => 3], ['x must be a multiple of 2']];
+
+        yield 'unique' => [static fn(): Rule => Assert::key('x')->unique(), ['x' => [1, 1]], ['x must contain no duplicates']];
 
         yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
     }

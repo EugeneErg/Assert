@@ -334,7 +334,7 @@ final class Assert
         return self::builtin(new Predicate(
             'in',
             ['value' => self::expression($subject), 'choices' => self::expression($choices)],
-            static fn(Operands $operands): bool => self::contains($operands->array('choices'), $operands->value('value'), $strict),
+            static fn(Operands $operands): bool => self::includes($operands->array('choices'), $operands->value('value'), $strict),
             'be one of {choices}',
             self::unlessLiteral('choices', Guards::type('array'), $choices),
             ['strict' => $strict],
@@ -441,7 +441,7 @@ final class Assert
      */
     public static function email(mixed $subject, bool $unicode = false): Predicate
     {
-        return self::format('email', $subject, static fn(string $value): bool => FormatChecks::email($value, $unicode), 'be an email address', ['unicode' => $unicode]);
+        return self::format('email', $subject, static fn(string $value): bool => Checks::email($value, $unicode), 'be an email address', ['unicode' => $unicode]);
     }
 
     /**
@@ -449,7 +449,7 @@ final class Assert
      */
     public static function uuid(mixed $subject): Predicate
     {
-        return self::format('uuid', $subject, FormatChecks::uuid(...), 'be a UUID');
+        return self::format('uuid', $subject, Checks::uuid(...), 'be a UUID');
     }
 
     /**
@@ -459,7 +459,7 @@ final class Assert
      */
     public static function url(mixed $subject, array $schemes = ['http', 'https']): Predicate
     {
-        return self::format('url', $subject, static fn(string $value): bool => FormatChecks::url($value, $schemes), 'be a URL ({schemes})', ['schemes' => $schemes], ['schemes' => implode(', ', $schemes)]);
+        return self::format('url', $subject, static fn(string $value): bool => Checks::url($value, $schemes), 'be a URL ({schemes})', ['schemes' => $schemes], ['schemes' => implode(', ', $schemes)]);
     }
 
     /**
@@ -467,7 +467,7 @@ final class Assert
      */
     public static function dateFormat(mixed $subject, string $format): Predicate
     {
-        return self::format('dateFormat', $subject, static fn(string $value): bool => FormatChecks::dateFormat($value, $format), 'be a date in the format {format}', ['format' => $format], ['format' => $format]);
+        return self::format('dateFormat', $subject, static fn(string $value): bool => Checks::dateFormat($value, $format), 'be a date in the format {format}', ['format' => $format], ['format' => $format]);
     }
 
     /**
@@ -483,7 +483,7 @@ final class Assert
             default => 'be an IP address',
         };
 
-        return self::format('ip', $subject, static fn(string $value): bool => FormatChecks::ip($value, $version), $expectation, ['version' => $version]);
+        return self::format('ip', $subject, static fn(string $value): bool => Checks::ip($value, $version), $expectation, ['version' => $version]);
     }
 
     /**
@@ -491,7 +491,7 @@ final class Assert
      */
     public static function hostname(mixed $subject): Predicate
     {
-        return self::format('hostname', $subject, FormatChecks::hostname(...), 'be a host name');
+        return self::format('hostname', $subject, Checks::hostname(...), 'be a host name');
     }
 
     /**
@@ -499,7 +499,7 @@ final class Assert
      */
     public static function uri(mixed $subject): Predicate
     {
-        return self::format('uri', $subject, FormatChecks::uri(...), 'be a URI');
+        return self::format('uri', $subject, Checks::uri(...), 'be a URI');
     }
 
     /**
@@ -507,7 +507,7 @@ final class Assert
      */
     public static function uriReference(mixed $subject): Predicate
     {
-        return self::format('uriReference', $subject, FormatChecks::uriReference(...), 'be a URI reference');
+        return self::format('uriReference', $subject, Checks::uriReference(...), 'be a URI reference');
     }
 
     /**
@@ -515,7 +515,7 @@ final class Assert
      */
     public static function date(mixed $subject): Predicate
     {
-        return self::format('date', $subject, FormatChecks::date(...), 'be a date (YYYY-MM-DD)');
+        return self::format('date', $subject, Checks::date(...), 'be a date (YYYY-MM-DD)');
     }
 
     /**
@@ -523,7 +523,7 @@ final class Assert
      */
     public static function dateTime(mixed $subject): Predicate
     {
-        return self::format('dateTime', $subject, FormatChecks::dateTime(...), 'be a date and time (RFC 3339)');
+        return self::format('dateTime', $subject, Checks::dateTime(...), 'be a date and time (RFC 3339)');
     }
 
     /**
@@ -531,7 +531,7 @@ final class Assert
      */
     public static function time(mixed $subject): Predicate
     {
-        return self::format('time', $subject, FormatChecks::time(...), 'be a time (RFC 3339)');
+        return self::format('time', $subject, Checks::time(...), 'be a time (RFC 3339)');
     }
 
     /**
@@ -539,7 +539,7 @@ final class Assert
      */
     public static function duration(mixed $subject): Predicate
     {
-        return self::format('duration', $subject, FormatChecks::duration(...), 'be a duration (ISO 8601)');
+        return self::format('duration', $subject, Checks::duration(...), 'be a duration (ISO 8601)');
     }
 
     /**
@@ -547,7 +547,7 @@ final class Assert
      */
     public static function jsonPointer(mixed $subject): Predicate
     {
-        return self::format('jsonPointer', $subject, FormatChecks::jsonPointer(...), 'be a JSON pointer');
+        return self::format('jsonPointer', $subject, Checks::jsonPointer(...), 'be a JSON pointer');
     }
 
     /**
@@ -555,7 +555,7 @@ final class Assert
      */
     public static function json(mixed $subject): Predicate
     {
-        return self::format('json', $subject, FormatChecks::json(...), 'be valid JSON');
+        return self::format('json', $subject, Checks::json(...), 'be valid JSON');
     }
 
     /**
@@ -563,7 +563,7 @@ final class Assert
      */
     public static function base64(mixed $subject): Predicate
     {
-        return self::format('base64', $subject, FormatChecks::base64(...), 'be base64');
+        return self::format('base64', $subject, Checks::base64(...), 'be base64');
     }
 
     /**
@@ -571,7 +571,7 @@ final class Assert
      */
     public static function ulid(mixed $subject): Predicate
     {
-        return self::format('ulid', $subject, FormatChecks::ulid(...), 'be a ULID');
+        return self::format('ulid', $subject, Checks::ulid(...), 'be a ULID');
     }
 
     /**
@@ -579,7 +579,7 @@ final class Assert
      */
     public static function macAddress(mixed $subject): Predicate
     {
-        return self::format('macAddress', $subject, FormatChecks::macAddress(...), 'be a MAC address');
+        return self::format('macAddress', $subject, Checks::macAddress(...), 'be a MAC address');
     }
 
     /**
@@ -587,11 +587,151 @@ final class Assert
      */
     public static function timezone(mixed $subject): Predicate
     {
-        return self::format('timezone', $subject, FormatChecks::timezone(...), 'be a time zone');
+        return self::format('timezone', $subject, Checks::timezone(...), 'be a time zone');
+    }
+
+    // Strings
+
+    /**
+     * Letters only, at least one: ASCII, or with $unicode any letter with its marks.
+     */
+    public static function alpha(mixed $subject, bool $unicode = false): Predicate
+    {
+        return self::format('alpha', $subject, static fn(string $value): bool => Checks::alpha($value, $unicode), 'contain only letters', ['unicode' => $unicode]);
     }
 
     /**
-     * A rule on a test of {@see FormatChecks}: the one named $code, given the options in order.
+     * Letters and digits only, at least one: ASCII, or with $unicode any letter, mark and digit.
+     */
+    public static function alphanumeric(mixed $subject, bool $unicode = false): Predicate
+    {
+        return self::format('alphanumeric', $subject, static fn(string $value): bool => Checks::alphanumeric($value, $unicode), 'contain only letters and digits', ['unicode' => $unicode]);
+    }
+
+    /**
+     * The digits 0-9 only, at least one: no sign, point or spaces. A string of digits, not a number.
+     */
+    public static function digits(mixed $subject): Predicate
+    {
+        return self::format('digits', $subject, Checks::digits(...), 'contain only digits');
+    }
+
+    /**
+     * No uppercase letters, in any alphabet; digits and signs are neither.
+     */
+    public static function lowercase(mixed $subject): Predicate
+    {
+        return self::format('lowercase', $subject, Checks::lowercase(...), 'be lowercase');
+    }
+
+    /**
+     * No lowercase letters, in any alphabet; digits and signs are neither.
+     */
+    public static function uppercase(mixed $subject): Predicate
+    {
+        return self::format('uppercase', $subject, Checks::uppercase(...), 'be uppercase');
+    }
+
+    /**
+     * Empty or white space only, in any alphabet. Assert::not(Assert::blank($x)) is "has text".
+     */
+    public static function blank(mixed $subject): Predicate
+    {
+        return self::format('blank', $subject, Checks::blank(...), 'be blank');
+    }
+
+    /**
+     * Lowercase ASCII letters and digits in words joined by single hyphens: "hello-world-2".
+     */
+    public static function slug(mixed $subject): Predicate
+    {
+        return self::format('slug', $subject, Checks::slug(...), 'be a slug');
+    }
+
+    /**
+     * A color in hexadecimal as CSS writes it: "#fff", "#ffff", "#ffffff", "#ffffffff".
+     */
+    public static function hexColor(mixed $subject): Predicate
+    {
+        return self::format('hexColor', $subject, Checks::hexColor(...), 'be a hexadecimal color');
+    }
+
+    /**
+     * A version of Semantic Versioning 2.0: "1.2.3", "1.0.0-rc.1+build.5"; no "v" in front.
+     */
+    public static function semver(mixed $subject): Predicate
+    {
+        return self::format('semver', $subject, Checks::semver(...), 'be a semantic version');
+    }
+
+    public static function startsWith(mixed $subject, mixed $prefix): Predicate
+    {
+        return self::affix('startsWith', $subject, 'prefix', $prefix, 'start with {prefix}', static fn(string $value, string $prefix): bool => str_starts_with($value, $prefix));
+    }
+
+    public static function endsWith(mixed $subject, mixed $suffix): Predicate
+    {
+        return self::affix('endsWith', $subject, 'suffix', $suffix, 'end with {suffix}', static fn(string $value, string $suffix): bool => str_ends_with($value, $suffix));
+    }
+
+    /**
+     * A string within the string. For an item of an iterable, see {@see self::some()} and {@see self::in()}.
+     */
+    public static function contains(mixed $subject, mixed $needle): Predicate
+    {
+        return self::affix('contains', $subject, 'needle', $needle, 'contain {needle}', static fn(string $value, string $needle): bool => str_contains($value, $needle));
+    }
+
+    // Numbers
+
+    /**
+     * Greater than 0: the same rule as Assert::greaterThan($x, 0), with its code and message.
+     */
+    public static function positive(mixed $subject): Predicate
+    {
+        return self::greaterThan($subject, 0);
+    }
+
+    /**
+     * Less than 0: the same rule as Assert::lessThan($x, 0), with its code and message.
+     */
+    public static function negative(mixed $subject): Predicate
+    {
+        return self::lessThan($subject, 0);
+    }
+
+    /**
+     * A whole number of divisors; the divisor is greater than 0. Floats count within their precision: 0.3 is a multiple of 0.1.
+     */
+    public static function multipleOf(mixed $subject, mixed $divisor): Predicate
+    {
+        return self::builtin(new Predicate(
+            'multipleOf',
+            ['value' => self::expression($subject), 'divisor' => self::expression($divisor)],
+            static fn(Operands $operands): bool => Checks::multipleOf($operands->number('value'), $operands->number('divisor')),
+            'be a multiple of {divisor}',
+            ['value' => Guards::type('int|float')] + self::unlessLiteral('divisor', Guards::positiveNumber(), $divisor),
+        ));
+    }
+
+    // Arrays
+
+    /**
+     * No two items identical (===): 1 and 1.0 differ, so do "1" and 1; NAN is identical to nothing.
+     */
+    public static function unique(mixed $subject): Predicate
+    {
+        return self::builtin(new Predicate(
+            'unique',
+            ['value' => self::expression($subject)],
+            static fn(Operands $operands): bool => Checks::unique($operands->array('value')),
+            'contain no duplicates',
+            ['value' => Guards::type('array')],
+        ));
+    }
+
+    /**
+     * A rule on a test of {@see Checks}: the one named $code, given the options in order.
      *
      * @param Closure(string): bool $test
      * @param array<string, mixed>  $options
@@ -607,6 +747,22 @@ final class Assert
             ['value' => Guards::type('string')],
             $options,
             $details === [] ? null : static fn(): array => $details,
+        ));
+    }
+
+    /**
+     * A test of a string against another string: both strings, the other may come from the data.
+     *
+     * @param Closure(string, string): bool $test
+     */
+    private static function affix(string $code, mixed $subject, string $name, mixed $other, string $expectation, Closure $test): Predicate
+    {
+        return self::builtin(new Predicate(
+            $code,
+            ['value' => self::expression($subject), $name => self::expression($other)],
+            static fn(Operands $operands): bool => $test($operands->string('value'), $operands->string($name)),
+            $expectation,
+            ['value' => Guards::type('string')] + self::unlessLiteral($name, Guards::type('string'), $other),
         ));
     }
 
@@ -645,7 +801,7 @@ final class Assert
     /**
      * @param array<mixed> $haystack
      */
-    private static function contains(array $haystack, mixed $needle, bool $strict): bool
+    private static function includes(array $haystack, mixed $needle, bool $strict): bool
     {
         if ($strict) {
             return \in_array($needle, $haystack, true);

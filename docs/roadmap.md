@@ -18,8 +18,8 @@ The working plan. Done items move to the changelog of a release.
 
 ## Next
 
-- [ ] Formats of JSON Schema and common ones: `ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone`; compiled inline, narrowed by PHPStan; the OpenAPI bridge maps them to `format`.
-- [ ] Strings, numbers, arrays: `alpha`, `alphanumeric`, `digits`, `lowercase`, `uppercase`, `startsWith`, `endsWith`, `contains`, `blank`, `slug`, `hexColor`, `semver`, `positive`, `negative`, `multipleOf`, `unique`.
+- [x] Formats of JSON Schema and common ones: `ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone`; compiled inline, narrowed by PHPStan; the OpenAPI bridge maps them to `format`.
+- [x] Strings, numbers, arrays: `alpha`, `alphanumeric`, `digits`, `lowercase`, `uppercase`, `startsWith`, `endsWith`, `contains`, `blank`, `slug`, `hexColor`, `semver`, `positive`, `negative`, `multipleOf`, `unique`.
 - [ ] Codes and checksums: `countryCode`, `currencyCode`, `languageCode`, `iban`, `luhn`, `isbn`.
 - [ ] Attributes on DTOs, read into the same chains.
 

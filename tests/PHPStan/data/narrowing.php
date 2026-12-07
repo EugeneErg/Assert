@@ -300,3 +300,69 @@ function everyFormat(mixed $a, mixed $b): void
         assertType('string', $b);
     }
 }
+
+function strings(mixed $a, mixed $b, mixed $c, mixed $d, mixed $e, int $f, int $g, mixed $h, mixed $i): void
+{
+    if (Assert::that($a)->alpha()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->alphanumeric()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->slug()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->hexColor()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->semver()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    Assert::that($b)->digits()->assert();
+    assertType('numeric-string', $b);
+
+    Assert::that($c)->lowercase()->assert();
+    assertType('lowercase-string', $c);
+
+    Assert::that($d)->uppercase()->assert();
+    assertType('uppercase-string', $d);
+
+    if (Assert::that($e)->blank()->validate()) {
+        assertType('string', $e);
+    }
+
+    if (Assert::that($e)->startsWith('a')->validate()) {
+        assertType('string', $e);
+    }
+
+    if (Assert::that($e)->endsWith('a')->validate()) {
+        assertType('string', $e);
+    }
+
+    if (Assert::that($e)->contains('a')->validate()) {
+        assertType('string', $e);
+    }
+
+    Assert::that($f)->positive()->assert();
+    assertType('int<1, max>', $f);
+
+    Assert::negative($g)->assert();
+    assertType('int<min, -1>', $g);
+
+    Assert::that($h)->multipleOf(2)->assert();
+    assertType('float|int', $h);
+
+    Assert::that($i)->unique()->assert();
+    assertType('array', $i);
+}
+
+function positiveFloat(float $a): void
+{
+    Assert::that($a)->positive()->assert();
+    assertType('float', $a);
+}

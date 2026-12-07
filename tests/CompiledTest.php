@@ -7,7 +7,7 @@ namespace EugeneErg\Assert\Tests;
 use ArrayObject;
 use Closure;
 use EugeneErg\Assert\Assert;
-use EugeneErg\Assert\FormatChecks;
+use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -53,7 +53,7 @@ use stdClass;
 #[CoversClass(Compiler::class)]
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
-#[UsesClass(FormatChecks::class)]
+#[UsesClass(Checks::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -255,6 +255,24 @@ final class CompiledTest extends TestCase
             Assert::macAddress($value()),
             Assert::timezone($value()),
         )];
+
+        yield 'strings, numbers, arrays' => [static fn(): Rule => Assert::all(
+            Assert::alpha($value(), true),
+            Assert::alphanumeric($value()),
+            Assert::digits($value()),
+            Assert::lowercase($value()),
+            Assert::uppercase($value()),
+            Assert::blank($value()),
+            Assert::slug($value()),
+            Assert::hexColor($value()),
+            Assert::semver($value()),
+            Assert::startsWith($value(), 'a'),
+            Assert::endsWith($value(), Assert::ref('a')),
+            Assert::contains($value(), 1),
+            Assert::multipleOf($value(), 2),
+            Assert::multipleOf($value(), Assert::ref('a')),
+            Assert::unique($value()),
+        )];
     }
 
     /**
@@ -346,6 +364,15 @@ final class CompiledTest extends TestCase
             Assert::ip(Assert::value(), 6),
             Assert::dateFormat(Assert::value(), 'Y-m-d'),
             Assert::date(Assert::value()),
+        )];
+
+        yield 'strings' => ['strings', static fn(): Rule => Assert::all(
+            Assert::alpha(Assert::value(), true),
+            Assert::startsWith(Assert::value(), 'a'),
+            Assert::endsWith(Assert::value(), Assert::ref('a')),
+            Assert::multipleOf(Assert::ref('b'), 2.5),
+            Assert::multipleOf(Assert::ref('b'), Assert::ref('c')),
+            Assert::unique(Assert::ref('d')),
         )];
 
         yield 'types' => ['types', static fn(): Rule => Assert::all(

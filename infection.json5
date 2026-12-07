@@ -23,6 +23,13 @@
         "CastInt": {
             "ignoreSourceCodeByRegex": [".*\\(int\\) \\$parts\\['(offsetHour|hour)'\\].*"]
         },
+        // scalars are told apart by keys, for speed; the general way, ===, gives the same answer
+        "LogicalOrAllSubExprNegation": {
+            "ignoreSourceCodeByRegex": [".*if \\(\\\\is_object\\(\\$item\\) \\|\\| \\\\is_array\\(\\$item\\)\\) \\{.*"]
+        },
+        "LogicalOrSingleSubExprNegation": {
+            "ignoreSourceCodeByRegex": [".*if \\(\\\\is_object\\(\\$item\\) \\|\\| \\\\is_array\\(\\$item\\)\\) \\{.*"]
+        },
         // the time zones are read once: reading them on each call gives the same answer, only slower
         "AssignCoalesce": {
             "ignoreSourceCodeByRegex": [".*\\$zones \\?\\?= .*"]

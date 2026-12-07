@@ -8,7 +8,7 @@ use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Context;
-use EugeneErg\Assert\FormatChecks;
+use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\Length;
@@ -40,7 +40,7 @@ final class Compiler
 
     private const string TYPES = '\\' . Types::class;
 
-    private const string FORMATS = '\\' . FormatChecks::class;
+    private const string CHECKS = '\\' . Checks::class;
 
     private int $counter = 0;
 
@@ -270,8 +270,13 @@ final class Compiler
                 "({$value} <=> {$this->at($values, 'from')}) " . (($options['fromInclusive'] ?? null) === false ? '>' : '>=') . ' 0'
                     . " && ({$value} <=> {$this->at($values, 'to')}) " . (($options['toInclusive'] ?? null) === false ? '<' : '<=') . ' 0',
             ],
+            'startsWith' => [$this->strings($predicate, $values), "str_starts_with({$value}, {$this->at($values, 'prefix')})"],
+            'endsWith' => [$this->strings($predicate, $values), "str_ends_with({$value}, {$this->at($values, 'suffix')})"],
+            'contains' => [$this->strings($predicate, $values), "str_contains({$value}, {$this->at($values, 'needle')})"],
+            'multipleOf' => [$this->divisible($predicate, $values), self::CHECKS . "::multipleOf({$value}, {$this->at($values, 'divisor')})"],
+            'unique' => ["\\is_array({$value})", self::CHECKS . "::unique({$value})"],
             'matchesRegularExpression' => self::validPattern($predicate) ? ["\\is_string({$value})", "preg_match({$this->at($values, 'pattern')}, {$value}) === 1"] : null,
-            default => ($names = FormatChecks::OPTIONS[$predicate->code] ?? null) === null
+            default => ($names = Checks::OPTIONS[$predicate->code] ?? null) === null
                 ? null
                 : ["\\is_string({$value})", $this->format($predicate->code, $names, $value, $options)],
         };
@@ -311,6 +316,35 @@ final class Compiler
     }
 
     /**
+     * The guards of a test of two strings: each guarded operand a string (a literal string is not guarded).
+     *
+     * @param array<string, string> $values
+     */
+    private function strings(Predicate $predicate, array $values): string
+    {
+        return implode(' && ', array_map(
+            fn(string $name): string => "\\is_string({$this->at($values, $name)})",
+            array_keys($predicate->guards),
+        ));
+    }
+
+    /**
+     * The guards of multipleOf: the value a number, the divisor a number greater than 0 unless it is a literal one.
+     *
+     * @param array<string, string> $values
+     */
+    private function divisible(Predicate $predicate, array $values): string
+    {
+        $value = $this->at($values, 'value');
+        $divisor = $this->at($values, 'divisor');
+        $guard = "(\\is_int({$value}) || \\is_float({$value}))";
+
+        return \array_key_exists('divisor', $predicate->guards)
+            ? $guard . " && (\\is_int({$divisor}) || \\is_float({$divisor})) && {$divisor} > 0"
+            : $guard;
+    }
+
+    /**
      * The call of the test of a format, with the options of the rule in the order the test takes them.
      *
      * @param list<string>         $names   the options the test takes, in order
@@ -324,7 +358,7 @@ final class Compiler
             $arguments[] = $this->literal($options[$name] ?? null);
         }
 
-        return self::FORMATS . "::{$code}(" . implode(', ', $arguments) . ')';
+        return self::CHECKS . "::{$code}(" . implode(', ', $arguments) . ')';
     }
 
     /**
