@@ -90,7 +90,9 @@ Assert::lessThan($from, $to)->assert();
 | Values | `equal` (strict by default), `in`, `empty`, `callback` |
 | Comparison | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between` |
 | Strings | `matchesRegularExpression`, `isRegularExpression` |
-| Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')` |
+| Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
+
+The formats of JSON Schema (`ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `uuid`, `email`) are tested against the official [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (draft 2020-12). Two known differences: `hostname` does not decode punycode labels (`xn--...`), and `email` follows PHP's `filter_var()`, which rejects quoted local parts, IP domains without brackets and one-label domains.
 
 Comparison is strict about kinds. Numbers compare with numbers, strings with strings, and dates with dates. `"10"` is never compared with `9` silently: you get a violation with code `invalid` instead.
 

@@ -151,6 +151,79 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::dateFormat($this->subject, $format));
     }
 
+    /**
+     * @param null|4|6 $version
+     */
+    public function ip(?int $version = null): self
+    {
+        return $this->rule(Assert::ip($this->subject, $version));
+    }
+
+    public function hostname(): self
+    {
+        return $this->rule(Assert::hostname($this->subject));
+    }
+
+    public function uri(): self
+    {
+        return $this->rule(Assert::uri($this->subject));
+    }
+
+    public function uriReference(): self
+    {
+        return $this->rule(Assert::uriReference($this->subject));
+    }
+
+    public function date(): self
+    {
+        return $this->rule(Assert::date($this->subject));
+    }
+
+    public function dateTime(): self
+    {
+        return $this->rule(Assert::dateTime($this->subject));
+    }
+
+    public function time(): self
+    {
+        return $this->rule(Assert::time($this->subject));
+    }
+
+    public function duration(): self
+    {
+        return $this->rule(Assert::duration($this->subject));
+    }
+
+    public function jsonPointer(): self
+    {
+        return $this->rule(Assert::jsonPointer($this->subject));
+    }
+
+    public function json(): self
+    {
+        return $this->rule(Assert::json($this->subject));
+    }
+
+    public function base64(): self
+    {
+        return $this->rule(Assert::base64($this->subject));
+    }
+
+    public function ulid(): self
+    {
+        return $this->rule(Assert::ulid($this->subject));
+    }
+
+    public function macAddress(): self
+    {
+        return $this->rule(Assert::macAddress($this->subject));
+    }
+
+    public function timezone(): self
+    {
+        return $this->rule(Assert::timezone($this->subject));
+    }
+
     public function exists(): self
     {
         return $this->rule(Assert::exists($this->ref()));

@@ -1,0 +1,2751 @@
+{
+ "source": "https://github.com/json-schema-org/JSON-Schema-Test-Suite/tree/e2a68a15cd490750fd6b95e604e4054d7d978d1f/validation/tests (MIT), string cases of draft 2020-12",
+ "formats": {
+  "date": [
+   [
+    "1963-06-19",
+    true,
+    "a valid date string"
+   ],
+   [
+    "2020-01-31",
+    true,
+    "a valid date string with 31 days in January"
+   ],
+   [
+    "2020-01-32",
+    false,
+    "a invalid date string with 32 days in January"
+   ],
+   [
+    "2021-02-28",
+    true,
+    "a valid date string with 28 days in February (normal)"
+   ],
+   [
+    "2020-02-30",
+    false,
+    "a invalid date string with 30 days in February (leap)"
+   ],
+   [
+    "2020-03-31",
+    true,
+    "a valid date string with 31 days in March"
+   ],
+   [
+    "2020-03-32",
+    false,
+    "a invalid date string with 32 days in March"
+   ],
+   [
+    "2020-04-30",
+    true,
+    "a valid date string with 30 days in April"
+   ],
+   [
+    "2020-04-31",
+    false,
+    "a invalid date string with 31 days in April"
+   ],
+   [
+    "2020-05-31",
+    true,
+    "a valid date string with 31 days in May"
+   ],
+   [
+    "2020-05-32",
+    false,
+    "a invalid date string with 32 days in May"
+   ],
+   [
+    "2020-06-30",
+    true,
+    "a valid date string with 30 days in June"
+   ],
+   [
+    "2020-06-31",
+    false,
+    "a invalid date string with 31 days in June"
+   ],
+   [
+    "2020-07-31",
+    true,
+    "a valid date string with 31 days in July"
+   ],
+   [
+    "2020-07-32",
+    false,
+    "a invalid date string with 32 days in July"
+   ],
+   [
+    "2020-08-31",
+    true,
+    "a valid date string with 31 days in August"
+   ],
+   [
+    "2020-08-32",
+    false,
+    "a invalid date string with 32 days in August"
+   ],
+   [
+    "2020-09-30",
+    true,
+    "a valid date string with 30 days in September"
+   ],
+   [
+    "2020-09-31",
+    false,
+    "a invalid date string with 31 days in September"
+   ],
+   [
+    "2020-10-31",
+    true,
+    "a valid date string with 31 days in October"
+   ],
+   [
+    "2020-10-32",
+    false,
+    "a invalid date string with 32 days in October"
+   ],
+   [
+    "2020-11-30",
+    true,
+    "a valid date string with 30 days in November"
+   ],
+   [
+    "2020-11-31",
+    false,
+    "a invalid date string with 31 days in November"
+   ],
+   [
+    "2020-12-31",
+    true,
+    "a valid date string with 31 days in December"
+   ],
+   [
+    "2020-12-32",
+    false,
+    "a invalid date string with 32 days in December"
+   ],
+   [
+    "06/19/1963",
+    false,
+    "an invalid date string"
+   ],
+   [
+    "2013-350",
+    false,
+    "only RFC3339 not all of ISO 8601 are valid"
+   ],
+   [
+    "1998-1-20",
+    false,
+    "non-padded month dates are not valid"
+   ],
+   [
+    "1998-01-1",
+    false,
+    "non-padded day dates are not valid"
+   ],
+   [
+    "1998-13-01",
+    false,
+    "invalid month"
+   ],
+   [
+    "2021-02-29",
+    false,
+    "2021 is not a leap year"
+   ],
+   [
+    "2020-02-29",
+    true,
+    "2020 is a leap year"
+   ],
+   [
+    "1963-06-1৪",
+    false,
+    "invalid non-ASCII '৪' (a Bengali 4)"
+   ],
+   [
+    "2020-0৪-01",
+    false,
+    "invalid: non-ASCII Bengali digit in month field"
+   ],
+   [
+    "20230328",
+    false,
+    "ISO8601 / non-RFC3339: YYYYMMDD without dashes (2023-03-28)"
+   ],
+   [
+    "2023-W01",
+    false,
+    "ISO8601 / non-RFC3339: week number implicit day of week (2023-01-02)"
+   ],
+   [
+    "2023-W13-2",
+    false,
+    "ISO8601 / non-RFC3339: week number with day of week (2023-03-28)"
+   ],
+   [
+    "2022W527",
+    false,
+    "ISO8601 / non-RFC3339: week number rollover to next year (2023-01-01)"
+   ],
+   [
+    "2020-11-28T23:55:45Z",
+    false,
+    "an invalid time string in date-time format"
+   ],
+   [
+    "0100-02-29",
+    false,
+    "century year 0100 is not a leap year"
+   ],
+   [
+    "0400-02-29",
+    true,
+    "century year 0400 is a leap year"
+   ],
+   [
+    "2100-02-29",
+    false,
+    "century year 2100 is not a leap year"
+   ],
+   [
+    " 2024-01-15",
+    false,
+    "invalid: leading whitespace is not permitted"
+   ],
+   [
+    "2024-01-15 ",
+    false,
+    "invalid: trailing whitespace is not permitted"
+   ],
+   [
+    "2024-00-15",
+    false,
+    "invalid: month 00 is not valid per date-month range 01-12"
+   ],
+   [
+    "2024-01-00",
+    false,
+    "invalid: day 00 is not valid per date-mday minimum of 01"
+   ],
+   [
+    "",
+    false,
+    "invalid: empty string"
+   ],
+   [
+    "2020 -01-01",
+    false,
+    "invalid: embedded whitespace between year and month"
+   ],
+   [
+    "2020-01-01X",
+    false,
+    "invalid: trailing character after valid full-date"
+   ],
+   [
+    "2020-01-01Z",
+    false,
+    "invalid: trailing Z after full-date"
+   ],
+   [
+    "2020-01-01 00:00:00Z",
+    false,
+    "invalid: full-date followed by space and time component"
+   ],
+   [
+    "0001-01-01",
+    true,
+    "valid: four-digit year 0001"
+   ],
+   [
+    "20-01-01",
+    false,
+    "invalid: two-digit year (N-2 digits)"
+   ],
+   [
+    "998-01-01",
+    false,
+    "invalid: three-digit year (N-1 digits)"
+   ],
+   [
+    "12020-01-01",
+    false,
+    "invalid: five-digit year (N+1 digits)"
+   ],
+   [
+    "+2020-01-01",
+    false,
+    "invalid: positive sign prefix on year"
+   ],
+   [
+    "-2020-01-01",
+    false,
+    "invalid: negative sign prefix on year"
+   ],
+   [
+    "২020-01-01",
+    false,
+    "invalid: non-ASCII Bengali digit in year field"
+   ],
+   [
+    "YYYY-01-01",
+    false,
+    "invalid: alphabetic characters in year field"
+   ],
+   [
+    "2020-001-01",
+    false,
+    "invalid: three-digit month (N+1 digits)"
+   ],
+   [
+    "2020-MM-01",
+    false,
+    "invalid: alphabetic characters in month field"
+   ],
+   [
+    "2020-01-001",
+    false,
+    "invalid: three-digit day (N+1 digits)"
+   ],
+   [
+    "2020-01-DD",
+    false,
+    "invalid: alphabetic characters in day field"
+   ],
+   [
+    "2020:01:01",
+    false,
+    "invalid: colon separators"
+   ],
+   [
+    "2020.01.01",
+    false,
+    "invalid: dot separators"
+   ],
+   [
+    "2020 01 01",
+    false,
+    "invalid: space separators"
+   ],
+   [
+    "2020-01/01",
+    false,
+    "invalid: mixed slash and hyphen separators"
+   ],
+   [
+    "2020--01-01",
+    false,
+    "invalid: duplicated first hyphen"
+   ],
+   [
+    "2020-01--01",
+    false,
+    "invalid: duplicated second hyphen"
+   ],
+   [
+    "1582-10-10",
+    true,
+    "valid: date inside the Julian to Gregorian reform gap"
+   ],
+   [
+    "2147483648-01-01",
+    false,
+    "invalid: year field numerically larger than a 32-bit signed integer"
+   ],
+   [
+    "2020-01-0:",
+    false,
+    "invalid: character just above '9' as the second digit of the day"
+   ],
+   [
+    "২0-01-01",
+    false,
+    "invalid: non-ASCII digit leaving ten UTF-8 bytes but eight characters"
+   ],
+   [
+    "2020–01–01",
+    false,
+    "invalid: en dash separators instead of hyphen-minus"
+   ],
+   [
+    "2020-01-01\u0000",
+    false,
+    "invalid: NUL character after an otherwise valid full-date"
+   ]
+  ],
+  "date-time": [
+   [
+    "1963-06-19T08:30:06.283185Z",
+    true,
+    "a valid date-time string"
+   ],
+   [
+    "1963-06-19T08:30:06Z",
+    true,
+    "a valid date-time string without second fraction"
+   ],
+   [
+    "1937-01-01T12:00:27.87+00:20",
+    true,
+    "a valid date-time string with plus offset"
+   ],
+   [
+    "1990-12-31T15:59:50.123-08:00",
+    true,
+    "a valid date-time string with minus offset"
+   ],
+   [
+    "1998-12-31T23:59:60Z",
+    true,
+    "a valid date-time with a leap second, UTC"
+   ],
+   [
+    "1998-12-31T15:59:60.123-08:00",
+    true,
+    "a valid date-time with a leap second, with minus offset"
+   ],
+   [
+    "1998-12-31T23:59:61Z",
+    false,
+    "an invalid date-time past leap second, UTC"
+   ],
+   [
+    "1998-12-31T23:58:60Z",
+    false,
+    "an invalid date-time with leap second on a wrong minute, UTC"
+   ],
+   [
+    "1998-12-31T22:59:60Z",
+    false,
+    "an invalid date-time with leap second on a wrong hour, UTC"
+   ],
+   [
+    "1990-02-31T15:59:59.123-08:00",
+    false,
+    "an invalid day in date-time string"
+   ],
+   [
+    "1990-12-31T15:59:59-24:00",
+    false,
+    "an invalid offset in date-time string"
+   ],
+   [
+    "1963-06-19T08:30:06.28123+01:00Z",
+    false,
+    "an invalid closing Z after time-zone offset"
+   ],
+   [
+    "1990-12-31T24:00:00Z",
+    false,
+    "an invalid hour in date-time string"
+   ],
+   [
+    "1990-12-31T15:60:00Z",
+    false,
+    "an invalid minute in date-time string"
+   ],
+   [
+    "1990-12-31T10:00:00+10:60",
+    false,
+    "an invalid offset minute in date-time string"
+   ],
+   [
+    "06/19/1963 08:30:06 PST",
+    false,
+    "an invalid date-time string"
+   ],
+   [
+    "1963-06-19t08:30:06.283185z",
+    true,
+    "case-insensitive T and Z"
+   ],
+   [
+    "2013-350T01:01:01",
+    false,
+    "only RFC3339 not all of ISO 8601 are valid"
+   ],
+   [
+    "1963-6-19T08:30:06.283185Z",
+    false,
+    "invalid non-padded month dates"
+   ],
+   [
+    "1963-06-1T08:30:06.283185Z",
+    false,
+    "invalid non-padded day dates"
+   ],
+   [
+    "1963-06-1৪T00:00:00Z",
+    false,
+    "invalid non-ASCII '৪' (a Bengali 4) in date portion"
+   ],
+   [
+    "1963-06-11T0৪:00:00Z",
+    false,
+    "invalid non-ASCII '৪' (a Bengali 4) in time portion"
+   ],
+   [
+    "+11963-06-19T08:30:06.283185Z",
+    false,
+    "invalid extended year"
+   ],
+   [
+    "1985-04-12T23:20:50+01",
+    false,
+    "a numeric offset without minutes is invalid"
+   ],
+   [
+    "2016-12-31T24:59:60+01:00",
+    false,
+    "hour 24 is invalid even with a leap second"
+   ],
+   [
+    "1985-04-12T00:59:59.999999999999999Z",
+    true,
+    "a second fraction of fifteen nines is valid"
+   ],
+   [
+    "1985-04-12T23:20:50Z\n",
+    false,
+    "a trailing newline is invalid"
+   ],
+   [
+    "1985-04-12T23:20Z",
+    false,
+    "an invalid date-time string without seconds"
+   ],
+   [
+    "1985-04-12T23:20:50Ztail",
+    false,
+    "an invalid date-time string with trailing content after the offset"
+   ],
+   [
+    "1985-04-12T23:60:00+00:01",
+    false,
+    "an invalid minute in date-time string, with a numeric offset"
+   ],
+   [
+    "2021-02-28T00:00:00Z",
+    true,
+    "a valid date-time string with 28 days in February (normal)"
+   ],
+   [
+    "2020-02-30T00:00:00Z",
+    false,
+    "an invalid date-time string with 30 days in February (leap)"
+   ],
+   [
+    "2021-02-29T00:00:00Z",
+    false,
+    "2021 is not a leap year"
+   ],
+   [
+    "2020-02-29T00:00:00Z",
+    true,
+    "2020 is a leap year"
+   ],
+   [
+    "0100-02-29T00:00:00Z",
+    false,
+    "century year 0100 is not a leap year"
+   ],
+   [
+    "0400-02-29T00:00:00Z",
+    true,
+    "century year 0400 is a leap year"
+   ],
+   [
+    "2100-02-29T00:00:00Z",
+    false,
+    "century year 2100 is not a leap year"
+   ],
+   [
+    "1985-04-12T23:20:50.Z",
+    false,
+    "a second fraction with no digits"
+   ],
+   [
+    "1985-04-12T23:20:50,5Z",
+    false,
+    "a comma decimal separator with a time-offset"
+   ],
+   [
+    " 1985-04-12T23:20:50Z",
+    false,
+    "leading whitespace before a valid date-time"
+   ],
+   [
+    "1985-04-12T23:20:50Z ",
+    false,
+    "trailing whitespace after a valid date-time"
+   ]
+  ],
+  "duration": [
+   [
+    "P4DT12H30M5S",
+    true,
+    "a valid duration string"
+   ],
+   [
+    "PT1D",
+    false,
+    "an invalid duration string"
+   ],
+   [
+    "4DT12H30M5S",
+    false,
+    "must start with P"
+   ],
+   [
+    "P",
+    false,
+    "no elements present"
+   ],
+   [
+    "P1YT",
+    false,
+    "no time elements present"
+   ],
+   [
+    "PT",
+    false,
+    "no date or time elements present"
+   ],
+   [
+    "P2D1Y",
+    false,
+    "elements out of order"
+   ],
+   [
+    "P1D2H",
+    false,
+    "missing time separator"
+   ],
+   [
+    "P2S",
+    false,
+    "time element in the date position"
+   ],
+   [
+    "P4Y",
+    true,
+    "four years duration"
+   ],
+   [
+    "PT0S",
+    true,
+    "zero time, in seconds"
+   ],
+   [
+    "P0D",
+    true,
+    "zero time, in days"
+   ],
+   [
+    "P1M",
+    true,
+    "one month duration"
+   ],
+   [
+    "PT1M",
+    true,
+    "one minute duration"
+   ],
+   [
+    "PT36H",
+    true,
+    "one and a half days, in hours"
+   ],
+   [
+    "P1DT12H",
+    true,
+    "one and a half days, in days and hours"
+   ],
+   [
+    "P2W",
+    true,
+    "two weeks"
+   ],
+   [
+    "P1Y2W",
+    false,
+    "weeks cannot be combined with other units"
+   ],
+   [
+    "P২Y",
+    false,
+    "invalid non-ASCII '২' (a Bengali 2)"
+   ],
+   [
+    "P1",
+    false,
+    "element without unit"
+   ],
+   [
+    "P1Y2M3DT4H5M6S",
+    true,
+    "all date and time components"
+   ],
+   [
+    "P1Y2M3D",
+    true,
+    "date components only"
+   ],
+   [
+    "PT1H2M3S",
+    true,
+    "time components only"
+   ],
+   [
+    "P1M2D",
+    true,
+    "month and day"
+   ],
+   [
+    "PT1H30M",
+    true,
+    "hour and minute"
+   ],
+   [
+    "P10Y10M10DT10H10M10S",
+    true,
+    "multi-digit values in all components"
+   ],
+   [
+    "PT0.5S",
+    false,
+    "fractional duration is not allowed by RFC 3339 ABNF"
+   ],
+   [
+    " P1D",
+    false,
+    "leading whitespace is invalid"
+   ],
+   [
+    "P1D ",
+    false,
+    "trailing whitespace is invalid"
+   ],
+   [
+    "",
+    false,
+    "empty string is invalid"
+   ],
+   [
+    "P1Y2M",
+    true,
+    "years and months can appear without days"
+   ],
+   [
+    "P1Y2D",
+    false,
+    "years and days cannot appear without months"
+   ],
+   [
+    "PT1H2M",
+    true,
+    "hours and minutes can appear without seconds"
+   ],
+   [
+    "PT1H2S",
+    false,
+    "hours and seconds cannot appear without minutes"
+   ],
+   [
+    "PT1M2S",
+    true,
+    "minutes and seconds can appear without hour"
+   ],
+   [
+    "-P1D",
+    false,
+    "a leading sign is not allowed"
+   ],
+   [
+    "P1D2T3H",
+    false,
+    "a number before the time separator has no unit"
+   ],
+   [
+    "P1e2D",
+    false,
+    "exponent notation is not allowed in a component"
+   ],
+   [
+    "P1D\n",
+    false,
+    "a trailing newline is invalid"
+   ],
+   [
+    "P1WT1H",
+    false,
+    "weeks cannot be combined with a time component"
+   ],
+   [
+    "P0Y1W",
+    false,
+    "weeks cannot be combined with a zero-valued component"
+   ],
+   [
+    "P01D",
+    true,
+    "a leading zero in a component is valid"
+   ],
+   [
+    "P999999999999999999999999999999999999999999999999999999999999999999999999999999D",
+    true,
+    "a component with many digits is valid"
+   ],
+   [
+    "PT0,5S",
+    false,
+    "a comma as the decimal separator is invalid"
+   ],
+   [
+    "P-1D",
+    false,
+    "a sign inside a component is invalid"
+   ]
+  ],
+  "email": [
+   [
+    "joe.bloggs@example.com",
+    true,
+    "a valid e-mail address"
+   ],
+   [
+    "2962",
+    false,
+    "an invalid e-mail address"
+   ],
+   [
+    "te~st@example.com",
+    true,
+    "tilde in local part is valid"
+   ],
+   [
+    "~test@example.com",
+    true,
+    "tilde before local part is valid"
+   ],
+   [
+    "test~@example.com",
+    true,
+    "tilde after local part is valid"
+   ],
+   [
+    "\"joe bloggs\"@example.com",
+    true,
+    "a quoted string with a space in the local part is valid"
+   ],
+   [
+    "\"joe..bloggs\"@example.com",
+    true,
+    "a quoted string with a double dot in the local part is valid"
+   ],
+   [
+    "\"joe@bloggs\"@example.com",
+    true,
+    "a quoted string with a @ in the local part is valid"
+   ],
+   [
+    "joe.bloggs@[127.0.0.1]",
+    true,
+    "an IPv4-address-literal after the @ is valid"
+   ],
+   [
+    "joe.bloggs@[IPv6:::1]",
+    true,
+    "an IPv6-address-literal after the @ is valid"
+   ],
+   [
+    ".test@example.com",
+    false,
+    "dot before local part is not valid"
+   ],
+   [
+    "test.@example.com",
+    false,
+    "dot after local part is not valid"
+   ],
+   [
+    "te.s.t@example.com",
+    true,
+    "two separated dots inside local part are valid"
+   ],
+   [
+    "te..st@example.com",
+    false,
+    "two subsequent dots inside local part are not valid"
+   ],
+   [
+    "user1@oceania.org, user2@oceania.org",
+    false,
+    "two email addresses is not valid"
+   ],
+   [
+    "\"Winston Smith\" <winston.smith@recdep.minitrue> (Records Department)",
+    false,
+    "full \"From\" header is invalid"
+   ],
+   [
+    "@example.com",
+    false,
+    "local part is required"
+   ],
+   [
+    "joe.bloggs@",
+    false,
+    "domain is required"
+   ],
+   [
+    "joe bloggs@example.com",
+    false,
+    "unquoted space in local part is invalid"
+   ],
+   [
+    "test@255.255.255.255",
+    true,
+    "a domain that looks like an IPv4 address without brackets is valid"
+   ],
+   [
+    "\"\"@iana.org",
+    true,
+    "an empty quoted string in the local part is valid"
+   ],
+   [
+    "\" \"@iana.org",
+    true,
+    "a quoted string containing only a space in the local part is valid"
+   ],
+   [
+    "test@c--n.com",
+    true,
+    "consecutive hyphens inside a domain label are valid"
+   ],
+   [
+    "test@123.com",
+    true,
+    "a domain label starting with a digit is valid"
+   ],
+   [
+    "aé@iana.org",
+    false,
+    "a non-ASCII character in the local part is not valid"
+   ],
+   [
+    "a@é.org",
+    false,
+    "a non-ASCII character in the domain is not valid"
+   ],
+   [
+    "a＠iana.org",
+    false,
+    "a fullwidth commercial at is not a valid separator"
+   ],
+   [
+    "\"test\\©\"@iana.org",
+    false,
+    "a non-ASCII character in a quoted pair is not valid"
+   ],
+   [
+    "test@iana.org\n",
+    false,
+    "a trailing line feed is not valid"
+   ],
+   [
+    "test@iana.org\r",
+    false,
+    "a trailing carriage return is not valid"
+   ],
+   [
+    "a\tb@iana.org",
+    false,
+    "a tab in the local part is not valid"
+   ],
+   [
+    "@iana.org",
+    false,
+    "a delete character in the local part is not valid"
+   ],
+   [
+    "\"test\"@iana.org",
+    true,
+    "a quoted string with no special characters in the local part is valid"
+   ],
+   [
+    "\"\\a\"@iana.org",
+    true,
+    "a quoted pair in the local part is valid"
+   ],
+   [
+    "\"\\\"\"@iana.org",
+    true,
+    "an escaped double quote in the local part is valid"
+   ],
+   [
+    "\"\\\\\"@iana.org",
+    true,
+    "an escaped backslash in the local part is valid"
+   ],
+   [
+    "test\"@iana.org",
+    false,
+    "an unescaped double quote in an unquoted local part is not valid"
+   ],
+   [
+    "\"test\"test@iana.org",
+    false,
+    "text after the closing double quote in the local part is not valid"
+   ],
+   [
+    "\"test@iana.org",
+    false,
+    "an unclosed double quote in the local part is not valid"
+   ],
+   [
+    "a@b@c.org",
+    false,
+    "two unquoted @ signs are not valid"
+   ],
+   [
+    "test\\@test@iana.org",
+    false,
+    "a backslash-escaped @ in an unquoted local part is not valid"
+   ],
+   [
+    "[1.2.3.4]@iana.org",
+    false,
+    "an address literal in the local part position is not valid"
+   ],
+   [
+    "",
+    false,
+    "an empty string is not valid"
+   ],
+   [
+    "test@.iana.org",
+    false,
+    "a domain starting with a dot is not valid"
+   ],
+   [
+    "test@iana.org.",
+    false,
+    "a domain ending with a dot is not valid"
+   ],
+   [
+    "test@iana..com",
+    false,
+    "two subsequent dots inside the domain are not valid"
+   ],
+   [
+    "test@io",
+    true,
+    "a single-label domain is valid"
+   ],
+   [
+    "test@[1.2.3.4",
+    false,
+    "an unclosed address literal is not valid"
+   ],
+   [
+    "test@a[255.255.255.255]",
+    false,
+    "a domain label before the opening bracket is not valid"
+   ],
+   [
+    "a@[ipv6:::1]",
+    true,
+    "a lowercase IPv6 tag in an address literal is valid"
+   ],
+   [
+    "a,b@iana.org",
+    false,
+    "a comma in an unquoted local part is not valid"
+   ],
+   [
+    "a;b@iana.org",
+    false,
+    "a semicolon in an unquoted local part is not valid"
+   ],
+   [
+    "a:b@iana.org",
+    false,
+    "a colon in an unquoted local part is not valid"
+   ],
+   [
+    "test(comment)@iana.org",
+    false,
+    "a parenthesis in an unquoted local part is not valid"
+   ],
+   [
+    "a@b(c).org",
+    false,
+    "a parenthesis in the domain is not valid"
+   ],
+   [
+    "test@[RFC-5322-domain-literal]",
+    false,
+    "bracketed content that is not an address is not valid"
+   ],
+   [
+    "a@[]",
+    false,
+    "empty brackets after the @ are not valid"
+   ],
+   [
+    "a@[1.2.3]",
+    false,
+    "an IPv4-address-literal with three octets is not valid"
+   ],
+   [
+    "a@[1.2.3.4.5]",
+    false,
+    "an IPv4-address-literal with five octets is not valid"
+   ],
+   [
+    "joe.bloggs@[127.0.0.300]",
+    false,
+    "an invalid IPv4-address-literal"
+   ],
+   [
+    "test@-iana.org",
+    false,
+    "a domain label starting with a hyphen is not valid"
+   ],
+   [
+    "test@iana-.com",
+    false,
+    "a domain label ending with a hyphen is not valid"
+   ],
+   [
+    "joe.bloggs@invalid=domain.com",
+    false,
+    "an invalid domain"
+   ],
+   [
+    " a@iana.org",
+    false,
+    "a leading space is not valid"
+   ],
+   [
+    "a@iana.org ",
+    false,
+    "a trailing space is not valid"
+   ]
+  ],
+  "hostname": [
+   [
+    "www.example.com",
+    true,
+    "a valid host name"
+   ],
+   [
+    "hostname",
+    true,
+    "single label"
+   ],
+   [
+    "h0stn4me",
+    true,
+    "single label with digits"
+   ],
+   [
+    "1host",
+    true,
+    "single label starting with digit"
+   ],
+   [
+    "hostnam3",
+    true,
+    "single label ending with digit"
+   ],
+   [
+    "",
+    false,
+    "empty string"
+   ],
+   [
+    ".",
+    false,
+    "single dot"
+   ],
+   [
+    ".example",
+    false,
+    "leading dot"
+   ],
+   [
+    "example.",
+    false,
+    "trailing dot"
+   ],
+   [
+    "example．com",
+    false,
+    "IDN label separator"
+   ],
+   [
+    "host-name",
+    true,
+    "single label with hyphen"
+   ],
+   [
+    "-hostname",
+    false,
+    "starts with hyphen"
+   ],
+   [
+    "hostname-",
+    false,
+    "ends with hyphen"
+   ],
+   [
+    "host_name",
+    false,
+    "contains underscore"
+   ],
+   [
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk.abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk.abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk.abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk.com",
+    false,
+    "exceeds maximum overall length (256)"
+   ],
+   [
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk.com",
+    true,
+    "maximum label length (63)"
+   ],
+   [
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl.com",
+    false,
+    "exceeds maximum label length (63)"
+   ],
+   [
+    "example.com\n",
+    false,
+    "trailing newline is invalid"
+   ],
+   [
+    " example.com",
+    false,
+    "leading space is invalid"
+   ],
+   [
+    "ex ample.com",
+    false,
+    "space inside a label is invalid"
+   ],
+   [
+    "Kelvin.example.com",
+    false,
+    "invalid non-ASCII KELVIN SIGN (U+212A)"
+   ],
+   [
+    "a--b.com",
+    true,
+    "consecutive hyphens inside a label"
+   ],
+   [
+    "xn--X",
+    false,
+    "invalid Punycode"
+   ],
+   [
+    "xn--9n2bp8q.xn--9t4b11yi5a",
+    true,
+    "a valid host name (example.test in Hangul)"
+   ],
+   [
+    "xn--07jt112bpxg.xn--9t4b11yi5a",
+    false,
+    "contains illegal char U+302E Hangul single dot tone mark"
+   ],
+   [
+    "xn--hello-txk",
+    false,
+    "Begins with a Spacing Combining Mark"
+   ],
+   [
+    "xn--hello-zed",
+    false,
+    "Begins with a Nonspacing Mark"
+   ],
+   [
+    "xn--hello-6bf",
+    false,
+    "Begins with an Enclosing Mark"
+   ],
+   [
+    "xn--zca29lwxobi7a",
+    true,
+    "Exceptions that are PVALID, left-to-right chars"
+   ],
+   [
+    "xn--qmbc",
+    true,
+    "Exceptions that are PVALID, right-to-left chars"
+   ],
+   [
+    "xn--chb89f",
+    false,
+    "Exceptions that are DISALLOWED, right-to-left chars"
+   ],
+   [
+    "xn--07jceefgh4c",
+    false,
+    "Exceptions that are DISALLOWED, left-to-right chars"
+   ],
+   [
+    "xn--al-0ea",
+    false,
+    "MIDDLE DOT with no preceding 'l'"
+   ],
+   [
+    "xn--l-fda",
+    false,
+    "MIDDLE DOT with nothing preceding"
+   ],
+   [
+    "xn--la-0ea",
+    false,
+    "MIDDLE DOT with no following 'l'"
+   ],
+   [
+    "xn--l-gda",
+    false,
+    "MIDDLE DOT with nothing following"
+   ],
+   [
+    "xn--ll-0ea",
+    true,
+    "MIDDLE DOT with surrounding 'l's"
+   ],
+   [
+    "xn--S-jib3p",
+    false,
+    "Greek KERAIA not followed by Greek"
+   ],
+   [
+    "xn--wva3j",
+    false,
+    "Greek KERAIA not followed by anything"
+   ],
+   [
+    "xn--wva3je",
+    true,
+    "Greek KERAIA followed by Greek"
+   ],
+   [
+    "xn--A-2hc5h",
+    false,
+    "Hebrew GERESH not preceded by Hebrew"
+   ],
+   [
+    "xn--5db1e",
+    false,
+    "Hebrew GERESH not preceded by anything"
+   ],
+   [
+    "xn--4dbc5h",
+    true,
+    "Hebrew GERESH preceded by Hebrew"
+   ],
+   [
+    "xn--A-2hc8h",
+    false,
+    "Hebrew GERSHAYIM not preceded by Hebrew"
+   ],
+   [
+    "xn--5db3e",
+    false,
+    "Hebrew GERSHAYIM not preceded by anything"
+   ],
+   [
+    "xn--4dbc8h",
+    true,
+    "Hebrew GERSHAYIM preceded by Hebrew"
+   ],
+   [
+    "xn--defabc-k64e",
+    false,
+    "KATAKANA MIDDLE DOT with no Hiragana, Katakana, or Han"
+   ],
+   [
+    "xn--vek",
+    false,
+    "KATAKANA MIDDLE DOT with no other characters"
+   ],
+   [
+    "xn--k8j5u",
+    true,
+    "KATAKANA MIDDLE DOT with Hiragana"
+   ],
+   [
+    "xn--bck0j",
+    true,
+    "KATAKANA MIDDLE DOT with Katakana"
+   ],
+   [
+    "xn--vek778f",
+    true,
+    "KATAKANA MIDDLE DOT with Han"
+   ],
+   [
+    "xn--ngb6iyr",
+    false,
+    "Arabic-Indic digits mixed with Extended Arabic-Indic digits"
+   ],
+   [
+    "xn--ngba1o",
+    true,
+    "Arabic-Indic digits not mixed with Extended Arabic-Indic digits"
+   ],
+   [
+    "xn--0-gyc",
+    true,
+    "Extended Arabic-Indic digits not mixed with Arabic-Indic digits"
+   ],
+   [
+    "xn--11b2er09f",
+    false,
+    "ZERO WIDTH JOINER not preceded by Virama"
+   ],
+   [
+    "xn--02b508i",
+    false,
+    "ZERO WIDTH JOINER not preceded by anything"
+   ],
+   [
+    "xn--11b2ezcw70k",
+    true,
+    "ZERO WIDTH JOINER preceded by Virama"
+   ],
+   [
+    "xn--11b2ezcs70k",
+    true,
+    "ZERO WIDTH NON-JOINER preceded by Virama"
+   ],
+   [
+    "xn--ngba5hb2804a",
+    true,
+    "ZERO WIDTH NON-JOINER not preceded by Virama but matches regexp"
+   ],
+   [
+    "XN--aa---o47jg78q",
+    false,
+    "contains \"--\" in the 3rd and 4th position"
+   ]
+  ],
+  "idn-email": [
+   [
+    "실례@실례.테스트",
+    true,
+    "a valid idn e-mail (example@example.test in Hangul)"
+   ],
+   [
+    "2962",
+    false,
+    "an invalid e-mail/idn e-mail address"
+   ],
+   [
+    "joe.bloggs@example.com",
+    true,
+    "a valid e-mail address"
+   ],
+   [
+    "δοκιμή@example.com",
+    true,
+    "a non-ASCII local part with an ASCII domain is valid"
+   ],
+   [
+    "\"δοκιμή\"@example.com",
+    true,
+    "a non-ASCII quoted local part is valid"
+   ],
+   [
+    "user@café.com",
+    true,
+    "a domain label that is not in Unicode NFC is valid"
+   ],
+   [
+    "café@example.com",
+    true,
+    "a local part that is not in Unicode NFC is valid"
+   ],
+   [
+    "@example.com",
+    true,
+    "a C1 control in the local part is valid"
+   ],
+   [
+    "￿@example.com",
+    true,
+    "a noncharacter in the local part is valid"
+   ],
+   [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+    true,
+    "a local part at the 64-octet limit is valid"
+   ],
+   [
+    "user＠example.com",
+    false,
+    "a fullwidth commercial at is not a local-part separator"
+   ],
+   [
+    "𝕏@example.com",
+    true,
+    "a local part with a supplementary-plane character is valid"
+   ],
+   [
+    "δοκιμή@-example.com",
+    false,
+    "a domain label starting with a hyphen is not valid"
+   ],
+   [
+    "δοκιμή@example-.com",
+    false,
+    "a domain label ending with a hyphen is not valid"
+   ],
+   [
+    "δοκιμή@.example.com",
+    false,
+    "a domain starting with a dot is not valid"
+   ],
+   [
+    "δοκιμή@example.com.",
+    false,
+    "a domain ending with a dot is not valid"
+   ],
+   [
+    "δοκιμή@example..com",
+    false,
+    "two subsequent dots inside the domain are not valid"
+   ],
+   [
+    "δοκιμή@",
+    false,
+    "domain is required"
+   ]
+  ],
+  "ipv4": [
+   [
+    "192.168.0.1",
+    true,
+    "a valid IP address"
+   ],
+   [
+    "127.0.0.0.1",
+    false,
+    "an IP address with too many components"
+   ],
+   [
+    "256.256.256.256",
+    false,
+    "an IP address with out-of-range values"
+   ],
+   [
+    "127.0",
+    false,
+    "an IP address without 4 components"
+   ],
+   [
+    "127.1",
+    false,
+    "a 2-part address resolving to a routable IP (inet_aton shorthand)"
+   ],
+   [
+    "127.0.1",
+    false,
+    "a 3-part address resolving to a routable IP (inet_aton shorthand)"
+   ],
+   [
+    "0x7f000001",
+    false,
+    "an IP address as an integer"
+   ],
+   [
+    "2130706433",
+    false,
+    "an IP address as an integer (decimal)"
+   ],
+   [
+    "1২7.0.0.1",
+    false,
+    "invalid non-ASCII '২' (a Bengali 2)"
+   ],
+   [
+    "１９２.１６８.１.１",
+    false,
+    "invalid fullwidth digits (non-ASCII)"
+   ],
+   [
+    "𝟏𝟗𝟐.𝟏𝟔𝟖.𝟏.𝟏",
+    false,
+    "invalid mathematical bold digits (non-ASCII)"
+   ],
+   [
+    "192.168.1.0/24",
+    false,
+    "netmask is not a part of ipv4 address"
+   ],
+   [
+    " 192.168.0.1",
+    false,
+    "leading whitespace is invalid"
+   ],
+   [
+    "192.168.0.1 ",
+    false,
+    "trailing whitespace is invalid"
+   ],
+   [
+    "192.168.0.1\n",
+    false,
+    "trailing newline is invalid"
+   ],
+   [
+    "0x7f.0.0.1",
+    false,
+    "hexadecimal notation is invalid"
+   ],
+   [
+    "0o10.0.0.1",
+    false,
+    "octal notation explicit is invalid"
+   ],
+   [
+    "192.168..1",
+    false,
+    "empty part (double dot) is invalid"
+   ],
+   [
+    ".192.168.0.1",
+    false,
+    "leading dot is invalid"
+   ],
+   [
+    "192.168.0.1.",
+    false,
+    "trailing dot is invalid"
+   ],
+   [
+    "0.0.0.0",
+    true,
+    "minimum valid IPv4 address"
+   ],
+   [
+    "255.255.255.255",
+    true,
+    "maximum valid IPv4 address"
+   ],
+   [
+    "200.0.0.0",
+    true,
+    "valid IPv4 with an octet in the 200 to 249 range"
+   ],
+   [
+    "10.20.30.40",
+    true,
+    "valid IPv4 with two-digit octets"
+   ],
+   [
+    "",
+    false,
+    "empty string is invalid"
+   ],
+   [
+    "+1.2.3.4",
+    false,
+    "plus sign is invalid"
+   ],
+   [
+    "-1.2.3.4",
+    false,
+    "negative sign is invalid"
+   ],
+   [
+    "1e2.0.0.1",
+    false,
+    "exponential notation is invalid"
+   ],
+   [
+    "192.168.a.1",
+    false,
+    "alpha characters are invalid"
+   ],
+   [
+    "192. 168.0.1",
+    false,
+    "internal whitespace is invalid"
+   ],
+   [
+    "192.168.0.1\t",
+    false,
+    "tab character is invalid"
+   ],
+   [
+    "192.168.0.1\u0000.evil.com",
+    false,
+    "additional content after an embedded NUL byte"
+   ],
+   [
+    "192.168.0.1:80",
+    false,
+    "with port number is invalid"
+   ],
+   [
+    "::ffff:192.168.0.1",
+    false,
+    "an IPv4-mapped IPv6 address is invalid"
+   ],
+   [
+    "192.168.0.256",
+    false,
+    "single octet out of range in last position"
+   ]
+  ],
+  "ipv6": [
+   [
+    "::1",
+    true,
+    "a valid IPv6 address"
+   ],
+   [
+    "12345::",
+    false,
+    "an IPv6 address with out-of-range values"
+   ],
+   [
+    "::abef",
+    true,
+    "trailing 4 hex symbols is valid"
+   ],
+   [
+    "::abcef",
+    false,
+    "trailing 5 hex symbols is invalid"
+   ],
+   [
+    "1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1",
+    false,
+    "an IPv6 address with too many components"
+   ],
+   [
+    "::laptop",
+    false,
+    "an IPv6 address containing illegal characters"
+   ],
+   [
+    "::",
+    true,
+    "no digits is valid"
+   ],
+   [
+    "::42:ff:1",
+    true,
+    "leading colons is valid"
+   ],
+   [
+    "d6::",
+    true,
+    "trailing colons is valid"
+   ],
+   [
+    ":2:3:4:5:6:7:8",
+    false,
+    "missing leading octet is invalid"
+   ],
+   [
+    "1:2:3:4:5:6:7:",
+    false,
+    "missing trailing octet is invalid"
+   ],
+   [
+    ":2:3:4::8",
+    false,
+    "missing leading octet with omitted octets later"
+   ],
+   [
+    "1:d6::42",
+    true,
+    "single set of double colons in the middle is valid"
+   ],
+   [
+    "1::d6::42",
+    false,
+    "two sets of double colons is invalid"
+   ],
+   [
+    "1::d6:192.168.0.1",
+    true,
+    "mixed format with the ipv4 section as decimal octets"
+   ],
+   [
+    "1:2::192.168.0.1",
+    true,
+    "mixed format with double colons between the sections"
+   ],
+   [
+    "1::2:192.168.256.1",
+    false,
+    "mixed format with ipv4 section with octet out of range"
+   ],
+   [
+    "1::2:192.168.ff.1",
+    false,
+    "mixed format with ipv4 section with a hex octet"
+   ],
+   [
+    "::ffff:192.168.0.1",
+    true,
+    "mixed format with leading double colons (ipv4-mapped ipv6 address)"
+   ],
+   [
+    "1:2:3:4:5:::8",
+    false,
+    "triple colons is invalid"
+   ],
+   [
+    "1:2:3:4:5:6:7:8",
+    true,
+    "8 octets"
+   ],
+   [
+    "1:2:3:4:5:6:7",
+    false,
+    "insufficient octets without double colons"
+   ],
+   [
+    "1",
+    false,
+    "no colons is invalid"
+   ],
+   [
+    "127.0.0.1",
+    false,
+    "ipv4 is not ipv6"
+   ],
+   [
+    "1:2:3:4:1.2.3",
+    false,
+    "ipv4 segment must have 4 octets"
+   ],
+   [
+    "  ::1",
+    false,
+    "leading whitespace is invalid"
+   ],
+   [
+    "::1  ",
+    false,
+    "trailing whitespace is invalid"
+   ],
+   [
+    "fe80::/64",
+    false,
+    "netmask is not a part of ipv6 address"
+   ],
+   [
+    "fe80::a%eth1",
+    false,
+    "zone id is not a part of ipv6 address"
+   ],
+   [
+    "1000:1000:1000:1000:1000:1000:255.255.255.255",
+    true,
+    "a long valid ipv6"
+   ],
+   [
+    "100:100:100:100:100:100:255.255.255.255.255",
+    false,
+    "a long invalid ipv6, below length limit, first"
+   ],
+   [
+    "100:100:100:100:100:100:100:255.255.255.255",
+    false,
+    "a long invalid ipv6, below length limit, second"
+   ],
+   [
+    "1:2:3:4:5:6:7:৪",
+    false,
+    "invalid non-ASCII '৪' (a Bengali 4)"
+   ],
+   [
+    "1:2::192.16৪.0.1",
+    false,
+    "invalid non-ASCII '৪' (a Bengali 4) in the IPv4 portion"
+   ],
+   [
+    "[::1]",
+    false,
+    "a bracketed address is invalid"
+   ],
+   [
+    "::ffff:192.168.0.01",
+    false,
+    "a leading zero in the last IPv4 octet is invalid"
+   ],
+   [
+    "2001:DB8::1",
+    true,
+    "uppercase hex digits are valid"
+   ],
+   [
+    "2001:0db8:0000:0000:0000:0000:0000:0001",
+    true,
+    "leading zeros in every group are valid"
+   ],
+   [
+    "1:2::3:4:5:6",
+    true,
+    "two groups before '::' and four groups after is valid"
+   ],
+   [
+    "1:2:3:4:5:6:7:8::",
+    false,
+    "eight groups alongside '::' is invalid"
+   ],
+   [
+    "::1\n",
+    false,
+    "trailing newline is invalid"
+   ],
+   [
+    "::ffff:256.1.1.1",
+    false,
+    "an out-of-range first octet in the embedded IPv4 is invalid"
+   ],
+   [
+    "1::2:3:4:5:6",
+    true,
+    "one group before '::' and five groups after is valid"
+   ],
+   [
+    "::1:2:3:4:5:6",
+    true,
+    "'::' followed by six groups is valid"
+   ],
+   [
+    "::1:2:3:4:5:1.2.3.4",
+    true,
+    "leading '::' before five groups and an embedded IPv4 is valid"
+   ]
+  ],
+  "json-pointer": [
+   [
+    "/foo/bar~0/baz~1/%a",
+    true,
+    "a valid JSON-pointer"
+   ],
+   [
+    "/foo/bar~",
+    false,
+    "not a valid JSON-pointer (~ not escaped)"
+   ],
+   [
+    "/foo//bar",
+    true,
+    "valid JSON-pointer with empty segment"
+   ],
+   [
+    "/foo/bar/",
+    true,
+    "valid JSON-pointer with the last empty segment"
+   ],
+   [
+    "",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #1"
+   ],
+   [
+    "/foo",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #2"
+   ],
+   [
+    "/foo/0",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #3"
+   ],
+   [
+    "/",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #4"
+   ],
+   [
+    "/a~1b",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #5"
+   ],
+   [
+    "/c%d",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #6"
+   ],
+   [
+    "/e^f",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #7"
+   ],
+   [
+    "/g|h",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #8"
+   ],
+   [
+    "/i\\j",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #9"
+   ],
+   [
+    "/k\"l",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #10"
+   ],
+   [
+    "/ ",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #11"
+   ],
+   [
+    "/m~0n",
+    true,
+    "valid JSON-pointer as stated in RFC 6901 #12"
+   ],
+   [
+    "/foo/-",
+    true,
+    "valid JSON-pointer used adding to the last array position"
+   ],
+   [
+    "/foo/-/bar",
+    true,
+    "valid JSON-pointer (- used as object member name)"
+   ],
+   [
+    "/~1~0~0~1~1",
+    true,
+    "valid JSON-pointer (multiple escaped characters)"
+   ],
+   [
+    "/~1.1",
+    true,
+    "valid JSON-pointer (escaped with fraction part) #1"
+   ],
+   [
+    "/~0.1",
+    true,
+    "valid JSON-pointer (escaped with fraction part) #2"
+   ],
+   [
+    "#",
+    false,
+    "not a valid JSON-pointer (URI Fragment Identifier) #1"
+   ],
+   [
+    "#/",
+    false,
+    "not a valid JSON-pointer (URI Fragment Identifier) #2"
+   ],
+   [
+    "#a",
+    false,
+    "not a valid JSON-pointer (URI Fragment Identifier) #3"
+   ],
+   [
+    "/~0~",
+    false,
+    "not a valid JSON-pointer (some escaped, but not all) #1"
+   ],
+   [
+    "/~0/~",
+    false,
+    "not a valid JSON-pointer (some escaped, but not all) #2"
+   ],
+   [
+    "/~2",
+    false,
+    "not a valid JSON-pointer (wrong escape character) #1"
+   ],
+   [
+    "/~-1",
+    false,
+    "not a valid JSON-pointer (wrong escape character) #2"
+   ],
+   [
+    "/~~",
+    false,
+    "not a valid JSON-pointer (multiple characters not escaped)"
+   ],
+   [
+    "a",
+    false,
+    "not a valid JSON-pointer (isn't empty nor starts with /) #1"
+   ],
+   [
+    "0",
+    false,
+    "not a valid JSON-pointer (isn't empty nor starts with /) #2"
+   ],
+   [
+    "a/a",
+    false,
+    "not a valid JSON-pointer (isn't empty nor starts with /) #3"
+   ],
+   [
+    "/foo/bar/😎",
+    true,
+    "valid JSON-pointer (Unicode characters allowed by RFC 6901)"
+   ],
+   [
+    "/foo\u0000bar\n\tbaz",
+    true,
+    "valid JSON-pointer (control characters allowed after JSON unescaping)"
+   ]
+  ],
+  "time": [
+   [
+    "08:30:06Z",
+    true,
+    "a valid time string"
+   ],
+   [
+    "008:030:006Z",
+    false,
+    "invalid time string with extra leading zeros"
+   ],
+   [
+    "8:3:6Z",
+    false,
+    "invalid time string with no leading zero for single digit"
+   ],
+   [
+    "8:0030:6Z",
+    false,
+    "hour, minute, second must be two digits"
+   ],
+   [
+    "23:20:50.52Z",
+    true,
+    "a valid time string with second fraction"
+   ],
+   [
+    "08:30:06.283185Z",
+    true,
+    "a valid time string with precise second fraction"
+   ],
+   [
+    "08:30:06+00:20",
+    true,
+    "a valid time string with plus offset"
+   ],
+   [
+    "08:30:06-08:00",
+    true,
+    "a valid time string with minus offset"
+   ],
+   [
+    "12:34:56-00:00",
+    true,
+    "time with unknown local offset is valid"
+   ],
+   [
+    "08:30:06-8:000",
+    false,
+    "hour, minute in time-offset must be two digits"
+   ],
+   [
+    "08:30:06z",
+    true,
+    "a valid time string with case-insensitive Z"
+   ],
+   [
+    "24:00:00Z",
+    false,
+    "an invalid time string with invalid hour"
+   ],
+   [
+    "00:60:00Z",
+    false,
+    "an invalid time string with invalid minute"
+   ],
+   [
+    "00:00:61Z",
+    false,
+    "an invalid time string with invalid second"
+   ],
+   [
+    "01:02:03+24:00",
+    false,
+    "an invalid time string with invalid time numoffset hour"
+   ],
+   [
+    "01:02:03+00:60",
+    false,
+    "an invalid time string with invalid time numoffset minute"
+   ],
+   [
+    "01:02:03Z+00:30",
+    false,
+    "an invalid time string with invalid time with both Z and numoffset"
+   ],
+   [
+    "08:30:06 PST",
+    false,
+    "an invalid offset indicator"
+   ],
+   [
+    "01:01:01,1111",
+    false,
+    "only RFC3339 not all of ISO 8601 are valid"
+   ],
+   [
+    "12:00:00",
+    false,
+    "no time offset"
+   ],
+   [
+    "12:00:00.52",
+    false,
+    "no time offset with second fraction"
+   ],
+   [
+    "1২:00:00Z",
+    false,
+    "invalid non-ASCII '২' (a Bengali 2)"
+   ],
+   [
+    "08:30:06#00:20",
+    false,
+    "offset not starting with plus or minus"
+   ],
+   [
+    "ab:cd:ef",
+    false,
+    "contains letters"
+   ],
+   [
+    "2020-11-28T23:55:45Z",
+    false,
+    "an invalid time string in date-time format"
+   ],
+   [
+    "08:30:06+0130",
+    false,
+    "a numeric time-offset requires the colon separator"
+   ],
+   [
+    "08:30:06+01",
+    false,
+    "a numeric time-offset requires the minutes component"
+   ],
+   [
+    "08:30:06Z\n",
+    false,
+    "a trailing newline after a valid time"
+   ],
+   [
+    "24:59:00+01:00",
+    false,
+    "hour 24 is invalid with a numeric time-offset"
+   ],
+   [
+    "23:60:00+00:01",
+    false,
+    "minute 60 is invalid with a numeric time-offset"
+   ],
+   [
+    "00:59:59.999999999999999Z",
+    true,
+    "a valid time string with a 15 digit second fraction"
+   ],
+   [
+    "08:30:06.Z",
+    false,
+    "a second fraction with no digits"
+   ],
+   [
+    "12:00Z",
+    false,
+    "partial-time requires the seconds component"
+   ],
+   [
+    "08:30:06,5Z",
+    false,
+    "a comma decimal separator with a time-offset"
+   ],
+   [
+    " 08:30:06Z",
+    false,
+    "leading whitespace before a valid time"
+   ],
+   [
+    "08:30:06Z ",
+    false,
+    "trailing whitespace after a valid time"
+   ]
+  ],
+  "uri": [
+   [
+    "http://foo.bar/?baz=qux#quux",
+    true,
+    "a valid URL with anchor tag"
+   ],
+   [
+    "http://foo.com/blah_(wikipedia)_blah#cite-1",
+    true,
+    "a valid URL with anchor tag and parentheses"
+   ],
+   [
+    "http://foo.bar/?q=Test%20URL-encoded%20stuff",
+    true,
+    "a valid URL with URL-encoded stuff"
+   ],
+   [
+    "http://xn--nw2a.xn--j6w193g/",
+    true,
+    "a valid puny-coded URL "
+   ],
+   [
+    "http://-.~_!$&'()*+,;=:%40:80%2f::::::@example.com",
+    true,
+    "a valid URL with many special characters"
+   ],
+   [
+    "http://223.255.255.254",
+    true,
+    "a valid URL based on IPv4"
+   ],
+   [
+    "ftp://ftp.is.co.za/rfc/rfc1808.txt",
+    true,
+    "a valid URL with ftp scheme"
+   ],
+   [
+    "http://www.ietf.org/rfc/rfc2396.txt",
+    true,
+    "a valid URL for a simple text file"
+   ],
+   [
+    "ldap://[2001:db8::7]/c=GB?objectClass?one",
+    true,
+    "a valid URL"
+   ],
+   [
+    "mailto:John.Doe@example.com",
+    true,
+    "a valid mailto URI"
+   ],
+   [
+    "news:comp.infosystems.www.servers.unix",
+    true,
+    "a valid newsgroup URI"
+   ],
+   [
+    "tel:+1-816-555-1212",
+    true,
+    "a valid tel URI"
+   ],
+   [
+    "urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
+    true,
+    "a valid URN"
+   ],
+   [
+    "//foo.bar/?baz=qux#quux",
+    false,
+    "an invalid protocol-relative URI Reference"
+   ],
+   [
+    "/abc",
+    false,
+    "an invalid relative URI Reference"
+   ],
+   [
+    "\\\\WINDOWS\\fileshare",
+    false,
+    "an invalid URI"
+   ],
+   [
+    "abc",
+    false,
+    "an invalid URI though valid URI reference"
+   ],
+   [
+    "http:// shouldfail.com",
+    false,
+    "an invalid URI with spaces"
+   ],
+   [
+    ":// should fail",
+    false,
+    "an invalid URI with spaces and missing scheme"
+   ],
+   [
+    "bar,baz:foo",
+    false,
+    "an invalid URI with comma in scheme"
+   ],
+   [
+    "https://[@example.org/test.txt",
+    false,
+    "invalid userinfo"
+   ],
+   [
+    "https://example.org/foobar®.txt",
+    false,
+    "unescaped non US-ASCII characters"
+   ],
+   [
+    "https://example.org/foobar\\.txt",
+    false,
+    "invalid backslash character"
+   ],
+   [
+    "https://example.org/foobar\".txt",
+    false,
+    "invalid \" character"
+   ],
+   [
+    "https://example.org/foobar<>.txt",
+    false,
+    "invalid <> characters"
+   ],
+   [
+    "https://example.org/foobar{}.txt",
+    false,
+    "invalid {} characters"
+   ],
+   [
+    "https://example.org/foobar^.txt",
+    false,
+    "invalid ^ character"
+   ],
+   [
+    "https://example.org/foobar`.txt",
+    false,
+    "invalid ` character"
+   ],
+   [
+    "https://example.org/foo bar.txt",
+    false,
+    "invalid SPACE character"
+   ],
+   [
+    "https://example.org/foobar|.txt",
+    false,
+    "invalid | character"
+   ],
+   [
+    "http://087.10.0.1/",
+    true,
+    "URI with leading-zero IPv4 is structurally valid as a reg-name"
+   ],
+   [
+    "http://999.999.999.999/",
+    true,
+    "URI with out-of-bounds IPv4 is structurally valid as a reg-name"
+   ],
+   [
+    "http://example.com/%6G",
+    false,
+    "invalid percent-encoding with non-hex digits"
+   ],
+   [
+    "http://example.com/%A",
+    false,
+    "incomplete percent-encoding triplet"
+   ],
+   [
+    "http://example.com/%",
+    false,
+    "lone percent sign is invalid"
+   ],
+   [
+    "1http://example.com",
+    false,
+    "scheme must start with a letter"
+   ],
+   [
+    "ht_tp://example.com",
+    false,
+    "invalid character in scheme"
+   ],
+   [
+    "http://example.com:abc/path",
+    false,
+    "non-numeric port is invalid"
+   ],
+   [
+    "http://[::ffff:01.2.3.4]",
+    false,
+    "leading zero in an embedded IPv4 address is invalid"
+   ],
+   [
+    "http:/[::1]",
+    false,
+    "square brackets are not allowed in a path segment"
+   ],
+   [
+    "http://foo.bar/\n",
+    false,
+    "a trailing newline after a valid URI is invalid"
+   ],
+   [
+    "http://2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+    false,
+    "an IPv6 address without enclosing brackets is invalid"
+   ]
+  ],
+  "uri-reference": [
+   [
+    "http://foo.bar/?baz=qux#quux",
+    true,
+    "a valid URI"
+   ],
+   [
+    "//foo.bar/?baz=qux#quux",
+    true,
+    "a valid protocol-relative URI Reference"
+   ],
+   [
+    "/abc",
+    true,
+    "a valid relative URI Reference"
+   ],
+   [
+    "\\\\WINDOWS\\fileshare",
+    false,
+    "an invalid URI Reference"
+   ],
+   [
+    "abc",
+    true,
+    "a valid URI Reference"
+   ],
+   [
+    "#fragment",
+    true,
+    "a valid URI fragment"
+   ],
+   [
+    "#frag\\ment",
+    false,
+    "an invalid URI fragment"
+   ],
+   [
+    "/foobar®.txt",
+    false,
+    "unescaped non US-ASCII characters"
+   ],
+   [
+    "https://example.org/foobar\\.txt",
+    false,
+    "invalid backslash character"
+   ],
+   [
+    "http://087.10.0.1/",
+    true,
+    "URI with leading-zero IPv4 is structurally valid as a reg-name"
+   ],
+   [
+    "http://999.999.999.999/",
+    true,
+    "URI with out-of-bounds IPv4 is structurally valid as a reg-name"
+   ],
+   [
+    "",
+    true,
+    "an empty URI reference"
+   ],
+   [
+    "?query=1",
+    true,
+    "a query-only reference"
+   ],
+   [
+    "//",
+    true,
+    "a network-path reference with an empty authority"
+   ],
+   [
+    "/%zz",
+    false,
+    "an incomplete percent-encoding"
+   ],
+   [
+    "/%A",
+    false,
+    "incomplete percent-encoding triplet"
+   ],
+   [
+    "/%",
+    false,
+    "lone percent sign is invalid"
+   ],
+   [
+    "/a\"b",
+    false,
+    "a double quote in a path"
+   ],
+   [
+    "/[::1]",
+    false,
+    "square brackets outside an authority"
+   ],
+   [
+    "//example.com:abc/p",
+    false,
+    "a non-numeric port in a network-path reference"
+   ],
+   [
+    "//a@b@example.com/",
+    false,
+    "more than one at-sign in the authority"
+   ],
+   [
+    "//[::ffff:192.168.0.01]/p",
+    false,
+    "a leading zero in the IPv4 part of an IPv6 literal"
+   ],
+   [
+    "1:b",
+    false,
+    "a colon in the first segment of a relative-path reference"
+   ],
+   [
+    "./this:that",
+    true,
+    "a colon in the first segment preceded by a dot-segment"
+   ],
+   [
+    "/p\n",
+    false,
+    "a trailing line feed"
+   ]
+  ],
+  "uuid": [
+   [
+    "2EB8AA08-AA98-11EA-B4AA-73B441D16380",
+    true,
+    "all upper-case"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4aa-73b441d16380",
+    true,
+    "all lower-case"
+   ],
+   [
+    "2eb8aa08-AA98-11ea-B4Aa-73B441D16380",
+    true,
+    "mixed case"
+   ],
+   [
+    "00000000-0000-0000-0000-000000000000",
+    true,
+    "all zeroes is valid"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4aa-73b441d1638",
+    false,
+    "wrong length"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-73b441d16380",
+    false,
+    "missing section"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4ga-73b441d16380",
+    false,
+    "bad characters (not hex)"
+   ],
+   [
+    "2eb8aa08aa9811eab4aa73b441d16380",
+    false,
+    "no dashes"
+   ],
+   [
+    "2eb8aa08aa98-11ea-b4aa73b441d16380",
+    false,
+    "too few dashes"
+   ],
+   [
+    "2eb8-aa08-aa98-11ea-b4aa73b44-1d16380",
+    false,
+    "too many dashes"
+   ],
+   [
+    "2eb8aa08aa9811eab4aa73b441d16380----",
+    false,
+    "dashes in the wrong spot"
+   ],
+   [
+    "2eb8aa0-8aa98-11e-ab4aa7-3b441d16380",
+    false,
+    "shifted dashes"
+   ],
+   [
+    "98d80576-482e-427f-8434-7f86890ab222",
+    true,
+    "valid version 4"
+   ],
+   [
+    "99c17cbb-656f-564a-940f-1a4568f03487",
+    true,
+    "valid version 5"
+   ],
+   [
+    "99c17cbb-656f-664a-940f-1a4568f03487",
+    true,
+    "hypothetical version 6"
+   ],
+   [
+    "99c17cbb-656f-f64a-940f-1a4568f03487",
+    true,
+    "hypothetical version 15"
+   ],
+   [
+    "urn:uuid:2eb8aa08-aa98-11ea-b4aa-73b441d16380",
+    false,
+    "URN prefixed UUID is invalid"
+   ],
+   [
+    "{2eb8aa08-aa98-11ea-b4aa-73b441d16380}",
+    false,
+    "a UUID wrapped in curly braces is invalid"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4aa-73b441d16380-",
+    false,
+    "trailing hyphen after a complete UUID is invalid"
+   ],
+   [
+    "২eb8aa08-aa98-11ea-b4aa-73b441d16380",
+    false,
+    "non-ASCII digit '২' (a Bengali 2) is invalid"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4aa-73b441d1_380",
+    false,
+    "an underscore in place of a hex digit is invalid"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-b4aa-73b441d16380\n",
+    false,
+    "a trailing newline after a complete UUID is invalid"
+   ],
+   [
+    "2eb8aa08-aa98-11ea-f4aa-73b441d16380",
+    true,
+    "a variant nibble not defined by RFC 4122 is valid"
+   ]
+  ]
+ }
+}
