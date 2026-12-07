@@ -22,9 +22,10 @@ The working plan. Done items move to the changelog of a release.
 
 ## Before 1.0
 
-- Decide on renaming the facade (the clash with `Webmozart\Assert\Assert`): it breaks every user, so it goes with 1.0 or not at all.
+- [x] Renaming the facade: decided against (the namespaces differ; the clash is only in a file that imports both).
 - [x] Review the public API: what is promised is in [api.md](api.md); helpers used only inside are `@internal`.
-- Check backward compatibility in CI against the last tag (roave/backward-compatibility-check), from 1.0 on.
+- Check backward compatibility in CI against the last tag (roave/backward-compatibility-check), from 1.0 on: decided, set up with the 1.0 tag.
+- Violations take ~2 KB each, Symfony's ~0.8 KB: see whether templates, arguments and paths can be shared or built on demand.
 
 ## Known limits
 
