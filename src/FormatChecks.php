@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert;
+
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * Tests of string formats: one static method per format, named by the code of its rule.
+ * The facade builds the rules on them and the compiler calls them from the code it writes.
+ * The formats of JSON Schema follow its test suite (JSON-Schema-Test-Suite, draft 2020-12).
+ *
+ * @internal
+ */
+final class FormatChecks
+{
+    /**
+     * Each format and the options of its rule passed to its test, in order.
+     */
+    public const array OPTIONS = [
+        'email' => ['unicode'],
+        'uuid' => [],
+        'url' => ['schemes'],
+        'dateFormat' => ['format'],
+        'ip' => ['version'],
+        'hostname' => [],
+        'uri' => [],
+        'uriReference' => [],
+        'date' => [],
+        'dateTime' => [],
+        'time' => [],
+        'duration' => [],
+        'jsonPointer' => [],
+        'json' => [],
+        'base64' => [],
+        'ulid' => [],
+        'macAddress' => [],
+        'timezone' => [],
+    ];
+
+    private const string UNRESERVED = 'A-Za-z0-9\-._~';
+
+    private const string SUB_DELIMS = "!$&'()*+,;=";
+
+    private const string PERCENT = '%[0-9A-Fa-f]{2}';
+
+    private const string TIME = '(?<hour>[01]\d|2[0-3]):(?<minute>[0-5]\d):(?<second>[0-5]\d|60)(?:\.\d+)?'
+        . '(?:[Zz]|(?<sign>[+-])(?<offsetHour>[01]\d|2[0-3]):(?<offsetMinute>[0-5]\d))';
+
+    public static function email(string $value, bool $unicode): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_EMAIL, $unicode ? ['flags' => FILTER_FLAG_EMAIL_UNICODE] : []) !== false;
+    }
+
+    public static function uuid(string $value): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $value) === 1;
+    }
+
+    /**
+     * @param list<string> $schemes
+     */
+    public static function url(string $value, array $schemes): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_URL) !== false
+            && \in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), $schemes, true);
+    }
+
+    public static function dateFormat(string $value, string $format): bool
+    {
+        // "!" resets the fields the format does not set; otherwise they come from now, and "2026-02" read on the 30th is March
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+
+        return $date !== false && $date->format($format) === $value;
+    }
+
+    /**
+     * IPv4 in dotted decimal without leading zeros, or IPv6; $version 4 or 6 takes only that one.
+     */
+    public static function ip(string $value, ?int $version): bool
+    {
+        if ($version === null) {
+            return filter_var($value, FILTER_VALIDATE_IP) !== false;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_IP, $version === 4 ? FILTER_FLAG_IPV4 : FILTER_FLAG_IPV6) !== false;
+    }
+
+    /**
+     * A host name of RFC 1123: labels of letters, digits and inner hyphens, up to 63 characters each and 253 in all.
+     * Labels with "--" at the 3rd and 4th place are reserved for punycode ("xn--"); their contents are not decoded.
+     */
+    public static function hostname(string $value): bool
+    {
+        $label = '(?!-)[A-Za-z0-9-]{1,63}(?<!-)';
+
+        if (\strlen($value) > 253 || preg_match('/^' . $label . '(?:\.' . $label . ')*$/D', $value) !== 1) {
+            return false;
+        }
+
+        return preg_match('/(?:^|\.)(?!xn)[A-Za-z0-9]{2}--/i', $value) !== 1;
+    }
+
+    /**
+     * An absolute URI of RFC 3986: a scheme and the rest, any scheme ("urn:isbn:0451450523", "mailto:a@b.c").
+     */
+    public static function uri(string $value): bool
+    {
+        return self::reference($value, false);
+    }
+
+    /**
+     * A URI or a relative reference of RFC 3986: "../a?b#c", "#top", "".
+     */
+    public static function uriReference(string $value): bool
+    {
+        return self::reference($value, true);
+    }
+
+    /**
+     * A full-date of RFC 3339: "2026-12-07"; the day must exist.
+     */
+    public static function date(string $value): bool
+    {
+        return preg_match('/^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/D', $value, $parts) === 1
+            && checkdate((int) $parts['month'], (int) $parts['day'], (int) $parts['year']);
+    }
+
+    /**
+     * A date-time of RFC 3339: "2026-12-07T10:20:30Z", "2026-12-07t10:20:30.5+03:00".
+     */
+    public static function dateTime(string $value): bool
+    {
+        return \in_array(substr($value, 10, 1), ['T', 't'], true) && self::date(substr($value, 0, 10)) && self::time(substr($value, 11));
+    }
+
+    /**
+     * A full-time of RFC 3339, with its offset: "10:20:30Z", "10:20:30.5+03:00". A leap second only at 23:59:60 UTC.
+     */
+    public static function time(string $value): bool
+    {
+        if (preg_match('/^' . self::TIME . '$/D', $value, $parts, PREG_UNMATCHED_AS_NULL) !== 1) {
+            return false;
+        }
+
+        if ($parts['second'] !== '60') {
+            return true;
+        }
+
+        $offset = $parts['sign'] === null ? 0 : ($parts['sign'] === '-' ? -1 : 1) * ((int) $parts['offsetHour'] * 60 + (int) $parts['offsetMinute']);
+
+        // UTC is the local time less the offset; it is within a day either side
+        return ((int) $parts['hour'] * 60 + (int) $parts['minute'] - $offset + 1440) % 1440 === 23 * 60 + 59;
+    }
+
+    /**
+     * A duration of RFC 3339 (ISO 8601): "P1Y2M3DT4H5M6S", "PT0.5S" is not, "P2W".
+     */
+    public static function duration(string $value): bool
+    {
+        $time = 'T(?:\d+H(?:\d+M(?:\d+S)?)?|\d+M(?:\d+S)?|\d+S)';
+
+        return preg_match('/^P(?:(?:\d+D|\d+M(?:\d+D)?|\d+Y(?:\d+M(?:\d+D)?)?)(?:' . $time . ')?|' . $time . '|\d+W)$/D', $value) === 1;
+    }
+
+    /**
+     * A JSON Pointer of RFC 6901: "", "/a/0", "/a~1b" for the key "a/b".
+     */
+    public static function jsonPointer(string $value): bool
+    {
+        // a newline is a character like any other, at the end too
+        return preg_match('/^(?:\/(?:[^~\/]|~[01])*)*$/', $value) === 1;
+    }
+
+    public static function json(string $value): bool
+    {
+        return json_validate($value);
+    }
+
+    /**
+     * Base64 of RFC 4648 with its padding: "aGk=". Empty is the encoding of nothing.
+     */
+    public static function base64(string $value): bool
+    {
+        return \strlen($value) % 4 === 0 && preg_match('/^[A-Za-z0-9+\/]*={0,2}$/D', $value) === 1 && base64_decode($value, true) !== false;
+    }
+
+    /**
+     * A ULID: 26 characters of Crockford's base32, the first at most 7 so that the time fits 48 bits.
+     */
+    public static function ulid(string $value): bool
+    {
+        return preg_match('/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/iD', $value) === 1;
+    }
+
+    /**
+     * A MAC address: six pairs of hexadecimal digits split by ":" or "-", or three groups of four split by ".".
+     */
+    public static function macAddress(string $value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_MAC) !== false;
+    }
+
+    /**
+     * A time zone of the IANA database that PHP knows: "Europe/Moscow", "UTC".
+     */
+    public static function timezone(string $value): bool
+    {
+        static $zones = null;
+        $zones ??= array_flip(DateTimeZone::listIdentifiers());
+
+        return isset($zones[$value]);
+    }
+
+    private static function reference(string $value, bool $relative): bool
+    {
+        $unreserved = self::UNRESERVED;
+        $subDelims = self::SUB_DELIMS;
+        $percent = self::PERCENT;
+        $pchar = "(?:[{$unreserved}{$subDelims}:@]|{$percent})";
+        $authority = "(?:(?:[{$unreserved}{$subDelims}:]|{$percent})*@)?"
+            . "(?:\\[(?<literal>[^\\]]*)\\]|(?:[{$unreserved}{$subDelims}]|{$percent})*)(?::\\d*)?";
+        $network = "//{$authority}(?:/{$pchar}*)*";
+        $absolute = "/(?:{$pchar}+(?:/{$pchar}*)*)?";
+        $rootless = "{$pchar}+(?:/{$pchar}*)*";
+        // a relative path has no ":" in its first segment: it would read as a scheme
+        $noScheme = "(?:[{$unreserved}{$subDelims}@]|{$percent})+(?:/{$pchar}*)*";
+        $tail = "(?:\\?(?:{$pchar}|[/?])*)?(?:\\#(?:{$pchar}|[/?])*)?";
+        $uri = "[A-Za-z][A-Za-z0-9+\\-.]*:(?:{$network}|{$absolute}|{$rootless}|)";
+        $pattern = $relative ? "(?:{$uri}|{$network}|{$absolute}|{$noScheme}|)" : $uri;
+
+        if (preg_match("`(?J)^{$pattern}{$tail}$`D", $value, $parts, PREG_UNMATCHED_AS_NULL) !== 1) {
+            return false;
+        }
+
+        $literal = $parts['literal'] ?? null;
+
+        // an IP literal: IPv6 or a future version, "[v1.x]"
+        return $literal === null
+            || filter_var($literal, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false
+            || preg_match("`^v[0-9A-Fa-f]+\\.[{$unreserved}{$subDelims}:]+$`D", $literal) === 1;
+    }
+}

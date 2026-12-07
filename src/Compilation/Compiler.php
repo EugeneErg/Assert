@@ -8,6 +8,7 @@ use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\FormatChecks;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\Length;
@@ -38,6 +39,8 @@ final class Compiler
     private const string RUNTIME = '\\' . Runtime::class;
 
     private const string TYPES = '\\' . Types::class;
+
+    private const string FORMATS = '\\' . FormatChecks::class;
 
     private int $counter = 0;
 
@@ -268,7 +271,9 @@ final class Compiler
                     . " && ({$value} <=> {$this->at($values, 'to')}) " . (($options['toInclusive'] ?? null) === false ? '<' : '<=') . ' 0',
             ],
             'matchesRegularExpression' => self::validPattern($predicate) ? ["\\is_string({$value})", "preg_match({$this->at($values, 'pattern')}, {$value}) === 1"] : null,
-            default => null,
+            default => ($names = FormatChecks::OPTIONS[$predicate->code] ?? null) === null
+                ? null
+                : ["\\is_string({$value})", $this->format($predicate->code, $names, $value, $options)],
         };
 
         if ($test === null) {
@@ -303,6 +308,23 @@ final class Compiler
         }
 
         return ($numbers === [] ? 'true' : implode(' && ', $numbers)) . ' || ' . self::RUNTIME . '::comparable(' . implode(', ', $values) . ')';
+    }
+
+    /**
+     * The call of the test of a format, with the options of the rule in the order the test takes them.
+     *
+     * @param list<string>         $names   the options the test takes, in order
+     * @param array<string, mixed> $options
+     */
+    private function format(string $code, array $names, string $value, array $options): string
+    {
+        $arguments = [$value];
+
+        foreach ($names as $name) {
+            $arguments[] = $this->literal($options[$name] ?? null);
+        }
+
+        return self::FORMATS . "::{$code}(" . implode(', ', $arguments) . ')';
     }
 
     /**

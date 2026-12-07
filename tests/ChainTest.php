@@ -8,6 +8,7 @@ use ArrayObject;
 use Closure;
 use Countable;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\FormatChecks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -53,6 +54,7 @@ use stdClass;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Chain::class)]
+#[UsesClass(FormatChecks::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -184,6 +186,36 @@ final class ChainTest extends TestCase
         yield 'url, schemes' => [static fn(): Rule => Assert::key('x')->url(['ftp']), ['x' => 'ftp://a.b'], []];
 
         yield 'dateFormat' => [static fn(): Rule => Assert::key('x')->dateFormat('Y-m-d'), ['x' => '2026-13-01'], ['x must be a date in the format Y-m-d']];
+
+        yield 'ip' => [static fn(): Rule => Assert::key('x')->ip(), ['x' => 'a'], ['x must be an IP address']];
+
+        yield 'ip, version' => [static fn(): Rule => Assert::key('x')->ip(4), ['x' => '::1'], ['x must be an IPv4 address']];
+
+        yield 'hostname' => [static fn(): Rule => Assert::key('x')->hostname(), ['x' => '-'], ['x must be a host name']];
+
+        yield 'uri' => [static fn(): Rule => Assert::key('x')->uri(), ['x' => 'a'], ['x must be a URI']];
+
+        yield 'uriReference' => [static fn(): Rule => Assert::key('x')->uriReference(), ['x' => 'a b'], ['x must be a URI reference']];
+
+        yield 'date' => [static fn(): Rule => Assert::key('x')->date(), ['x' => '2026-13-01'], ['x must be a date (YYYY-MM-DD)']];
+
+        yield 'dateTime' => [static fn(): Rule => Assert::key('x')->dateTime(), ['x' => '2026'], ['x must be a date and time (RFC 3339)']];
+
+        yield 'time' => [static fn(): Rule => Assert::key('x')->time(), ['x' => '25:00:00Z'], ['x must be a time (RFC 3339)']];
+
+        yield 'duration' => [static fn(): Rule => Assert::key('x')->duration(), ['x' => 'P'], ['x must be a duration (ISO 8601)']];
+
+        yield 'jsonPointer' => [static fn(): Rule => Assert::key('x')->jsonPointer(), ['x' => 'a'], ['x must be a JSON pointer']];
+
+        yield 'json' => [static fn(): Rule => Assert::key('x')->json(), ['x' => '{'], ['x must be valid JSON']];
+
+        yield 'base64' => [static fn(): Rule => Assert::key('x')->base64(), ['x' => '!'], ['x must be base64']];
+
+        yield 'ulid' => [static fn(): Rule => Assert::key('x')->ulid(), ['x' => 'a'], ['x must be a ULID']];
+
+        yield 'macAddress' => [static fn(): Rule => Assert::key('x')->macAddress(), ['x' => 'a'], ['x must be a MAC address']];
+
+        yield 'timezone' => [static fn(): Rule => Assert::key('x')->timezone(), ['x' => 'a'], ['x must be a time zone']];
 
         yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
     }

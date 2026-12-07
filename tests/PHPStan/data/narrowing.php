@@ -209,3 +209,94 @@ function others(mixed $a, mixed $b, mixed $c, string $method): void
     assertType('mixed', $c);
 
 }
+
+function formats(mixed $a, mixed $b, mixed $c, mixed $d): void
+{
+    Assert::that($a)->email()->assert();
+    assertType('non-empty-string', $a);
+
+    Assert::dateTime($b)->assert();
+    assertType('non-empty-string', $b);
+
+    Assert::that($c)->nullable()->uriReference()->assert();
+    assertType('string|null', $c);
+
+    if (Assert::that($d)->base64()->validate()) {
+        assertType('string', $d);
+    }
+}
+
+function everyFormat(mixed $a, mixed $b): void
+{
+    if (Assert::that($a)->email()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->uuid()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->url()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->ip()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->hostname()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->uri()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->date()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->dateTime()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->time()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->duration()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->json()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->ulid()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->macAddress()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->timezone()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($b)->uriReference()->validate()) {
+        assertType('string', $b);
+    }
+
+    if (Assert::that($b)->jsonPointer()->validate()) {
+        assertType('string', $b);
+    }
+
+    if (Assert::that($b)->base64()->validate()) {
+        assertType('string', $b);
+    }
+
+    if (Assert::that($b)->dateFormat('Y')->validate()) {
+        assertType('string', $b);
+    }
+}

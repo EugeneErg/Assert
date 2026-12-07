@@ -19,6 +19,14 @@
         "LogicalNot": {
             "ignoreSourceCodeByRegex": [".*if \\(!\\\\is_array\\(\\$value\\)\\) \\{.*"]
         },
+        // the groups of a time are numeric strings: PHP counts with them the same, the casts are for the analyser
+        "CastInt": {
+            "ignoreSourceCodeByRegex": [".*\\(int\\) \\$parts\\['(offsetHour|hour)'\\].*"]
+        },
+        // the time zones are read once: reading them on each call gives the same answer, only slower
+        "AssignCoalesce": {
+            "ignoreSourceCodeByRegex": [".*\\$zones \\?\\?= .*"]
+        },
         // without "!" the result depends on today's date (day overflow), which no test can pin down
         "ConcatOperandRemoval": {
             "ignoreSourceCodeByRegex": [".*createFromFormat\\('!' \\. \\$format.*"]

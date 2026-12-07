@@ -9,6 +9,7 @@ use Closure;
 use Countable;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\FormatChecks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -57,6 +58,7 @@ use stdClass;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Assert::class)]
+#[UsesClass(FormatChecks::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -656,6 +658,70 @@ final class AssertTest extends TestCase
         yield 'date: no time is taken from now' => [static fn(): Rule => Assert::dateFormat($v, 'H:i'), '10:30', []];
 
         yield 'date: not a string' => [static fn(): Rule => Assert::dateFormat($v, 'Y-m-d'), 20260228, ['value must be of type string, int given']];
+
+        yield 'ip' => [static fn(): Rule => Assert::ip($v), '::1', []];
+
+        yield 'ip: fails' => [static fn(): Rule => Assert::ip($v), '1.2.3', ['value must be an IP address']];
+
+        yield 'ip: v4' => [static fn(): Rule => Assert::ip($v, 4), '::1', ['value must be an IPv4 address']];
+
+        yield 'ip: v6' => [static fn(): Rule => Assert::ip($v, 6), '::1', []];
+
+        yield 'ip: v6, fails' => [static fn(): Rule => Assert::ip($v, 6), '10.0.0.1', ['value must be an IPv6 address']];
+
+        yield 'ip: not a string' => [static fn(): Rule => Assert::ip($v), 1, ['value must be of type string, int given']];
+
+        yield 'hostname' => [static fn(): Rule => Assert::hostname($v), 'example.com', []];
+
+        yield 'hostname: fails' => [static fn(): Rule => Assert::hostname($v), '-a.com', ['value must be a host name']];
+
+        yield 'uri' => [static fn(): Rule => Assert::uri($v), 'urn:isbn:0451450523', []];
+
+        yield 'uri: fails' => [static fn(): Rule => Assert::uri($v), '/a', ['value must be a URI']];
+
+        yield 'uri reference' => [static fn(): Rule => Assert::uriReference($v), '/a', []];
+
+        yield 'uri reference: fails' => [static fn(): Rule => Assert::uriReference($v), '\a', ['value must be a URI reference']];
+
+        yield 'date of RFC 3339' => [static fn(): Rule => Assert::date($v), '2024-02-29', []];
+
+        yield 'date of RFC 3339: fails' => [static fn(): Rule => Assert::date($v), '2026-02-29', ['value must be a date (YYYY-MM-DD)']];
+
+        yield 'date and time' => [static fn(): Rule => Assert::dateTime($v), '2026-12-07T10:20:30Z', []];
+
+        yield 'date and time: fails' => [static fn(): Rule => Assert::dateTime($v), '2026-12-07 10:20:30', ['value must be a date and time (RFC 3339)']];
+
+        yield 'time' => [static fn(): Rule => Assert::time($v), '10:20:30+03:00', []];
+
+        yield 'time: fails' => [static fn(): Rule => Assert::time($v), '10:20', ['value must be a time (RFC 3339)']];
+
+        yield 'duration' => [static fn(): Rule => Assert::duration($v), 'PT15M', []];
+
+        yield 'duration: fails' => [static fn(): Rule => Assert::duration($v), '15M', ['value must be a duration (ISO 8601)']];
+
+        yield 'json pointer' => [static fn(): Rule => Assert::jsonPointer($v), '/a/0', []];
+
+        yield 'json pointer: fails' => [static fn(): Rule => Assert::jsonPointer($v), 'a', ['value must be a JSON pointer']];
+
+        yield 'json' => [static fn(): Rule => Assert::json($v), '[1]', []];
+
+        yield 'json: fails' => [static fn(): Rule => Assert::json($v), '[1', ['value must be valid JSON']];
+
+        yield 'base64' => [static fn(): Rule => Assert::base64($v), 'aGk=', []];
+
+        yield 'base64: fails' => [static fn(): Rule => Assert::base64($v), 'aGk', ['value must be base64']];
+
+        yield 'ulid' => [static fn(): Rule => Assert::ulid($v), '01ARZ3NDEKTSV4RRFFQ69G5FAV', []];
+
+        yield 'ulid: fails' => [static fn(): Rule => Assert::ulid($v), '01ARZ3', ['value must be a ULID']];
+
+        yield 'mac address' => [static fn(): Rule => Assert::macAddress($v), '01:23:45:67:89:ab', []];
+
+        yield 'mac address: fails' => [static fn(): Rule => Assert::macAddress($v), '01:23', ['value must be a MAC address']];
+
+        yield 'timezone' => [static fn(): Rule => Assert::timezone($v), 'Europe/Moscow', []];
+
+        yield 'timezone: fails' => [static fn(): Rule => Assert::timezone($v), 'Mars/Olympus', ['value must be a time zone']];
     }
 
     /**
@@ -745,6 +811,12 @@ final class AssertTest extends TestCase
         yield 'url' => [static fn(): Rule => Assert::url($v), 'a', ['value' => 'a', 'schemes' => ['http', 'https']]];
 
         yield 'date' => [static fn(): Rule => Assert::dateFormat($v, 'Y'), 'a', ['value' => 'a', 'format' => 'Y']];
+
+        yield 'ip' => [static fn(): Rule => Assert::ip($v, 6), 'a', ['value' => 'a', 'version' => 6]];
+
+        yield 'ip, any version' => [static fn(): Rule => Assert::ip($v), 'a', ['value' => 'a', 'version' => null]];
+
+        yield 'hostname' => [static fn(): Rule => Assert::hostname($v), '-', ['value' => '-']];
     }
 
     public function testViolationDetails(): void

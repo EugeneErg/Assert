@@ -7,6 +7,7 @@ namespace EugeneErg\Assert\Tests;
 use ArrayObject;
 use Closure;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\FormatChecks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -52,6 +53,7 @@ use stdClass;
 #[CoversClass(Compiler::class)]
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
+#[UsesClass(FormatChecks::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
@@ -232,6 +234,27 @@ final class CompiledTest extends TestCase
         )];
 
         yield 'chains' => [static fn(): Rule => Assert::key('a', 'b')->optional()->nullable()->isString()->length()->lessThan(3)];
+
+        yield 'formats' => [static fn(): Rule => Assert::all(
+            Assert::email($value(), true),
+            Assert::uuid($value()),
+            Assert::url($value(), ['ftp']),
+            Assert::dateFormat($value(), 'Y'),
+            Assert::ip($value()),
+            Assert::hostname($value()),
+            Assert::uri($value()),
+            Assert::uriReference($value()),
+            Assert::date($value()),
+            Assert::dateTime($value()),
+            Assert::time($value()),
+            Assert::duration($value()),
+            Assert::jsonPointer($value()),
+            Assert::json($value()),
+            Assert::base64($value()),
+            Assert::ulid($value()),
+            Assert::macAddress($value()),
+            Assert::timezone($value()),
+        )];
     }
 
     /**
@@ -257,8 +280,6 @@ final class CompiledTest extends TestCase
         yield 'a pattern from the data' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), Assert::ref('a'))];
 
         yield 'an invalid pattern' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), '/(/')];
-
-        yield 'an email' => [static fn(): Rule => Assert::email(Assert::value())];
 
         yield 'keys' => [static fn(): Rule => Assert::keys(Assert::value())];
     }
@@ -316,6 +337,15 @@ final class CompiledTest extends TestCase
             Assert::greaterThan(Assert::value(), Assert::ref('b')),
             Assert::lessThan(Assert::length(Assert::ref('c')), 3),
             Assert::equal(Assert::value(), ['k' => [1], 2 => 'v']),
+        )];
+
+        yield 'formats' => ['formats', static fn(): Rule => Assert::all(
+            Assert::email(Assert::value(), true),
+            Assert::url(Assert::ref('a'), ['ftp', 'sftp']),
+            Assert::ip(Assert::value()),
+            Assert::ip(Assert::value(), 6),
+            Assert::dateFormat(Assert::value(), 'Y-m-d'),
+            Assert::date(Assert::value()),
         )];
 
         yield 'types' => ['types', static fn(): Rule => Assert::all(

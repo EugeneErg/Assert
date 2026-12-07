@@ -6,7 +6,6 @@ namespace EugeneErg\Assert;
 
 use Closure;
 use WeakMap;
-use DateTimeImmutable;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\Length;
@@ -442,9 +441,7 @@ final class Assert
      */
     public static function email(mixed $subject, bool $unicode = false): Predicate
     {
-        $options = $unicode ? ['flags' => FILTER_FLAG_EMAIL_UNICODE] : [];
-
-        return self::format('email', $subject, static fn(string $value): bool => filter_var($value, FILTER_VALIDATE_EMAIL, $options) !== false, 'be an email address', ['unicode' => $unicode]);
+        return self::format('email', $subject, static fn(string $value): bool => FormatChecks::email($value, $unicode), 'be an email address', ['unicode' => $unicode]);
     }
 
     /**
@@ -452,7 +449,7 @@ final class Assert
      */
     public static function uuid(mixed $subject): Predicate
     {
-        return self::format('uuid', $subject, static fn(string $value): bool => preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $value) === 1, 'be a UUID');
+        return self::format('uuid', $subject, FormatChecks::uuid(...), 'be a UUID');
     }
 
     /**
@@ -462,15 +459,7 @@ final class Assert
      */
     public static function url(mixed $subject, array $schemes = ['http', 'https']): Predicate
     {
-        return self::format(
-            'url',
-            $subject,
-            static fn(string $value): bool => filter_var($value, FILTER_VALIDATE_URL) !== false
-                && \in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), $schemes, true),
-            'be a URL ({schemes})',
-            ['schemes' => $schemes],
-            ['schemes' => implode(', ', $schemes)],
-        );
+        return self::format('url', $subject, static fn(string $value): bool => FormatChecks::url($value, $schemes), 'be a URL ({schemes})', ['schemes' => $schemes], ['schemes' => implode(', ', $schemes)]);
     }
 
     /**
@@ -478,22 +467,132 @@ final class Assert
      */
     public static function dateFormat(mixed $subject, string $format): Predicate
     {
-        return self::format(
-            'dateFormat',
-            $subject,
-            static function (string $value) use ($format): bool {
-                // "!" resets the fields the format does not set; otherwise they come from now, and "2026-02" read on the 30th is March
-                $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
-
-                return $date !== false && $date->format($format) === $value;
-            },
-            'be a date in the format {format}',
-            ['format' => $format],
-            ['format' => $format],
-        );
+        return self::format('dateFormat', $subject, static fn(string $value): bool => FormatChecks::dateFormat($value, $format), 'be a date in the format {format}', ['format' => $format], ['format' => $format]);
     }
 
     /**
+     * An IP address: IPv4 in dotted decimal without leading zeros, or IPv6; $version 4 or 6 takes only that one.
+     *
+     * @param null|4|6 $version
+     */
+    public static function ip(mixed $subject, ?int $version = null): Predicate
+    {
+        $expectation = match ($version) {
+            4 => 'be an IPv4 address',
+            6 => 'be an IPv6 address',
+            default => 'be an IP address',
+        };
+
+        return self::format('ip', $subject, static fn(string $value): bool => FormatChecks::ip($value, $version), $expectation, ['version' => $version]);
+    }
+
+    /**
+     * A host name of RFC 1123: "example.com", "localhost". The contents of punycode labels ("xn--...") are not decoded.
+     */
+    public static function hostname(mixed $subject): Predicate
+    {
+        return self::format('hostname', $subject, FormatChecks::hostname(...), 'be a host name');
+    }
+
+    /**
+     * An absolute URI of RFC 3986, any scheme: "https://a.b/c", "urn:isbn:0451450523", "mailto:a@b.c".
+     */
+    public static function uri(mixed $subject): Predicate
+    {
+        return self::format('uri', $subject, FormatChecks::uri(...), 'be a URI');
+    }
+
+    /**
+     * A URI or a relative reference of RFC 3986: "../a?b#c", "#top", "".
+     */
+    public static function uriReference(mixed $subject): Predicate
+    {
+        return self::format('uriReference', $subject, FormatChecks::uriReference(...), 'be a URI reference');
+    }
+
+    /**
+     * A date of RFC 3339: "2026-12-07"; the day must exist.
+     */
+    public static function date(mixed $subject): Predicate
+    {
+        return self::format('date', $subject, FormatChecks::date(...), 'be a date (YYYY-MM-DD)');
+    }
+
+    /**
+     * A date and time of RFC 3339 with an offset: "2026-12-07T10:20:30Z", "2026-12-07T10:20:30.5+03:00".
+     */
+    public static function dateTime(mixed $subject): Predicate
+    {
+        return self::format('dateTime', $subject, FormatChecks::dateTime(...), 'be a date and time (RFC 3339)');
+    }
+
+    /**
+     * A time of RFC 3339 with an offset: "10:20:30Z", "10:20:30+03:00".
+     */
+    public static function time(mixed $subject): Predicate
+    {
+        return self::format('time', $subject, FormatChecks::time(...), 'be a time (RFC 3339)');
+    }
+
+    /**
+     * A duration of ISO 8601 as RFC 3339 writes it: "P1Y2M3DT4H5M6S", "PT15M", "P2W".
+     */
+    public static function duration(mixed $subject): Predicate
+    {
+        return self::format('duration', $subject, FormatChecks::duration(...), 'be a duration (ISO 8601)');
+    }
+
+    /**
+     * A JSON Pointer of RFC 6901: "", "/a/0", "/a~1b" for the key "a/b".
+     */
+    public static function jsonPointer(mixed $subject): Predicate
+    {
+        return self::format('jsonPointer', $subject, FormatChecks::jsonPointer(...), 'be a JSON pointer');
+    }
+
+    /**
+     * A JSON text: "{}", "[1, 2]", "\"a\"", "null".
+     */
+    public static function json(mixed $subject): Predicate
+    {
+        return self::format('json', $subject, FormatChecks::json(...), 'be valid JSON');
+    }
+
+    /**
+     * Base64 of RFC 4648 with its padding: "aGk=". The empty string encodes nothing and is base64.
+     */
+    public static function base64(mixed $subject): Predicate
+    {
+        return self::format('base64', $subject, FormatChecks::base64(...), 'be base64');
+    }
+
+    /**
+     * A ULID: 26 characters of Crockford's base32, "01ARZ3NDEKTSV4RRFFQ69G5FAV".
+     */
+    public static function ulid(mixed $subject): Predicate
+    {
+        return self::format('ulid', $subject, FormatChecks::ulid(...), 'be a ULID');
+    }
+
+    /**
+     * A MAC address: "01:23:45:67:89:ab", "01-23-45-67-89-AB" or "0123.4567.89ab".
+     */
+    public static function macAddress(mixed $subject): Predicate
+    {
+        return self::format('macAddress', $subject, FormatChecks::macAddress(...), 'be a MAC address');
+    }
+
+    /**
+     * A time zone of the IANA database that PHP knows: "Europe/Moscow", "UTC".
+     */
+    public static function timezone(mixed $subject): Predicate
+    {
+        return self::format('timezone', $subject, FormatChecks::timezone(...), 'be a time zone');
+    }
+
+    /**
+     * A rule on a test of {@see FormatChecks}: the one named $code, given the options in order.
+     *
      * @param Closure(string): bool $test
      * @param array<string, mixed>  $options
      * @param array<string, string> $details placeholders of the expectation other than the operands

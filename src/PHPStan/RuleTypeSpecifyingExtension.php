@@ -24,6 +24,7 @@ use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierAwareExtension;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
@@ -160,7 +161,8 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         $strict = !isset($arguments[1]) || $scope->getType($arguments[1])->isTrue()->yes();
 
         $narrowed = match ($name) {
-            'isString' => new StringType(),
+            'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat' => new StringType(),
+            'email', 'uuid', 'url', 'ip', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
             'isInteger' => new IntegerType(),
             'isFloat' => new FloatType(),
             'isBool' => new BooleanType(),
