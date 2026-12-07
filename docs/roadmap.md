@@ -4,6 +4,7 @@ The working plan. Done items move to the changelog of a release.
 
 ## Released
 
+- **v0.9.0**: 36 rules. Formats of JSON Schema and common ones (`ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone`), checked against JSON-Schema-Test-Suite; strings (`alpha`, `alphanumeric`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver`, `startsWith`, `endsWith`, `contains`); numbers and arrays (`positive`, `negative`, `multipleOf`, `unique`); codes and check digits (`countryCode`, `currencyCode`, `languageCode`, `iban`, `luhn`, `isbn`). All compiled inline and narrowed by PHPStan.
 - **eugene-erg/assert-open-api v0.2**: rules → OpenAPI schemas and back, rules printed as PHP code, a class of rules for a whole document.
 - **v0.8.0**: a PHPStan extension: `assert()` and `validate()` narrow the value of `Assert::that($x)` and of facade predicates. The bridges allow 0.8 (assert-open-api v0.2.2, assert-icu-i18n-translator v0.1.2).
 - **v0.7.0**: `Assert::compile()`: rules written as PHP code, ~20× faster on valid data. The bridges allow 0.7.
@@ -18,9 +19,6 @@ The working plan. Done items move to the changelog of a release.
 
 ## Next
 
-- [x] Formats of JSON Schema and common ones: `ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone`; compiled inline, narrowed by PHPStan; the OpenAPI bridge maps them to `format`.
-- [x] Strings, numbers, arrays: `alpha`, `alphanumeric`, `digits`, `lowercase`, `uppercase`, `startsWith`, `endsWith`, `contains`, `blank`, `slug`, `hexColor`, `semver`, `positive`, `negative`, `multipleOf`, `unique`.
-- [x] Codes and checksums: `countryCode`, `currencyCode`, `languageCode`, `iban`, `luhn`, `isbn`.
 - [ ] Attributes on DTOs, read into the same chains.
 
 ## Later, if asked
