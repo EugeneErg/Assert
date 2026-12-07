@@ -16,6 +16,7 @@ use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\Keys;
+use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\When;
@@ -91,6 +92,20 @@ final class Assert
     }
 
     // Chains
+
+    /**
+     * The rules of a class, from its public properties: their types, their defaults and the attributes of
+     * {@see Attributes}. Checks an array of the properties (a request before it becomes the object) or an object of
+     * the class. Read once per class.
+     *
+     *     Assert::attributes(Order::class)->validate($request->all());
+     *
+     * @param class-string $class
+     */
+    public static function attributes(string $class): Nested
+    {
+        return new Nested(self::value(), $class);
+    }
 
     /**
      * A chain of rules about a key of the value being checked:

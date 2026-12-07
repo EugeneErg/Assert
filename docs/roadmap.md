@@ -19,7 +19,9 @@ The working plan. Done items move to the changelog of a release.
 
 ## Next
 
-- [ ] Attributes on DTOs, read into the same chains.
+- [x] Attributes on DTOs: one per rule, types and defaults of properties as rules, `Field` for another property, nested and self-holding classes; compiled in place.
+- [ ] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class.
+- [ ] Attributes compiled faster: now ~3× a chain written by hand (each property checks that it exists, arrays take defaults).
 
 ## Later, if asked
 
