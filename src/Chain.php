@@ -304,6 +304,39 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::unique($this->subject));
     }
 
+    public function countryCode(): self
+    {
+        return $this->rule(Assert::countryCode($this->subject));
+    }
+
+    public function currencyCode(): self
+    {
+        return $this->rule(Assert::currencyCode($this->subject));
+    }
+
+    public function languageCode(): self
+    {
+        return $this->rule(Assert::languageCode($this->subject));
+    }
+
+    public function iban(): self
+    {
+        return $this->rule(Assert::iban($this->subject));
+    }
+
+    public function luhn(): self
+    {
+        return $this->rule(Assert::luhn($this->subject));
+    }
+
+    /**
+     * @param null|10|13 $type
+     */
+    public function isbn(?int $type = null): self
+    {
+        return $this->rule(Assert::isbn($this->subject, $type));
+    }
+
     public function exists(): self
     {
         return $this->rule(Assert::exists($this->ref()));

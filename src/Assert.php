@@ -682,6 +682,64 @@ final class Assert
         return self::affix('contains', $subject, 'needle', $needle, 'contain {needle}', static fn(string $value, string $needle): bool => str_contains($value, $needle));
     }
 
+    // Codes and check digits
+
+    /**
+     * A country of ISO 3166-1 in two capital letters: "RU", "DE".
+     */
+    public static function countryCode(mixed $subject): Predicate
+    {
+        return self::format('countryCode', $subject, Checks::countryCode(...), 'be a country code (ISO 3166-1 alpha-2)');
+    }
+
+    /**
+     * A currency of ISO 4217 in three capital letters: "RUB", "EUR".
+     */
+    public static function currencyCode(mixed $subject): Predicate
+    {
+        return self::format('currencyCode', $subject, Checks::currencyCode(...), 'be a currency code (ISO 4217)');
+    }
+
+    /**
+     * A language of ISO 639-1 in two lowercase letters: "ru", "en".
+     */
+    public static function languageCode(mixed $subject): Predicate
+    {
+        return self::format('languageCode', $subject, Checks::languageCode(...), 'be a language code (ISO 639-1)');
+    }
+
+    /**
+     * An IBAN without spaces: a country of the IBAN registry, the account number in its format, check digits right.
+     */
+    public static function iban(mixed $subject): Predicate
+    {
+        return self::format('iban', $subject, Checks::iban(...), 'be an IBAN');
+    }
+
+    /**
+     * Digits whose last is the check digit of Luhn: numbers of cards, IMEI.
+     */
+    public static function luhn(mixed $subject): Predicate
+    {
+        return self::format('luhn', $subject, Checks::luhn(...), 'have a valid Luhn check digit');
+    }
+
+    /**
+     * An ISBN-10 or ISBN-13 with its check digit, hyphens between digits allowed; $type 10 or 13 takes only that one.
+     *
+     * @param null|10|13 $type
+     */
+    public static function isbn(mixed $subject, ?int $type = null): Predicate
+    {
+        $expectation = match ($type) {
+            10 => 'be an ISBN-10',
+            13 => 'be an ISBN-13',
+            default => 'be an ISBN',
+        };
+
+        return self::format('isbn', $subject, static fn(string $value): bool => Checks::isbn($value, $type), $expectation, ['type' => $type]);
+    }
+
     // Numbers
 
     /**

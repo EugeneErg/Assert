@@ -380,9 +380,168 @@ final class ChecksTest extends TestCase
 
         yield 'semver: a dot is not any character' => [Checks::semver(...), '1x2x3', false];
 
+        yield 'country' => [Checks::countryCode(...), 'RU', true];
+
+        yield 'country: first' => [Checks::countryCode(...), 'AD', true];
+
+        yield 'country: last' => [Checks::countryCode(...), 'ZW', true];
+
+        yield 'country: lowercase' => [Checks::countryCode(...), 'ru', false];
+
+        yield 'country: not assigned' => [Checks::countryCode(...), 'XX', false];
+
+        yield 'country: alpha-3' => [Checks::countryCode(...), 'RUS', false];
+
+        yield 'currency' => [Checks::currencyCode(...), 'RUB', true];
+
+        yield 'currency: first' => [Checks::currencyCode(...), 'AED', true];
+
+        yield 'currency: last' => [Checks::currencyCode(...), 'ZWG', true];
+
+        yield 'currency: lowercase' => [Checks::currencyCode(...), 'rub', false];
+
+        yield 'currency: not assigned' => [Checks::currencyCode(...), 'ABC', false];
+
+        yield 'language' => [Checks::languageCode(...), 'ru', true];
+
+        yield 'language: first' => [Checks::languageCode(...), 'aa', true];
+
+        yield 'language: last' => [Checks::languageCode(...), 'zu', true];
+
+        yield 'language: uppercase' => [Checks::languageCode(...), 'RU', false];
+
+        yield 'language: a locale' => [Checks::languageCode(...), 'ru_RU', false];
+
+        yield 'iban: lowercase country' => [Checks::iban(...), 'de89370400440532013000', false];
+
+        yield 'iban: spaces' => [Checks::iban(...), 'DE89 3704 0044 0532 0130 00', false];
+
+        yield 'iban: a country without IBANs' => [Checks::iban(...), 'US89370400440532013000', false];
+
+        yield 'iban: one digit short' => [Checks::iban(...), 'DE8937040044053201300', false];
+
+        yield 'iban: one digit long' => [Checks::iban(...), 'DE893704004405320130000', false];
+
+        yield 'iban: a letter where digits go' => [Checks::iban(...), 'DE89370400440532O13000', false];
+
+        yield 'iban: letters in check digits' => [Checks::iban(...), 'DEAB370400440532013000', false];
+
+        yield 'iban: no newline at the end' => [Checks::iban(...), "DE89370400440532013000\n", false];
+
+        yield 'iban: letters in the account' => [Checks::iban(...), 'GB82WEST12345698765432', true];
+
+        yield 'iban: lowercase where capitals go' => [Checks::iban(...), 'GB82west12345698765432', false];
+
+        yield 'iban: lowercase where any letters go' => [Checks::iban(...), 'AD8600033215fgpqhv4luvva', true];
+
+        yield 'iban: two digits swapped' => [Checks::iban(...), 'DE89370400440532010300', false];
+
+        yield 'luhn: a card' => [Checks::luhn(...), '4111111111111111', true];
+
+        yield 'luhn: an IMEI' => [Checks::luhn(...), '490154203237518', true];
+
+        yield 'luhn: odd length' => [Checks::luhn(...), '79927398713', true];
+
+        yield 'luhn: wrong check digit' => [Checks::luhn(...), '4111111111111112', false];
+
+        yield 'luhn: two digits swapped' => [Checks::luhn(...), '79927398731', false];
+
+        yield 'luhn: a doubled digit over 9' => [Checks::luhn(...), '59', true];
+
+        yield 'luhn: zeros' => [Checks::luhn(...), '00', true];
+
+        yield 'luhn: one digit' => [Checks::luhn(...), '0', false];
+
+        yield 'luhn: a letter at the start' => [Checks::luhn(...), 'a15', false];
+
+        yield 'luhn: a letter at the end' => [Checks::luhn(...), '13a', false];
+
+        yield 'luhn: digits and a newline' => [Checks::luhn(...), "10\n", false];
+
+        yield 'luhn: every doubled digit' => [Checks::luhn(...), '090807060504030201006', false];
+
+        yield 'luhn: every doubled digit, right' => [Checks::luhn(...), '090807060504030201005', true];
+
+        yield 'luhn: spaces' => [Checks::luhn(...), '4111 1111 1111 1111', false];
+
+        yield 'luhn: no newline at the end' => [Checks::luhn(...), "4111111111111111\n", false];
+
+        yield 'luhn: anchored at the start' => [Checks::luhn(...), 'a4111111111111111', false];
+
+        $isbn = static fn(string $value): bool => Checks::isbn($value, null);
+
+        yield 'isbn-13' => [$isbn, '9783161484100', true];
+
+        yield 'isbn-13: hyphens' => [$isbn, '978-3-16-148410-0', true];
+
+        yield 'isbn-13: 979' => [$isbn, '9791234567896', true];
+
+        yield 'isbn-13: wrong check digit' => [$isbn, '9783161484101', false];
+
+        yield 'isbn-13: not 978 or 979' => [$isbn, '9773161484100', false];
+
+        yield 'isbn-13: X' => [$isbn, '978316148410X', false];
+
+        yield 'isbn-10' => [$isbn, '0306406152', true];
+
+        yield 'isbn-10: X' => [$isbn, '080442957X', true];
+
+        yield 'isbn-10: hyphens' => [$isbn, '0-306-40615-2', true];
+
+        yield 'isbn-10: wrong check digit' => [$isbn, '0306406153', false];
+
+        yield 'isbn-10: X not last' => [$isbn, 'X804429570', false];
+
+        yield 'isbn-10: lowercase x' => [$isbn, '080442957x', false];
+
+        yield 'isbn: a hyphen at the start' => [$isbn, '-0306406152', false];
+
+        yield 'isbn: a hyphen at the end' => [$isbn, '0306406152-', false];
+
+        yield 'isbn: two hyphens' => [$isbn, '0306--406152', false];
+
+        yield 'isbn: spaces' => [$isbn, '0 306 40615 2', false];
+
+        yield 'isbn: eleven digits' => [$isbn, '03064061520', false];
+
+        yield 'isbn: no newline at the end' => [$isbn, "0306406152\n", false];
+
+        yield 'isbn: nine digits and a newline' => [$isbn, "000000008\n", false];
+
+        yield 'isbn-10 only' => [static fn(string $value): bool => Checks::isbn($value, 10), '9783161484100', false];
+
+        yield 'isbn-10 only, 10' => [static fn(string $value): bool => Checks::isbn($value, 10), '0306406152', true];
+
+        yield 'isbn-13 only' => [static fn(string $value): bool => Checks::isbn($value, 13), '0306406152', false];
+
+        yield 'isbn-13 only, 13' => [static fn(string $value): bool => Checks::isbn($value, 13), '9783161484100', true];
+
         yield 'date format' => [static fn(string $value): bool => Checks::dateFormat($value, 'Y-m'), '2026-02', true];
 
         yield 'url' => [static fn(string $value): bool => Checks::url($value, ['https']), 'https://a.b', true];
+    }
+
+    #[DataProvider('provideTakesTheIbanOfEachCountryCases')]
+    public function testTakesTheIbanOfEachCountry(string $iban): void
+    {
+        self::assertTrue(Checks::iban($iban));
+        // other check digits
+        self::assertFalse(Checks::iban(substr($iban, 0, 2) . \sprintf('%02d', ((int) substr($iban, 2, 2) + 1) % 100) . substr($iban, 4)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     *
+     * @throws JsonException
+     */
+    public static function provideTakesTheIbanOfEachCountryCases(): iterable
+    {
+        /** @var array{ibans: array<string, string>} $registry */
+        $registry = json_decode((string) file_get_contents(__DIR__ . '/Fixtures/ibans.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ($registry['ibans'] as $country => $iban) {
+            yield $country => [$iban];
+        }
     }
 
     #[DataProvider('provideMultipleOfCases')]

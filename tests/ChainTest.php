@@ -253,6 +253,20 @@ final class ChainTest extends TestCase
 
         yield 'unique' => [static fn(): Rule => Assert::key('x')->unique(), ['x' => [1, 1]], ['x must contain no duplicates']];
 
+        yield 'countryCode' => [static fn(): Rule => Assert::key('x')->countryCode(), ['x' => 'ru'], ['x must be a country code (ISO 3166-1 alpha-2)']];
+
+        yield 'currencyCode' => [static fn(): Rule => Assert::key('x')->currencyCode(), ['x' => 'rub'], ['x must be a currency code (ISO 4217)']];
+
+        yield 'languageCode' => [static fn(): Rule => Assert::key('x')->languageCode(), ['x' => 'RU'], ['x must be a language code (ISO 639-1)']];
+
+        yield 'iban' => [static fn(): Rule => Assert::key('x')->iban(), ['x' => 'DE00'], ['x must be an IBAN']];
+
+        yield 'luhn' => [static fn(): Rule => Assert::key('x')->luhn(), ['x' => '12'], ['x must have a valid Luhn check digit']];
+
+        yield 'isbn' => [static fn(): Rule => Assert::key('x')->isbn(), ['x' => '1'], ['x must be an ISBN']];
+
+        yield 'isbn, type' => [static fn(): Rule => Assert::key('x')->isbn(13), ['x' => '0306406152'], ['x must be an ISBN-13']];
+
         yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
     }
 
