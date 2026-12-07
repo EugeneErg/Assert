@@ -76,6 +76,16 @@ final readonly class Context
     /**
      * A node for an element already read while iterating this one.
      */
+    /**
+     * The same node with another value: an array of properties completed with their defaults.
+     *
+     * @internal
+     */
+    public function with(mixed $value): self
+    {
+        return new self($value, $this->path, $this->parent, $this->defined);
+    }
+
     public function element(int|string $key, mixed $value): self
     {
         return new self($value, [...$this->path, $key], $this);

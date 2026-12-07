@@ -110,6 +110,12 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         }
 
         $arguments = $call->getArgs();
+
+        // Assert::attributes(Order::class)->assert($data): the data is an array of the properties or an Order
+        if ($facade->toString() === 'attributes') {
+            return $this->attributes($node, $arguments[0] ?? null, $scope);
+        }
+
         $subject = $arguments[0] ?? null;
 
         // Assert::that($x)->...: the chain; Assert::isString($x): one rule. An Expression is a place in the data, not the value
@@ -127,6 +133,26 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         return $this->typeSpecifier === null
             ? new SpecifiedTypes()
             : $this->typeSpecifier->create($subject->value, $type, TypeSpecifierContext::createTruthy(), $scope);
+    }
+
+    /**
+     * The data checked against the attributes of a class: an array or an object of the class.
+     */
+    private function attributes(MethodCall $node, ?Arg $class, Scope $scope): SpecifiedTypes
+    {
+        $data = $node->getArgs()[0] ?? null;
+        $classes = $class === null ? [] : $scope->getType($class->value)->getConstantStrings();
+
+        if ($data === null || \count($classes) !== 1 || $this->typeSpecifier === null) {
+            return new SpecifiedTypes();
+        }
+
+        $type = TypeCombinator::intersect(
+            $scope->getType($data->value),
+            new UnionType([new ArrayType(new MixedType(), new MixedType()), new ObjectType($classes[0]->getValue())]),
+        );
+
+        return $this->typeSpecifier->create($data->value, $type, TypeSpecifierContext::createTruthy(), $scope);
     }
 
     /**

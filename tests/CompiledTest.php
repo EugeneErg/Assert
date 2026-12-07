@@ -43,6 +43,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\Assert\Attributes as A;
+use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Rules\Nested;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Invoice;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Shipment;
 use stdClass;
 
 /**
@@ -78,6 +86,20 @@ use stdClass;
 #[UsesClass(When::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(ClassRules::class)]
+#[UsesClass(Nested::class)]
+#[UsesClass(A\Constraint::class)]
+#[UsesClass(A\Field::class)]
+#[UsesClass(A\Each::class)]
+#[UsesClass(A\Length::class)]
+#[UsesClass(A\Count::class)]
+#[UsesClass(A\Email::class)]
+#[UsesClass(A\DateTime::class)]
+#[UsesClass(A\Regex::class)]
+#[UsesClass(A\Positive::class)]
+#[UsesClass(A\LessThanOrEqual::class)]
+#[UsesClass(A\GreaterThanOrEqual::class)]
+#[UsesClass(A\NotBlank::class)]
 final class CompiledTest extends TestCase
 {
     use CompiledAssertions;
@@ -102,6 +124,58 @@ final class CompiledTest extends TestCase
      */
     public static function provideAgreesWithTheRuleCases(): iterable
     {
+        yield 'attributes' => [
+            static fn(): Rule => Assert::attributes(Line::class),
+            [
+                [['sku' => 'A', 'qty' => 1], []],
+                [['sku' => 'A', 'qty' => 101], ['qty must be less than or equal to limit']],
+                [['sku' => 'A', 'qty' => 5, 'limit' => 4], ['qty must be less than or equal to limit']],
+                [new Line('A', 1), []],
+                [new Line('A', 0), ['qty must be greater than 0']],
+                [[], ['sku must exist', 'qty must exist']],
+                ['a', ['value must be of type array|' . Line::class . ', string given']],
+                [new stdClass(), ['value must be of type array|' . Line::class . ', stdClass given']],
+            ],
+        ];
+
+        yield 'attributes of a property' => [
+            static fn(): Rule => Assert::attributes(Shipment::class),
+            [
+                [['line' => ['sku' => 'A', 'qty' => 1]], []],
+                [['line' => ['sku' => 'a', 'qty' => 101]], ['line.sku must match "/^[A-Z0-9-]+$/"', 'line.qty must be less than or equal to line.limit']],
+                [['line' => 1], ['line must be of type array|' . Line::class . ', int given']],
+            ],
+        ];
+
+        yield 'attributes that look up' => [
+            static fn(): Rule => Assert::attributes(Invoice::class),
+            [
+                [['currency' => 'RUB', 'payment' => ['currency' => 'RUB']], []],
+                [['currency' => 'RUB', 'payment' => ['currency' => 'EUR']], ['payment.currency must be identical to currency']],
+            ],
+        ];
+
+        yield 'attributes at a key' => [
+            static fn(): Rule => Assert::key('lines')->each(Assert::attributes(Line::class)),
+            [
+                [['lines' => [['sku' => 'A', 'qty' => 1]]], []],
+                [['lines' => [['sku' => 'a', 'qty' => 1], 1]], ['lines[0].sku must match "/^[A-Z0-9-]+$/"', 'lines[1] must be of type array|' . Line::class . ', int given']],
+            ],
+        ];
+
+        yield 'attributes of a class without properties' => [
+            static fn(): Rule => Assert::attributes(stdClass::class),
+            [[[], []], [new stdClass(), []], [1, ['value must be of type array|stdClass, int given']]],
+        ];
+
+        yield 'attributes of a class that holds itself' => [
+            static fn(): Rule => Assert::attributes(Category::class),
+            [
+                [['name' => 'a', 'children' => [['name' => 'b']]], []],
+                [['name' => 'a', 'parent' => ['name' => ' ']], ['parent.name must not be blank']],
+            ],
+        ];
+
         yield 'a predicate of its own' => [
             static fn(): Rule => new Predicate('mine', ['value' => Assert::value()], static fn(Operands $operands): bool => $operands->value('value') === 1, 'be one'),
             [[1, []], [2, ['value must be one']]],
@@ -188,6 +262,12 @@ final class CompiledTest extends TestCase
     public static function provideWritesKnownRulesAsCodeCases(): iterable
     {
         $value = static fn(): Ref => Assert::value();
+
+        yield 'attributes' => [static fn(): Rule => Assert::attributes(Order::class)];
+
+        yield 'attributes of a class without properties' => [static fn(): Rule => Assert::attributes(stdClass::class)];
+
+        yield 'attributes at a key' => [static fn(): Rule => Assert::key('a')->each(Assert::attributes(Line::class))];
 
         yield 'types' => [static fn(): Rule => Assert::all(
             Assert::isString($value()),
@@ -298,6 +378,8 @@ final class CompiledTest extends TestCase
      */
     public static function provideCallsOtherRulesCases(): iterable
     {
+        yield 'a class that holds itself' => [static fn(): Rule => Assert::attributes(Category::class)];
+
         yield 'loose' => [static fn(): Rule => Assert::equal(Assert::value(), 1, false)];
 
         yield 'loosely one of' => [static fn(): Rule => Assert::in(Assert::value(), [1], false)];

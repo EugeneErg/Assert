@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Tests\PHPStan\Data;
 
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 use stdClass;
 
 use function PHPStan\Testing\assertType;
@@ -391,4 +392,18 @@ function codes(mixed $a, mixed $b): void
 
     Assert::that($b)->luhn()->assert();
     assertType('numeric-string', $b);
+}
+
+function attributes(mixed $a, mixed $b, mixed $c, string $class): void
+{
+    Assert::attributes(Line::class)->assert($a);
+    assertType('array|EugeneErg\Assert\Tests\Fixtures\Attributes\Line', $a);
+
+    if (Assert::attributes(Line::class)->validate($b)) {
+        assertType('array|EugeneErg\Assert\Tests\Fixtures\Attributes\Line', $b);
+    }
+
+    // @var class-string $class
+    Assert::attributes($class)->assert($c);
+    assertType('mixed', $c);
 }

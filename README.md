@@ -117,6 +117,35 @@ Assert::when(
 
 The condition only chooses a branch: its own failures are not reported. Under `not()`, the chosen branch is negated. Without an `else` branch, a failed condition is reported instead, so `not(optional(...))` on a missing key gives "age must exist".
 
+## Attributes
+
+Rules can live on a class: one attribute per rule, named as the facade's method.
+
+```php
+use EugeneErg\Assert\Attributes as A;
+
+final readonly class Order
+{
+    public function __construct(
+        #[A\Length(1, 36)] public string $id,
+        public int $minQty,
+        #[A\GreaterThanOrEqual(new A\Field('minQty'))] public int $maxQty,
+        #[A\Count(min: 1), A\Each(Line::class)] public array $lines,
+        public Status $status,
+        #[A\Email] public ?string $email = null,
+    ) {}
+}
+
+Assert::attributes(Order::class)->assert($request->all()); // before the object is made
+Assert::attributes(Order::class)->assert($order);          // or after
+```
+
+- The type of a property is a rule too: `string`, `int`, `float` (an int passes), `bool`, `array`; `?string` takes null; an enum takes its case or, if backed, its value; another class is checked by its own attributes, a class that holds itself included. A class of PHP (`DateTimeImmutable`) is left to its attributes: it comes as a string.
+- A property without a default must be there: "id must exist". A key an array lacks takes the default of its property, as the object would.
+- `new A\Field('minQty')` is another property of the same object; `#[A\Each(Line::class)]` checks each element by a class, `#[A\Each(new A\Email())]` by attributes.
+- `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty` add to the rules of the facade. An attribute of your own extends `A\Constraint`.
+- These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
+
 ## Violation codes
 
 - **Rule name** (`lessThan`, `between`, `exists`, `type`, …): the rule did not hold. `negated` is `true` when it was checked through `not()`.

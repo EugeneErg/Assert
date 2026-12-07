@@ -8,6 +8,7 @@ use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
@@ -19,6 +20,7 @@ use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
@@ -43,6 +45,9 @@ final class Compiler
     private const string CHECKS = '\\' . Checks::class;
 
     private int $counter = 0;
+
+    /** @var array<class-string, bool> the classes whose rules are being written, to stop at one that holds itself */
+    private array $classes = [];
 
     /** @var array<int, mixed> rules and values the code refers to as[n] */
     private array $objects = [];
@@ -102,6 +107,7 @@ final class Compiler
             $rule instanceof Not => $this->check($rule->rule, $stack, !$negated, $fail),
             $rule instanceof When => $this->when($rule, $stack, $negated, $fail),
             $rule instanceof Each => $this->each($rule, $stack, $negated, $fail),
+            $rule instanceof Nested => $this->nested($rule, $stack, $negated, $fail),
             $rule instanceof Predicate => $this->predicate($rule, $stack, $negated, $fail) ?? $this->call($rule, $stack, $negated, $fail),
             default => $this->call($rule, $stack, $negated, $fail),
         };
@@ -197,16 +203,8 @@ final class Compiler
     private function each(Each $each, array $stack, bool $negated, string $fail): string
     {
         // the element stands under the nodes along the path to the list: they are its ancestors
-        $base = $this->base($each->subject, $stack);
-        $code = '';
+        [$code, $base] = $this->walk($each->subject, $stack);
         $node = $base[\count($base) - 1];
-
-        foreach ($each->subject->path as $key) {
-            $value = $this->variable();
-            $code .= "{$value} = " . $this->read($node->value, [$key]) . ";\n";
-            $context = $node->context . '->child(' . var_export($key, true) . ')';
-            $base[] = $node = new Slot($value, $context, $context . '->defined');
-        }
 
         $key = $this->variable();
         $element = $this->variable();
@@ -222,6 +220,64 @@ final class Compiler
 
         return $code . "foreach ({$node->value} as {$key} => {$element}) {\n"
             . $this->check($each->rule, $inner, $negated, "goto {$next};") . "goto {$passed};\n{$next}:\n}\n{$fail}\n{$passed}:\n";
+    }
+
+    /**
+     * The nodes down to where a reference points, each read once: the code that reads them, and the nodes.
+     *
+     * @param non-empty-list<Slot> $stack
+     *
+     * @return array{string, non-empty-list<Slot>}
+     */
+    private function walk(Ref $ref, array $stack): array
+    {
+        $base = $this->base($ref, $stack);
+        $code = '';
+        $node = $base[\count($base) - 1];
+
+        foreach ($ref->path as $key) {
+            $value = $this->variable();
+            $code .= "{$value} = " . $this->read($node->value, [$key]) . ";\n";
+            $context = $node->context . '->child(' . var_export($key, true) . ')';
+            $base[] = $node = new Slot($value, $context, $context . '->defined');
+        }
+
+        return [$code, $base];
+    }
+
+    /**
+     * The rules of a class written in place; a class that holds itself is checked by its rule from there on.
+     *
+     * @param non-empty-list<Slot> $stack
+     */
+    private function nested(Nested $nested, array $stack, bool $negated, string $fail): string
+    {
+        if ($this->classes[$nested->class] ?? false) {
+            return $this->call($nested, $stack, $negated, $fail);
+        }
+
+        [$code, $base] = $this->walk($nested->subject, $stack);
+        $node = $base[\count($base) - 1];
+
+        // a wrong type fails negated too, as the rule tells it
+        $code .= "if (!\\is_array({$node->value}) && !{$node->value} instanceof \\{$nested->class}) {\n{$fail}\n}\n";
+        $rule = ClassRules::of($nested->class);
+
+        if ($rule === null) {
+            return $code;
+        }
+
+        // an array lacks what has a default
+        $value = $this->variable();
+        $code .= "{$value} = \\is_array({$node->value}) ? {$node->value} + " . $this->literal(ClassRules::defaults($nested->class)) . " : {$node->value};\n";
+        // the same node with another value: a reference up from inside counts from it
+        $base[\count($base) - 1] = new Slot($value, "{$node->context}->with({$value})", $node->defined);
+
+        $this->classes[$nested->class] = true;
+        $code .= $this->check($rule, $base, $negated, $fail);
+        unset($this->classes[$nested->class]);
+
+        return $code;
     }
 
     /**
