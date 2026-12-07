@@ -1,0 +1,45 @@
+static function (\EugeneErg\Assert\Context $c) use ($o): bool {
+$v0 = $c->value;
+if (!(\is_string($v0))) {
+return false;
+}
+if (!(\EugeneErg\Assert\Checks::alpha($v0, true))) {
+return false;
+}
+if (!(\is_string($v0))) {
+return false;
+}
+if (!(str_starts_with($v0, 'a'))) {
+return false;
+}
+$v1 = (\is_array($v0) ? ($v0['a'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'a'));
+if (!(\is_string($v0) && \is_string($v1))) {
+return false;
+}
+if (!(str_ends_with($v0, $v1))) {
+return false;
+}
+$v2 = (\is_array($v0) ? ($v0['b'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'b'));
+if (!((\is_int($v2) || \is_float($v2)))) {
+return false;
+}
+if (!(\EugeneErg\Assert\Checks::multipleOf($v2, $o[0]))) {
+return false;
+}
+$v3 = (\is_array($v0) ? ($v0['b'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'b'));
+$v4 = (\is_array($v0) ? ($v0['c'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'c'));
+if (!((\is_int($v3) || \is_float($v3)) && (\is_int($v4) || \is_float($v4)) && $v4 > 0)) {
+return false;
+}
+if (!(\EugeneErg\Assert\Checks::multipleOf($v3, $v4))) {
+return false;
+}
+$v5 = (\is_array($v0) ? ($v0['d'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'd'));
+if (!(\is_array($v5))) {
+return false;
+}
+if (!(\EugeneErg\Assert\Checks::unique($v5))) {
+return false;
+}
+return true;
+}

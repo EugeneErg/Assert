@@ -224,6 +224,86 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::timezone($this->subject));
     }
 
+    public function alpha(bool $unicode = false): self
+    {
+        return $this->rule(Assert::alpha($this->subject, $unicode));
+    }
+
+    public function alphanumeric(bool $unicode = false): self
+    {
+        return $this->rule(Assert::alphanumeric($this->subject, $unicode));
+    }
+
+    public function digits(): self
+    {
+        return $this->rule(Assert::digits($this->subject));
+    }
+
+    public function lowercase(): self
+    {
+        return $this->rule(Assert::lowercase($this->subject));
+    }
+
+    public function uppercase(): self
+    {
+        return $this->rule(Assert::uppercase($this->subject));
+    }
+
+    public function blank(): self
+    {
+        return $this->rule(Assert::blank($this->subject));
+    }
+
+    public function slug(): self
+    {
+        return $this->rule(Assert::slug($this->subject));
+    }
+
+    public function hexColor(): self
+    {
+        return $this->rule(Assert::hexColor($this->subject));
+    }
+
+    public function semver(): self
+    {
+        return $this->rule(Assert::semver($this->subject));
+    }
+
+    public function startsWith(mixed $prefix): self
+    {
+        return $this->rule(Assert::startsWith($this->subject, $prefix));
+    }
+
+    public function endsWith(mixed $suffix): self
+    {
+        return $this->rule(Assert::endsWith($this->subject, $suffix));
+    }
+
+    public function contains(mixed $needle): self
+    {
+        return $this->rule(Assert::contains($this->subject, $needle));
+    }
+
+    public function positive(): self
+    {
+        return $this->rule(Assert::positive($this->subject));
+    }
+
+    public function negative(): self
+    {
+        return $this->rule(Assert::negative($this->subject));
+    }
+
+    public function multipleOf(mixed $divisor): self
+    {
+        return $this->rule(Assert::multipleOf($this->subject, $divisor));
+    }
+
+    public function unique(): self
+    {
+        return $this->rule(Assert::unique($this->subject));
+    }
+
     public function exists(): self
     {
         return $this->rule(Assert::exists($this->ref()));

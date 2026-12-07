@@ -24,8 +24,10 @@ use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierAwareExtension;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\Accessory\AccessoryLowercaseStringType;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
+use PHPStan\Type\Accessory\AccessoryUppercaseStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\CallableType;
@@ -42,6 +44,7 @@ use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
 use Override;
 
 /**
@@ -161,8 +164,16 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         $strict = !isset($arguments[1]) || $scope->getType($arguments[1])->isTrue()->yes();
 
         $narrowed = match ($name) {
-            'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat' => new StringType(),
-            'email', 'uuid', 'url', 'ip', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
+            'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat', 'blank', 'startsWith', 'endsWith', 'contains' => new StringType(),
+            'email', 'uuid', 'url', 'ip', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone',
+            'alpha', 'alphanumeric', 'slug', 'hexColor', 'semver' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
+            'digits' => new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
+            'lowercase' => new IntersectionType([new StringType(), new AccessoryLowercaseStringType()]),
+            'uppercase' => new IntersectionType([new StringType(), new AccessoryUppercaseStringType()]),
+            'multipleOf' => new UnionType([new IntegerType(), new FloatType()]),
+            'unique' => self::type('array'),
+            'positive' => $type->isInteger()->yes() ? IntegerRangeType::fromInterval(1, null) : null,
+            'negative' => $type->isInteger()->yes() ? IntegerRangeType::fromInterval(null, -1) : null,
             'isInteger' => new IntegerType(),
             'isFloat' => new FloatType(),
             'isBool' => new BooleanType(),

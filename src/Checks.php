@@ -8,16 +8,16 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Tests of string formats: one static method per format, named by the code of its rule.
+ * Tests of values: one static method per rule, named by its code.
  * The facade builds the rules on them and the compiler calls them from the code it writes.
  * The formats of JSON Schema follow its test suite (JSON-Schema-Test-Suite, draft 2020-12).
  *
  * @internal
  */
-final class FormatChecks
+final class Checks
 {
     /**
-     * Each format and the options of its rule passed to its test, in order.
+     * The rules on a single string: each and the options of the rule passed to its test, in order.
      */
     public const array OPTIONS = [
         'email' => ['unicode'],
@@ -38,6 +38,15 @@ final class FormatChecks
         'ulid' => [],
         'macAddress' => [],
         'timezone' => [],
+        'alpha' => ['unicode'],
+        'alphanumeric' => ['unicode'],
+        'digits' => [],
+        'lowercase' => [],
+        'uppercase' => [],
+        'blank' => [],
+        'slug' => [],
+        'hexColor' => [],
+        'semver' => [],
     ];
 
     private const string UNRESERVED = 'A-Za-z0-9\-._~';
@@ -212,6 +221,138 @@ final class FormatChecks
         $zones ??= array_flip(DateTimeZone::listIdentifiers());
 
         return isset($zones[$value]);
+    }
+
+    /**
+     * Letters only: ASCII, or with $unicode any letter with its marks ("é", "ё").
+     */
+    public static function alpha(string $value, bool $unicode): bool
+    {
+        return preg_match($unicode ? '/^[\p{L}\p{M}]+$/uD' : '/^[A-Za-z]+$/D', $value) === 1;
+    }
+
+    /**
+     * Letters and digits only: ASCII, or with $unicode any letter, mark and digit.
+     */
+    public static function alphanumeric(string $value, bool $unicode): bool
+    {
+        return preg_match($unicode ? '/^[\p{L}\p{M}\p{Nd}]+$/uD' : '/^[A-Za-z0-9]+$/D', $value) === 1;
+    }
+
+    /**
+     * The digits 0-9 only: no sign, point or spaces.
+     */
+    public static function digits(string $value): bool
+    {
+        return preg_match('/^[0-9]+$/D', $value) === 1;
+    }
+
+    /**
+     * No uppercase letters, in any alphabet: "abc", "a1", "ёж".
+     */
+    public static function lowercase(string $value): bool
+    {
+        return mb_check_encoding($value, 'UTF-8') && mb_strtolower($value, 'UTF-8') === $value;
+    }
+
+    /**
+     * No lowercase letters, in any alphabet: "ABC", "A1", "ЁЖ".
+     */
+    public static function uppercase(string $value): bool
+    {
+        return mb_check_encoding($value, 'UTF-8') && mb_strtoupper($value, 'UTF-8') === $value;
+    }
+
+    /**
+     * Nothing but white space, in any alphabet: "", " ", "\u{00A0}".
+     */
+    public static function blank(string $value): bool
+    {
+        // a newline is white space, at the end too
+        return preg_match('/^[\s\p{Z}]*$/u', $value) === 1;
+    }
+
+    /**
+     * Lowercase ASCII letters and digits in words joined by single hyphens: "hello-world-2".
+     */
+    public static function slug(string $value): bool
+    {
+        return preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $value) === 1;
+    }
+
+    /**
+     * A color as CSS writes it in hexadecimal: "#fff", "#ffff", "#ffffff" or "#ffffffff".
+     */
+    public static function hexColor(string $value): bool
+    {
+        return preg_match('/^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/D', $value) === 1;
+    }
+
+    /**
+     * A version of Semantic Versioning 2.0: "1.2.3", "1.0.0-rc.1+build.5"; no "v" in front.
+     */
+    public static function semver(string $value): bool
+    {
+        $number = '(?:0|[1-9]\d*)';
+        $identifier = '(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)';
+
+        return preg_match(
+            "/^{$number}\\.{$number}\\.{$number}(?:-{$identifier}(?:\\.{$identifier})*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$/D",
+            $value,
+        ) === 1;
+    }
+
+    /**
+     * A whole number of divisors: exact for integers, for floats a quotient whole to 9 decimal places (0.3 is a multiple of 0.1).
+     */
+    public static function multipleOf(int|float $value, int|float $divisor): bool
+    {
+        if (\is_int($value) && \is_int($divisor)) {
+            return $value % $divisor === 0;
+        }
+
+        $quotient = $value / $divisor;
+
+        // whole to 9 decimal places: 0.3 / 0.1 is 2.9999999999999996
+        return is_finite($quotient) && round($quotient, 9) === round($quotient);
+    }
+
+    /**
+     * No two items identical (===): 1 and 1.0 differ, so do "1" and 1.
+     *
+     * @param array<mixed> $items
+     */
+    public static function unique(array $items): bool
+    {
+        $scalars = [];
+        $others = [];
+
+        foreach ($items as $item) {
+            if (\is_float($item) && is_nan($item)) {
+                continue; // NAN is identical to nothing, itself too
+            }
+
+            if (\is_object($item) || \is_array($item)) {
+                if (\in_array($item, $others, true)) {
+                    return false;
+                }
+
+                $others[] = $item;
+
+                continue;
+            }
+
+            // var_export() tells 1, 1.0, "1" and true apart; -0.0 === 0.0
+            $key = var_export($item === 0.0 ? 0.0 : $item, true);
+
+            if (isset($scalars[$key])) {
+                return false;
+            }
+
+            $scalars[$key] = $key;
+        }
+
+        return true;
     }
 
     private static function reference(string $value, bool $relative): bool

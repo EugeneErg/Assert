@@ -116,6 +116,20 @@ final class Guards
     /**
      * "be of type {expected}, {given} given".
      */
+    /**
+     * A number greater than zero.
+     *
+     * @return Closure(mixed): ?Message
+     */
+    public static function positiveNumber(): Closure
+    {
+        return static fn(mixed $value): ?Message => match (true) {
+            !\is_int($value) && !\is_float($value) => self::mismatch('int|float', $value),
+            $value > 0 => null,
+            default => new Message('be greater than 0'),
+        };
+    }
+
     public static function mismatch(string $expected, mixed $value): Message
     {
         return new Message('be of type {expected}, {given} given', ['expected' => $expected, 'given' => get_debug_type($value)]);

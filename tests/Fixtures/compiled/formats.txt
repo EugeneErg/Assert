@@ -3,38 +3,38 @@ $v0 = $c->value;
 if (!(\is_string($v0))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::email($v0, true))) {
+if (!(\EugeneErg\Assert\Checks::email($v0, true))) {
 return false;
 }
 $v1 = (\is_array($v0) ? ($v0['a'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'a'));
 if (!(\is_string($v1))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::url($v1, ['ftp', 'sftp']))) {
+if (!(\EugeneErg\Assert\Checks::url($v1, ['ftp', 'sftp']))) {
 return false;
 }
 if (!(\is_string($v0))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::ip($v0, NULL))) {
+if (!(\EugeneErg\Assert\Checks::ip($v0, NULL))) {
 return false;
 }
 if (!(\is_string($v0))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::ip($v0, 6))) {
+if (!(\EugeneErg\Assert\Checks::ip($v0, 6))) {
 return false;
 }
 if (!(\is_string($v0))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::dateFormat($v0, 'Y-m-d'))) {
+if (!(\EugeneErg\Assert\Checks::dateFormat($v0, 'Y-m-d'))) {
 return false;
 }
 if (!(\is_string($v0))) {
 return false;
 }
-if (!(\EugeneErg\Assert\FormatChecks::date($v0))) {
+if (!(\EugeneErg\Assert\Checks::date($v0))) {
 return false;
 }
 return true;
