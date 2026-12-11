@@ -15,6 +15,7 @@ use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
@@ -155,6 +156,14 @@ final class Assert
     public static function some(Ref $subject, Rule $rule): Each
     {
         return new Each($subject, $rule, true);
+    }
+
+    /**
+     * The rule must hold for every key of the iterable: Assert::value() is the key inside it.
+     */
+    public static function eachKey(Ref $subject, Rule $rule): EachKey
+    {
+        return new EachKey($subject, $rule);
     }
 
     /**
