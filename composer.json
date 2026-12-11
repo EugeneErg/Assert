@@ -13,6 +13,7 @@
         }
     },
     "require-dev": {
+        "eugeneerg/collections": "^1.4",
         "friendsofphp/php-cs-fixer": "^3.95",
         "infection/infection": "^0.31",
         "phpstan/extension-installer": "^1.4",
@@ -21,6 +22,9 @@
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^12.5"
+    },
+    "suggest": {
+        "eugeneerg/collections": "Assert::attributes() checks the elements of its collections in properties"
     },
     "autoload-dev": {
         "psr-4": {

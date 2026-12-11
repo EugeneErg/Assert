@@ -6,10 +6,16 @@ namespace EugeneErg\Assert\Attributes;
 
 use BackedEnum;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Expressions\Ref;
+use EugeneErg\Collections\CollectionShape;
+use EugeneErg\Collections\Type\BuiltinType;
+use EugeneErg\Collections\Type\InstanceOfType;
+use EugeneErg\Collections\Type\Type;
+use EugeneErg\Collections\Type\UnionType;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionException;
@@ -82,6 +88,11 @@ final class ClassRules
      */
     private static function reflect(string $class): array
     {
+        // eugeneerg/collections, when it is installed: the type of the elements is in a constant, not in a property
+        if (class_exists(CollectionShape::class) && CollectionShape::isCollection($class)) {
+            return [self::collection($class), []];
+        }
+
         $reflection = new ReflectionClass($class);
         $parameters = [];
 
@@ -174,8 +185,11 @@ final class ClassRules
             return Assert::type($subject, self::TYPES[$name]);
         }
 
-        $class = $name === 'self' || $name === 'static' ? $self : $name;
+        return self::class($subject, $name === 'self' || $name === 'static' ? $self : $name);
+    }
 
+    private static function class(Ref $subject, string $class): ?Rule
+    {
         return match (true) {
             !class_exists($class) && !interface_exists($class) => null,
             enum_exists($class) => self::enum($subject, $class),
@@ -183,6 +197,96 @@ final class ClassRules
             (new ReflectionClass($class))->isInternal() => null,
             default => new Nested($subject, $class),
         };
+    }
+
+    /**
+     * The elements of a collection of eugeneerg/collections, in an array it is built from; the object itself
+     * checked its elements when it was built. Null when no element is checked.
+     *
+     * @param class-string $class
+     */
+    private static function collection(string $class): ?Rule
+    {
+        $shape = CollectionShape::of($class);
+        $subject = Assert::value();
+        $rules = [];
+
+        if ($shape->keyType !== null) {
+            $key = self::element($shape->keyType, true);
+
+            if ($key !== null) {
+                $rules[] = Assert::eachKey($subject, $key);
+            }
+        }
+
+        $value = self::element($shape->valueType, false);
+
+        if ($value !== null) {
+            $rules[] = Assert::each($subject, $value);
+        }
+
+        return $rules === [] ? null : Assert::when(Assert::isArray($subject), Assert::all(...$rules));
+    }
+
+    /**
+     * The rule of an element (or a key) of a collection by its type; null when nothing is checked.
+     * The collection checks types strictly: 1 is not a float there.
+     */
+    private static function element(Type $type, bool $key): ?Rule
+    {
+        $subject = Assert::value();
+
+        if ($type instanceof UnionType) {
+            return self::union($type->types, $key);
+        }
+
+        return match (true) {
+            $type === BuiltinType::Mixed => null,
+            $type instanceof BuiltinType => Assert::type($subject, $type->value),
+            // a key is never an object: a class there is what a key is turned into
+            $type instanceof InstanceOfType => $key && !enum_exists($type->class) ? null : self::class($subject, $type->class),
+            default => Assert::callback($subject, $type->accepts(...), 'be ' . $type->describe()),
+        };
+    }
+
+    /**
+     * @param array<Type> $types
+     */
+    private static function union(array $types, bool $key): ?Rule
+    {
+        $builtins = [];
+        $rules = [];
+
+        foreach ($types as $type) {
+            if ($type instanceof BuiltinType && $type !== BuiltinType::Mixed) {
+                $builtins[] = $type->value;
+
+                continue;
+            }
+
+            $rule = self::element($type, $key);
+
+            if ($rule === null) {
+                // a member checked by nothing lets anything pass
+                return null;
+            }
+
+            $rules[] = $rule;
+        }
+
+        $subject = Assert::value();
+
+        if ($rules === []) {
+            return Assert::type($subject, implode('|', $builtins));
+        }
+
+        // null before the rest: then a class tells what of it is wrong, not that null was expected
+        $nullable = \in_array('null', $builtins, true);
+        $builtins = array_diff($builtins, ['null']);
+        $rest = [...($builtins === [] ? [] : [Assert::type($subject, implode('|', $builtins))]), ...$rules];
+        $rule = \count($rest) === 1 ? $rest[0] : Assert::any(...$rest);
+
+        return $nullable ? Chain::of($subject)->nullable()->rule($rule) : $rule;
     }
 
     /**

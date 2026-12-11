@@ -83,7 +83,7 @@ Assert::lessThan($from, $to)->assert();
 | Group | Rules |
 |---|---|
 | Chains | `key`, `that` |
-| Logic | `all`, `any`, `not`, `each`, `some`, `when`, `optional` |
+| Logic | `all`, `any`, `not`, `each`, `some`, `eachKey` (`Assert::value()` is the key), `when`, `optional` |
 | Presence | `exists`, `keys($x, required: [...], optional: [...], extra: false)` |
 | Types | `type($x, 'int\|string')`, `isString`, `isInteger`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
 | Classes | `isA`, `isSubclassOf` (class names are accepted only with `allowString: true`) |
@@ -144,6 +144,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - A property without a default must be there: "id must exist". A key an array lacks takes the default of its property, as the object would.
 - `new A\Field('minQty')` is another property of the same object; `#[A\Each(Line::class)]` checks each element by a class, `#[A\Each(new A\Email())]` by attributes.
 - `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements: `#[A\Each(new A\Type('string'))]`) add to the rules of the facade. An attribute of your own extends `A\Constraint`.
+- A collection of [eugeneerg/collections](https://github.com/EugeneErg/collections) (`public Users $members`, where `Users extends ImmutableList<User>`) is checked by the types it declares: each element of an array, and each key of a map. The types are as strict as the collection's: `1` is not a float there. A key of a class is not checked: data holds only what a key is made from.
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
 
 ## Violation codes
