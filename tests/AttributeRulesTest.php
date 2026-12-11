@@ -74,6 +74,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[CoversClass(A\StartsWith::class)]
 #[CoversClass(A\Time::class)]
 #[CoversClass(A\Timezone::class)]
+#[CoversClass(A\Type::class)]
 #[CoversClass(A\Ulid::class)]
 #[CoversClass(A\Unique::class)]
 #[CoversClass(A\Uppercase::class)]
@@ -120,6 +121,10 @@ final class AttributeRulesTest extends TestCase
      */
     public static function provideIsTheRuleOfTheFacadeCases(): iterable
     {
+        yield 'type' => [static fn(): A\Constraint => new A\Type('int|string'), static fn(Ref $v): Rule => Assert::type($v, 'int|string'), 1.5];
+
+        yield 'type, holds' => [static fn(): A\Constraint => new A\Type('int|string'), static fn(Ref $v): Rule => Assert::type($v, 'int|string'), 'a'];
+
         yield 'email by default' => [static fn(): A\Constraint => new A\Email(), static fn(Ref $v): Rule => Assert::email($v), 'жена@example.com'];
 
         yield 'alpha by default' => [static fn(): A\Constraint => new A\Alpha(), static fn(Ref $v): Rule => Assert::alpha($v), 'ёж'];
