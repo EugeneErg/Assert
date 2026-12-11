@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert;
 
+use Closure;
+use Throwable;
+
 /**
  * A reusable, immutable validation rule.
  *
@@ -35,14 +38,30 @@ abstract readonly class Rule
     }
 
     /**
-     * @throws ValidationException
+     * Throws when the rule does not hold: a ValidationException with the violations, its message given or made
+     * of them; or the exception a closure makes of the violations.
+     *
+     *     $rule->assert($data, static fn(array $violations): OrderRejected => new OrderRejected($violations));
+     *
+     * @template T of Throwable = ValidationException
+     *
+     * @param null|(Closure(non-empty-list<Violation>): T)|string $message
+     *
+     * @throws T
      */
-    final public function assert(mixed $data = null, ?string $message = null): void
+    final public function assert(mixed $data = null, Closure|string|null $message = null): void
     {
         $violations = $this->violations($data);
 
-        if ($violations !== []) {
-            throw new ValidationException($violations, $message);
+        if ($violations === []) {
+            return;
         }
+
+        if ($message instanceof Closure) {
+            throw $message($violations);
+        }
+
+        // without a closure, T is its default: ValidationException
+        throw new ValidationException($violations, $message); // @phpstan-ignore missingType.checkedException
     }
 }

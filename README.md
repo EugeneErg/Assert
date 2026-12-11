@@ -48,6 +48,13 @@ $rule->validate($data);    // bool
 $rule->violations($data);  // list<Violation>
 ```
 
+An exception of your own, made of the violations only when the rule fails; PHPStan then expects it in `@throws` instead of `ValidationException`:
+
+```php
+$rule->assert($data, 'Bad order');                                          // ValidationException with this message
+$rule->assert($data, static fn(array $violations) => new OrderRejected($violations)); // OrderRejected
+```
+
 ## Chains
 
 `Assert::key(...$path)` starts a chain of rules about one key; `Assert::that($subject)` starts one about anything else. Every rule of `Assert` has a chain method without the subject argument, plus `notEmpty()`, `rule(Rule)` for any other rule, and `each(Rule)` / `some(Rule)` for elements.
