@@ -26,7 +26,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | `Context`: `root()`, `child()`, `element()`, `resolve()`, `keys()`, `label()`, properties `value`, `path`, `parent`, `defined` | `ancestor()`, `labelOf()` and `with()` are `@internal` |
 | `Predicate`: its constructor and public properties | a predicate of your own may reuse codes; the compiler treats it as unknown |
 | `Expression::evaluate()`, `Operand`, `Operands` | `Operand::measured()` is `@internal` |
-| `Ref`, `Literal`, `Length`, `Count`; the combinators `AllOf`, `AnyOf`, `Not`, `Each`, `When`, `Sequence`, `Keys`, `Nested` and their public properties | read by the bridges |
+| `Ref`, `Literal`, `Length`, `Count`; the combinators `AllOf`, `AnyOf`, `Not`, `Each`, `When`, `Sequence`, `Keys`, `Nested` (with `rule()` and `defaults()`) and their public properties | read by the bridges |
 | `Attributes\Constraint::rule()` | the one method an attribute of your own implements |
 
 ## Internal

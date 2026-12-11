@@ -309,6 +309,15 @@ final class AttributesTest extends TestCase
         );
     }
 
+    public function testTellsItsRuleAndDefaults(): void
+    {
+        $nested = Assert::attributes(Line::class);
+
+        self::assertSame(ClassRules::of(Line::class), $nested->rule());
+        self::assertSame(['limit' => 100], $nested->defaults());
+        self::assertNull(Assert::attributes(stdClass::class)->rule());
+    }
+
     public function testReadsAClassOnce(): void
     {
         self::assertSame(ClassRules::of(Line::class), ClassRules::of(Line::class));

@@ -24,6 +24,24 @@ final readonly class Nested extends Rule
      */
     public function __construct(public Ref $subject, public string $class) {}
 
+    /**
+     * The rules of the class, read once; null for a class without public properties. For the bridges.
+     */
+    public function rule(): ?Rule
+    {
+        return ClassRules::of($this->class);
+    }
+
+    /**
+     * The defaults of the properties of the class, by name.
+     *
+     * @return array<string, mixed>
+     */
+    public function defaults(): array
+    {
+        return ClassRules::defaults($this->class);
+    }
+
     #[Override]
     public function check(Context $context, bool $negated = false): array
     {
@@ -40,8 +58,8 @@ final readonly class Nested extends Rule
         }
 
         // a missing key of an array has the default of its property, as the object would
-        $node = \is_array($value) ? $node->with($value + ClassRules::defaults($this->class)) : $node;
+        $node = \is_array($value) ? $node->with($value + $this->defaults()) : $node;
 
-        return ClassRules::of($this->class)?->check($node, $negated) ?? [];
+        return $this->rule()?->check($node, $negated) ?? [];
     }
 }
