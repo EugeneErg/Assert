@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\PHPStan\Data;
 
+use DomainException;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 use stdClass;
@@ -406,4 +407,13 @@ function attributes(mixed $a, mixed $b, mixed $c, string $class): void
     // @var class-string $class
     Assert::attributes($class)->assert($c);
     assertType('mixed', $c);
+}
+
+function exceptions(mixed $a, mixed $b): void
+{
+    Assert::that($a)->isString()->assert(null, static fn(array $violations): DomainException => new DomainException('a'));
+    assertType('string', $a);
+
+    Assert::attributes(Line::class)->assert($b, static fn(array $violations): DomainException => new DomainException('b'));
+    assertType('array|EugeneErg\Assert\Tests\Fixtures\Attributes\Line', $b);
 }

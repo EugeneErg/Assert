@@ -9,6 +9,8 @@ use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\ValidationException;
 use EugeneErg\Assert\Violation;
+use DomainException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Override;
@@ -76,6 +78,26 @@ final class RuleTest extends TestCase
         $this->expectExceptionMessage('Bad input');
 
         self::rule([new Violation('a', [], 'first')])->assert(null, 'Bad input');
+    }
+
+    public function testAnExceptionOfItsOwn(): void
+    {
+        $violations = [new Violation('a', [], 'first')];
+        $made = new DomainException('rejected');
+
+        try {
+            self::rule($violations)->assert(null, static function (array $given) use ($violations, $made): DomainException {
+                self::assertSame($violations, $given);
+
+                return $made;
+            });
+            self::fail('No exception');
+        } catch (DomainException $exception) {
+            self::assertSame($made, $exception);
+        }
+
+        // a rule that holds makes no exception
+        self::rule([])->assert(null, static fn(array $given): DomainException => throw new LogicException('called'));
     }
 
     public function testTemplate(): void
