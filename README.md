@@ -62,7 +62,7 @@ $rule->assert($data, static fn(array $violations) => new OrderRejected($violatio
 - **In order.** The rules run in order, and the chain stops at the first that fails: a number is not also reported as "not matching the pattern".
 - **`optional()`.** A missing key passes the whole chain.
 - **`nullable()`.** A null value passes the whole chain.
-- **`length()` / `byteLength()` / `count()`.** The next rules check the length (in characters or in bytes) or count instead of the value: `->isString()->length()->between(1, 100)`.
+- **`length()` / `byteLength()` / `count()` / `fileSize()`.** The next rules check the length (in characters or in bytes), the count or the size of a file in bytes instead of the value: `->isString()->length()->between(1, 100)`.
 
 A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 
@@ -77,6 +77,7 @@ A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 | `Assert::length($x)` | number of characters in a string |
 | `Assert::byteLength($x)` | number of bytes in a string, as `strlen()` counts them |
 | `Assert::count($x)` | number of elements in an array or `Countable` |
+| `Assert::fileSize($x)` | size of a file in bytes: an `SplFileInfo` (an uploaded file of Symfony or Laravel) or an uploaded file of PSR-7 |
 
 A missing key resolves to `null`. Use `Assert::exists()` to require that the key is present.
 
@@ -100,6 +101,7 @@ Assert::lessThan($from, $to)->assert();
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
 | Strings | `matchesRegularExpression`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
+| Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with); the size is the operand `fileSize($x)` |
 | Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |
 | Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
 
