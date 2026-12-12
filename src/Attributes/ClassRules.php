@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Attributes;
 
 use BackedEnum;
+use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Rule;
@@ -132,7 +133,9 @@ final class ClassRules
         $subject = Assert::ref($property->getName());
         $type = $property->getType();
         $rules = [];
-        $typeRule = $type === null ? null : self::type($type, $subject, $property->getDeclaringClass()->getName());
+        // a date in a format of its own: the attribute checks the string, the type only that it is one
+        $dated = $property->getAttributes(DateFormat::class) !== [] || $property->getAttributes(Date::class) !== [] || $property->getAttributes(DateTime::class) !== [];
+        $typeRule = $type === null ? null : self::type($type, $subject, $property->getDeclaringClass()->getName(), $dated);
 
         if ($typeRule !== null) {
             $rules[] = $typeRule;
@@ -160,9 +163,10 @@ final class ClassRules
     }
 
     /**
-     * @param class-string $self the class the property is declared in, for "self"
+     * @param class-string $self  the class the property is declared in, for "self"
+     * @param bool         $dated an attribute checks the date in a string
      */
-    private static function type(ReflectionType $type, Ref $subject, string $self): ?Rule
+    private static function type(ReflectionType $type, Ref $subject, string $self, bool $dated): ?Rule
     {
         if ($type instanceof ReflectionUnionType) {
             $names = [];
@@ -185,14 +189,20 @@ final class ClassRules
             return Assert::type($subject, self::TYPES[$name]);
         }
 
-        return self::class($subject, $name === 'self' || $name === 'static' ? $self : $name);
+        return self::class($subject, $name === 'self' || $name === 'static' ? $self : $name, $dated);
     }
 
-    private static function class(Ref $subject, string $class): ?Rule
+    private static function class(Ref $subject, string $class, bool $dated = false): ?Rule
     {
         return match (true) {
             !class_exists($class) && !interface_exists($class) => null,
             enum_exists($class) => self::enum($subject, $class),
+            // a date comes as a string of JSON Schema's date-time or date, unless an attribute tells its format
+            is_a($class, DateTimeInterface::class, true) => Assert::when(
+                Assert::isObject($subject),
+                Assert::instanceOf($subject, $class),
+                $dated ? Assert::isString($subject) : new Sequence(Assert::isString($subject), Assert::any(Assert::dateTime($subject), Assert::date($subject))),
+            ),
             // a class of PHP (DateTimeImmutable) comes as a string: its own attributes check it
             (new ReflectionClass($class))->isInternal() => null,
             default => new Nested($subject, $class),

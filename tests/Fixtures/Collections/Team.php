@@ -20,5 +20,6 @@ final readonly class Team
         public ?Tree $tree = null,
         public ?Anything $anything = null,
         public ?Picks $picks = null,
+        public ?Dates $dates = null,
     ) {}
 }

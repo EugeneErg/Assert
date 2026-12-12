@@ -45,6 +45,7 @@ use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Checks;
 
 /**
  * Collections of eugeneerg/collections in properties: an array they are built from is checked element by element,
@@ -69,6 +70,7 @@ use EugeneErg\Assert\Types;
 #[UsesClass(Operands::class)]
 #[UsesClass(Ref::class)]
 #[UsesClass(Format::class)]
+#[UsesClass(Checks::class)]
 #[UsesClass(Guards::class)]
 #[UsesClass(Message::class)]
 #[UsesClass(AllOf::class)]
@@ -187,6 +189,11 @@ final class CollectionsTest extends TestCase
         yield 'collections in a collection' => [['groups' => [[[42]], 5]], [
             [['groups', 0, 0, 'name'], 'groups[0][0].name must exist'],
             [['groups', 1], 'groups[1] must be of type array|EugeneErg\Assert\Tests\Fixtures\Collections\Members, int given'],
+        ]];
+
+        yield 'dates' => [['dates' => ['2026-12-12', 'x', 5]], [
+            [[], 'dates[1] must be a date and time (RFC 3339) or dates[1] must be a date (YYYY-MM-DD)'],
+            [['dates', 2], 'dates[2] must be of type string, int given'],
         ]];
 
         yield 'a collection in itself' => [['tree' => [[2, ['x']]]], [

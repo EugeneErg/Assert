@@ -14,6 +14,7 @@ use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
@@ -106,6 +107,31 @@ final class Assert
     public static function attributes(string $class): Nested
     {
         return new Nested(self::value(), $class);
+    }
+
+    /**
+     * The object of a class from data that passes its attributes: checked first, then built through the
+     * constructor. Within, an array becomes the class of its property, a value of a backed enum its case,
+     * a date string a date, an array of a collection the collection, and the elements of #[Each(Line::class)]
+     * lines. An object of the class is checked and returned as it is.
+     *
+     *     $order = Assert::hydrate(Order::class, $request->toArray());
+     *
+     * @template T of object
+     * @template E of \Throwable = ValidationException
+     *
+     * @param class-string<T>                                     $class
+     * @param null|(Closure(non-empty-list<Violation>): E)|string $message what assert() takes
+     *
+     * @return T
+     *
+     * @throws E
+     */
+    public static function hydrate(string $class, mixed $data, Closure|string|null $message = null): object
+    {
+        self::attributes($class)->assert($data, $message);
+
+        return Hydration::build($class, $data);
     }
 
     /**

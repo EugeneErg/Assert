@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Assert\Attributes;
+
+use BackedEnum;
+use DateTime;
+use DateTimeImmutable;
+use DateTimeInterface;
+use EugeneErg\Assert\Assert;
+use EugeneErg\Collections\CollectionShape;
+use EugeneErg\Collections\Exception\CollectionException;
+use EugeneErg\Collections\Hydrator;
+use EugeneErg\Collections\Type\InstanceOfType;
+use EugeneErg\Collections\Type\Type;
+use EugeneErg\Collections\Type\UnionType;
+use Exception;
+use LogicException;
+use ReflectionClass;
+use ReflectionNamedType;
+use ReflectionParameter;
+use ReflectionProperty;
+use ReflectionType;
+use ReflectionUnionType;
+
+/**
+ * Builds an object of a class from data its attributes have passed: the constructor takes the keys by name,
+ * a public property outside it is set after. Within the data, an array becomes the class of its property,
+ * a value of a backed enum its case, a date string a date, an array of a collection the collection,
+ * and the elements of #[Each(Line::class)] lines.
+ *
+ * @internal
+ */
+final class Hydration
+{
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    public static function build(string $class, mixed $data): object
+    {
+        // the data passed the rules of the class: it is an object of it, or one is built
+        return self::value($class, $data); // @phpstan-ignore return.type
+    }
+
+    /**
+     * @param class-string $class
+     * @param ?string      $format the format of a date, from #[DateFormat]
+     */
+    private static function value(string $class, mixed $data, ?string $format = null): mixed
+    {
+        return match (true) {
+            is_a($class, BackedEnum::class, true) => self::case($class, $data),
+            // a class of PHP: a date from its string; the rest as it is
+            is_a($class, DateTimeInterface::class, true) && \is_string($data) => self::date($class, $data, $format),
+            !\is_array($data) || (new ReflectionClass($class))->isInternal() => $data,
+            class_exists(CollectionShape::class) && CollectionShape::isCollection($class) => self::collection($class, $data),
+            default => self::object($class, $data),
+        };
+    }
+
+    /**
+     * @param class-string            $class
+     * @param array<array-key, mixed> $data
+     */
+    private static function object(string $class, array $data): object
+    {
+        $reflection = new ReflectionClass($class);
+        $arguments = [];
+        $taken = [];
+        $properties = [];
+
+        foreach ($reflection->getProperties() as $property) {
+            $properties[$property->getName()] = $property;
+        }
+
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $name = $parameter->getName();
+            $taken[] = $name;
+
+            if (\array_key_exists($name, $data)) {
+                // a promoted parameter: the attributes are the property's
+                $arguments[$name] = self::typed($data[$name], $parameter->getType(), $properties[$name] ?? $parameter, $class);
+            }
+        }
+
+        // named arguments: the keys of the constructor
+        $object = new $class(...$arguments);
+
+        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            $name = $property->getName();
+
+            // a readonly property is the constructor's to set
+            if (!\in_array($name, $taken, true) && !$property->isStatic() && !$property->isReadOnly() && \array_key_exists($name, $data)) {
+                $property->setValue($object, self::typed($data[$name], $property->getType(), $property, $class));
+            }
+        }
+
+        return $object;
+    }
+
+    /**
+     * A value for a type: an array becomes a class of the type, unless the type takes an array: then the elements
+     * of #[Each(X::class)] become X.
+     *
+     * @param class-string $self the class built, for "self" and "static"
+     */
+    private static function typed(mixed $value, ?ReflectionType $type, ReflectionParameter|ReflectionProperty $declared, string $self): mixed
+    {
+        $members = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
+        $array = false;
+        $classes = [];
+
+        foreach ($members as $member) {
+            $name = $member instanceof ReflectionNamedType ? $member->getName() : 'mixed';
+            $array = $array || $name === 'array';
+
+            if ($member instanceof ReflectionNamedType && !$member->isBuiltin()) {
+                /** @var class-string $class a class the type names */
+                $class = $name === 'self' || $name === 'static' ? $self : $name;
+                $classes[] = $class;
+            }
+        }
+
+        if (\is_array($value) && $array) {
+            foreach ($declared->getAttributes(Each::class) as $attribute) {
+                return self::elements($value, $attribute->newInstance()->rules);
+            }
+
+            return $value;
+        }
+
+        $format = null;
+
+        foreach ($declared->getAttributes(DateFormat::class) as $attribute) {
+            $format = $attribute->newInstance()->format;
+        }
+
+        return self::among($classes, $value, $format);
+    }
+
+    /**
+     * A value for one of the classes of a type: of several, an array is the one whose attributes it passes,
+     * a scalar the first that makes something of it.
+     *
+     * @param list<class-string> $classes
+     */
+    private static function among(array $classes, mixed $value, ?string $format = null): mixed
+    {
+        foreach ($classes as $class) {
+            if (\count($classes) === 1 || !\is_array($value) || Assert::attributes($class)->validate($value)) {
+                $built = self::value($class, $value, $format);
+
+                if ($built !== $value) {
+                    return $built;
+                }
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * An element of a collection by the type it declares.
+     */
+    private static function element(mixed $element, Type $type): mixed
+    {
+        $classes = [];
+
+        foreach ($type instanceof UnionType ? $type->types : [$type] as $member) {
+            if ($member instanceof InstanceOfType) {
+                $classes[] = $member->class;
+            }
+        }
+
+        return self::among($classes, $element);
+    }
+
+    /**
+     * The elements by the rules of Each: a class builds them, an Each inside goes deeper.
+     *
+     * @param array<array-key, mixed>       $value
+     * @param list<class-string|Constraint> $rules
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function elements(array $value, array $rules): array
+    {
+        foreach ($rules as $rule) {
+            if (\is_string($rule)) {
+                return array_map(static fn(mixed $element): mixed => self::value($rule, $element), $value);
+            }
+
+            if ($rule instanceof Each) {
+                return array_map(static fn(mixed $element): mixed => \is_array($element) ? self::elements($element, $rule->rules) : $element, $value);
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * The case of a backed enum whose value the data is, strictly; the data itself when none is.
+     *
+     * @param class-string<BackedEnum> $class
+     */
+    private static function case(string $class, mixed $data): mixed
+    {
+        foreach ($class::cases() as $case) {
+            if ($case->value === $data) {
+                return $case;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * A collection of eugeneerg/collections from an array, its elements built too.
+     *
+     * @param class-string            $class
+     * @param array<array-key, mixed> $data
+     *
+     * @throws LogicException when the data did not pass the rules of the collection
+     */
+    private static function collection(string $class, array $data): object
+    {
+        try {
+            return Hydrator::hydrate(
+                $class, // @phpstan-ignore argument.type (a collection, as CollectionShape told)
+                $data,
+                self::element(...),
+            );
+        } catch (CollectionException $exception) {
+            throw new LogicException(\sprintf('The data did not pass the rules of %s: %s', $class, $exception->getMessage()), previous: $exception);
+        }
+    }
+
+    /**
+     * A date from a string: in its format, or one PHP reads; an interface is DateTimeImmutable.
+     *
+     * @param class-string<DateTimeInterface> $class
+     *
+     * @throws LogicException when the string is not a date
+     */
+    private static function date(string $class, string $data, ?string $format): DateTimeInterface
+    {
+        /** @var class-string<DateTime|DateTimeImmutable> $class a class of PHP or a child of one */
+        $class = (new ReflectionClass($class))->isInterface() ? DateTimeImmutable::class : $class;
+
+        try {
+            $date = $format === null ? new $class($data) : $class::createFromFormat('!' . $format, $data);
+        } catch (Exception) {
+            $date = false;
+        }
+
+        return $date !== false ? $date : throw new LogicException(\sprintf('"%s" is not a date the rules let pass.', $data));
+    }
+}

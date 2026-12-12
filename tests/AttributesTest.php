@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Tests;
 
 use Closure;
+use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Attributes\ClassRules;
@@ -55,6 +56,9 @@ use EugeneErg\Assert\Violation;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use stdClass;
+use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Attributes\Date;
+use EugeneErg\Assert\Attributes\DateFormat;
 
 /**
  * @internal
@@ -96,6 +100,9 @@ use stdClass;
 #[UsesClass(Operands::class)]
 #[UsesClass(Ref::class)]
 #[UsesClass(Format::class)]
+#[UsesClass(Date::class)]
+#[UsesClass(DateFormat::class)]
+#[UsesClass(AnyOf::class)]
 #[UsesClass(Guards::class)]
 #[UsesClass(Message::class)]
 #[UsesClass(Predicate::class)]
@@ -223,7 +230,7 @@ final class AttributesTest extends TestCase
     public function testTypes(string $key, mixed $value, array $messages): void
     {
         $rule = Assert::attributes(Types::class);
-        $data = ['object' => new stdClass(), 'internal' => '2026', 'interface' => 1, 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => 1, 'requiredNullable' => null, $key => $value];
+        $data = ['object' => new stdClass(), 'internal' => '2026-12-12', 'interface' => 1, 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => 1, 'requiredNullable' => null, $key => $value];
 
         self::assertSame($messages, self::messages($rule, $data));
         self::assertCompiledAgrees($rule, $data, $messages);
@@ -284,7 +291,21 @@ final class AttributesTest extends TestCase
 
         yield 'pure enum, a name' => ['pure', 'Retail', ['pure must be of type ' . Kind::class . ', string given']];
 
-        yield 'internal class' => ['internal', 1, []];
+        yield 'a date' => ['internal', '2026-12-12T10:00:00Z', []];
+
+        yield 'a date, an object' => ['internal', new DateTimeImmutable(), []];
+
+        yield 'a date of another class' => ['internal', new \DateTime(), ['internal must be of type DateTimeImmutable, DateTime given']];
+
+        yield 'not a date' => ['internal', '2026', ['internal must be a date and time (RFC 3339) or internal must be a date (YYYY-MM-DD)']];
+
+        yield 'a date by #[Date]' => ['day', '31.12.2026', ['day must be a date (YYYY-MM-DD)']];
+
+        yield 'a date by #[DateTime]' => ['moment', '2026-12-12', ['moment must be a date and time (RFC 3339)']];
+
+        yield 'a date by #[DateFormat]' => ['formatted', '2026-12-12', ['formatted must be a date in the format d.m.Y']];
+
+        yield 'not a date, a number' => ['internal', 1, ['internal must be of type string, int given']];
 
         yield 'internal interface' => ['interface', 'a', []];
 
