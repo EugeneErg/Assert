@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Tests\Fixtures\Attributes;
 
 use Countable;
 use DateTimeImmutable;
+use SplFileInfo;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Attributes\NotEmpty;
 use Traversable;
@@ -73,6 +74,10 @@ final class Types
 
     // @phpstan-ignore property.uninitialized
     public Countable $interface;
+
+    public ?SplFileInfo $file = null;
+
+    public ?Shape $shape = null;
 
     // @phpstan-ignore property.uninitialized
     public Line $nested;

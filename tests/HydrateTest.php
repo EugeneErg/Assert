@@ -21,8 +21,10 @@ use EugeneErg\Assert\Tests\Fixtures\Collections\Team;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Bare;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Event;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Shout;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Upload;
 use EugeneErg\Assert\ValidationException;
 use LogicException;
+use SplFileInfo;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -141,6 +143,26 @@ final class HydrateTest extends TestCase
 
         // a string or a date: the class of the type
         self::assertEquals(new Order('a', 1, 5, [new Line('A', 2), new Line('B', 3)], Status::Paid, at: new DateTimeImmutable('2026-12-12T10:00:00Z')), $order);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testAFileComesAsItself(): void
+    {
+        $file = new SplFileInfo(__FILE__);
+
+        self::assertSame($file, Assert::hydrate(Upload::class, ['file' => $file])->file);
+    }
+
+    public function testNotAFileIsAViolationNotATypeError(): void
+    {
+        try {
+            Assert::hydrate(Upload::class, ['file' => 'a.txt']);
+            self::fail('a string is not a file');
+        } catch (ValidationException $exception) {
+            self::assertSame('file must be of type SplFileInfo, string given', $exception->getMessage());
+        }
     }
 
     /**

@@ -148,7 +148,7 @@ Assert::attributes(Order::class)->assert($request->all()); // before the object 
 Assert::attributes(Order::class)->assert($order);          // or after
 ```
 
-- The type of a property is a rule too: `string`, `int`, `float` (an int passes), `bool`, `array`; `?string` takes null; an enum takes its case or, if backed, its value; another class is checked by its own attributes, a class that holds itself included. A class of PHP (`DateTimeImmutable`) is left to its attributes: it comes as a string.
+- The type of a property is a rule too: `string`, `int`, `float` (an int passes), `bool`, `array`; `?string` takes null; an enum takes its case or, if backed, its value; another class is checked by its own attributes, a class that holds itself included. A class of PHP other than a date (`SplFileInfo`, an uploaded file) or an interface comes as the object itself: anything else is a violation, not a `TypeError` of the constructor.
 - A property without a default must be there: "id must exist". A key an array lacks takes the default of its property, as the object would.
 - `new A\Field('minQty')` is another property of the same object; `#[A\Each(Line::class)]` checks each element by a class, `#[A\Each(new A\Email())]` by attributes.
 - `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements: `#[A\Each(new A\Type('string'))]`) add to the rules of the facade. An attribute of your own extends `A\Constraint`.

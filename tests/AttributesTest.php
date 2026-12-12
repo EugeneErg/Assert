@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use ArrayObject;
+use SplFileInfo;
 use Closure;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
@@ -16,6 +18,7 @@ use EugeneErg\Assert\Tests\Fixtures\Attributes\Kind;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Status;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Shape;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Types;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -233,7 +236,7 @@ final class AttributesTest extends TestCase
     public function testTypes(string $key, mixed $value, array $messages): void
     {
         $rule = Assert::attributes(Types::class);
-        $data = ['object' => new stdClass(), 'internal' => '2026-12-12', 'interface' => 1, 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => 1, 'requiredNullable' => null, $key => $value];
+        $data = ['object' => new stdClass(), 'internal' => '2026-12-12', 'interface' => new ArrayObject(), 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => 1, 'requiredNullable' => null, $key => $value];
 
         self::assertSame($messages, self::messages($rule, $data));
         self::assertCompiledAgrees($rule, $data, $messages);
@@ -314,7 +317,17 @@ final class AttributesTest extends TestCase
 
         yield 'not a date, a number' => ['internal', 1, ['internal must be of type string, int given']];
 
-        yield 'internal interface' => ['interface', 'a', []];
+        yield 'internal interface' => ['interface', 'a', ['interface must be of type Countable, string given']];
+
+        yield 'internal interface, an object' => ['interface', new ArrayObject(), []];
+
+        yield 'a class of PHP, an object' => ['file', new SplFileInfo(__FILE__), []];
+
+        yield 'a class of PHP, a string' => ['file', 'a.txt', ['file must be of type SplFileInfo, string given']];
+
+        yield 'a class of PHP, an array' => ['file', ['path' => 'a.txt'], ['file must be of type SplFileInfo, array given']];
+
+        yield 'an interface of yours, an array' => ['shape', [], ['shape must be of type ' . Shape::class . ', array given']];
 
         yield 'nested' => ['nested', ['sku' => 'a'], ['nested.sku must match "/^[A-Z0-9-]+$/"', 'nested.qty must exist']];
 
