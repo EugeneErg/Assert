@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Tests\Fixtures\Attributes;
 
 use Countable;
 use DateTimeImmutable;
+use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Attributes\NotEmpty;
 use Traversable;
 
@@ -60,6 +61,15 @@ final class Types
 
     // @phpstan-ignore property.uninitialized
     public DateTimeImmutable $internal;
+
+    #[A\Date]
+    public ?DateTimeImmutable $day = null;
+
+    #[A\DateTime]
+    public ?DateTimeImmutable $moment = null;
+
+    #[A\DateFormat('d.m.Y')]
+    public ?DateTimeImmutable $formatted = null;
 
     // @phpstan-ignore property.uninitialized
     public Countable $interface;

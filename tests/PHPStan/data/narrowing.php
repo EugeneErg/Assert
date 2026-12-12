@@ -417,3 +417,8 @@ function exceptions(mixed $a, mixed $b): void
     Assert::attributes(Line::class)->assert($b, static fn(array $violations): DomainException => new DomainException('b'));
     assertType('array|EugeneErg\Assert\Tests\Fixtures\Attributes\Line', $b);
 }
+
+function hydration(mixed $a): void
+{
+    assertType('EugeneErg\Assert\Tests\Fixtures\Attributes\Line', Assert::hydrate(Line::class, $a));
+}
