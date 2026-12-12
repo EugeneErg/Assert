@@ -6,7 +6,6 @@ namespace EugeneErg\Assert\Tests;
 
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Compilation\Compiler;
-use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Generator;
@@ -32,9 +31,9 @@ trait CompiledAssertions
         );
 
         // the code alone, without the rule to fall back on
-        self::assertSame($expected === [], Compiler::closure($rule)(Context::root($data)), 'compiled code');
+        self::assertSame($expected === [], Compiler::closure($rule)($data), 'compiled code');
 
         $negated = Assert::not($rule);
-        self::assertSame($negated->validate($data), Compiler::closure($negated)(Context::root($data)), 'compiled code, negated');
+        self::assertSame($negated->validate($data), Compiler::closure($negated)($data), 'compiled code, negated');
     }
 }

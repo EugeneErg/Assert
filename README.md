@@ -62,7 +62,7 @@ $rule->assert($data, static fn(array $violations) => new OrderRejected($violatio
 - **In order.** The rules run in order, and the chain stops at the first that fails: a number is not also reported as "not matching the pattern".
 - **`optional()`.** A missing key passes the whole chain.
 - **`nullable()`.** A null value passes the whole chain.
-- **`length()` / `count()`.** The next rules check the length or count instead of the value: `->isString()->length()->between(1, 100)`.
+- **`length()` / `byteLength()` / `count()`.** The next rules check the length (in characters or in bytes) or count instead of the value: `->isString()->length()->between(1, 100)`.
 
 A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 
@@ -75,6 +75,7 @@ A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 | `Assert::ref('a', 'b')` | `$value['a']['b']`; works with arrays, `ArrayAccess` and public properties |
 | `Assert::parent(2, 'max')` | two levels up, then `['max']` |
 | `Assert::length($x)` | number of characters in a string |
+| `Assert::byteLength($x)` | number of bytes in a string, as `strlen()` counts them |
 | `Assert::count($x)` | number of elements in an array or `Countable` |
 
 A missing key resolves to `null`. Use `Assert::exists()` to require that the key is present.
@@ -230,7 +231,14 @@ $order->validate($data);            // ~20× faster on valid data
 $order->violations($data);          // the same violations as $rules
 ```
 
-The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks and rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
+The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks are called as they are; rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
+
+For a hot path, the check as a plain function: no object is made for data that pass.
+
+```php
+$valid = Assert::compile($rule)->closure();
+$valid($value) || throw new InvalidArgumentException('...');
+```
 
 ## Custom rules
 

@@ -1,5 +1,4 @@
-static function (\EugeneErg\Assert\Context $c) use ($o): bool {
-$v0 = $c->value;
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
 $v1 = (\is_array($v0) ? ($v0['id'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'id'));
 $v2 = $v1;
 if (!(\is_string($v2))) {
@@ -35,7 +34,7 @@ return false;
 l8:
 $v10 = (\is_array($v0) ? ($v0['lines'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'lines'));
 $v11 = $v10;
-if (!($c->defined && (\is_array($v0) ? \array_key_exists('lines', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'lines')))) {
+if (!(($c === null || $c->defined) && (\is_array($v0) ? \array_key_exists('lines', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'lines')))) {
 goto l12;
 }
 if (!(\is_array($v11))) {

@@ -29,12 +29,12 @@ abstract readonly class Rule
      */
     final public function violations(mixed $data = null): array
     {
-        return $this->check(Context::root($data));
+        return $this->violationsOf($data);
     }
 
     final public function validate(mixed $data = null): bool
     {
-        return $this->violations($data) === [];
+        return $this->violationsOf($data) === [];
     }
 
     /**
@@ -63,5 +63,15 @@ abstract readonly class Rule
 
         // without a closure, T is its default: ValidationException
         throw new ValidationException($violations, $message); // @phpstan-ignore missingType.checkedException
+    }
+
+    /**
+     * The violations of data at the root; a rule with a quicker way to tell data that pass overrides it.
+     *
+     * @return list<Violation>
+     */
+    protected function violationsOf(mixed $data): array
+    {
+        return $this->check(Context::root($data));
     }
 }

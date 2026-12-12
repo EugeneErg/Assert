@@ -170,8 +170,8 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         }
 
         foreach ($steps as [$name, $arguments]) {
-            // after length() or count() the rules are about the measure, not the value
-            if ($name === 'length' || $name === 'count') {
+            // after length(), byteLength() or count() the rules are about the measure, not the value
+            if ($name === 'length' || $name === 'byteLength' || $name === 'count') {
                 break;
             }
 

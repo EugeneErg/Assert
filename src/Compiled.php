@@ -16,7 +16,7 @@ use Override;
  */
 final readonly class Compiled extends Rule
 {
-    /** @var Closure(Context): bool */
+    /** @var Closure(mixed, ?Context=): bool */
     private Closure $passes;
 
     public function __construct(public Rule $rule)
@@ -27,6 +27,26 @@ final readonly class Compiled extends Rule
     #[Override]
     public function check(Context $context, bool $negated = false): array
     {
-        return !$negated && ($this->passes)($context) ? [] : $this->rule->check($context, $negated);
+        return !$negated && ($this->passes)($context->value, $context) ? [] : $this->rule->check($context, $negated);
+    }
+
+    #[Override]
+    protected function violationsOf(mixed $data): array
+    {
+        // no context for data that pass: most of the cost of a check
+        return ($this->passes)($data) ? [] : $this->rule->violations($data);
+    }
+
+    /**
+     * The check as a plain function, the fastest way to ask whether data pass:
+     *
+     *     $valid = Assert::compile($rule)->closure();
+     *     $valid($data) || throw new InvalidArgumentException('...');
+     *
+     * @return Closure(mixed): bool
+     */
+    public function closure(): Closure
+    {
+        return $this->passes;
     }
 }

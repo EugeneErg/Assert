@@ -1,0 +1,11 @@
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
+$v1 = (\is_array($v0) ? ($v0['a'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'a'));
+if (!($o[0]($v1) !== false)) {
+return false;
+}
+$v2 = (\is_array($v0) ? ($v0['b'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'b'));
+if (($o[1]($v2) === true)) {
+return false;
+}
+return true;
+}
