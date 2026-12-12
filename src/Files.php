@@ -41,14 +41,14 @@ final class Files
     }
 
     /**
-     * The name the file was sent with (an uploaded file keeps its own name apart), or the name of the file.
+     * The name the file was sent with (an uploaded file of PSR-7 tells it, one of a framework by the reader its
+     * adapter added to FileNames), or the name of the file.
      */
     public static function name(SplFileInfo|UploadedFileInterface $file): string
     {
         return match (true) {
             $file instanceof UploadedFileInterface => $file->getClientFilename() ?? '',
-            method_exists($file, 'getClientOriginalName') && \is_string($original = $file->getClientOriginalName()) => $original,
-            default => $file->getFilename(),
+            default => FileNames::of($file) ?? $file->getFilename(),
         };
     }
 

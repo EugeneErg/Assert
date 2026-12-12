@@ -7,17 +7,12 @@ namespace EugeneErg\Assert\Tests\Fixtures\Files;
 use SplFileInfo;
 
 /**
- * A file sent with a name of its own, as an uploaded file of Symfony keeps it beside its temporary path.
+ * A file sent with a name of its own beside its temporary path, as an uploaded file of a framework.
  */
 final class Sent extends SplFileInfo
 {
-    public function __construct(string $path, private readonly ?string $original)
+    public function __construct(string $path, public readonly ?string $original)
     {
         parent::__construct($path);
-    }
-
-    public function getClientOriginalName(): ?string
-    {
-        return $this->original;
     }
 }
