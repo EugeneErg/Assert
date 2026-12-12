@@ -33,9 +33,9 @@ final readonly class Nested extends Rule
     }
 
     /**
-     * The defaults of the properties of the class, by name.
+     * The defaults of the properties of the class, by their keys in the data.
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function defaults(): array
     {

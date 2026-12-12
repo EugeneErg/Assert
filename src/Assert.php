@@ -158,6 +158,20 @@ final class Assert
     }
 
     /**
+     * The data of an object, as hydrate() takes them back: its public properties at their keys (#[From], #[Keys]),
+     * the objects inside as their data, a case of an enum as its value or name, a date in the format of its
+     * attribute (RFC 3339 by default), a collection as an array. Nothing is checked: the object is built already.
+     *
+     *     return new JsonResponse(Assert::extract($order));
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function extract(object $object): array
+    {
+        return Hydration::extract($object);
+    }
+
+    /**
      * A chain of rules about a key of the value being checked:
      * Assert::key('email')->isString()->matchesRegularExpression('/@/').
      */

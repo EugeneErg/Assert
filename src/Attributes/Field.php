@@ -22,6 +22,9 @@ final readonly class Field
 
     public function ref(): Ref
     {
-        return new Ref(0, ...$this->path);
+        // the first name is a property of the class: the data have it at its key
+        [$name, $path] = [$this->path[0], \array_slice($this->path, 1)];
+
+        return new Ref(0, ClassRules::keyOf($name), ...$path);
     }
 }

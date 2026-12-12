@@ -292,7 +292,11 @@ final class AttributesTest extends TestCase
 
         yield 'pure enum' => ['pure', Kind::Retail, []];
 
-        yield 'pure enum, a name' => ['pure', 'Retail', ['pure must be of type ' . Kind::class . ', string given']];
+        yield 'pure enum, a name' => ['pure', 'Retail', []];
+
+        yield 'pure enum, no name of it' => ['pure', 'retail', ['pure must be one of ["Retail", "Wholesale"]']];
+
+        yield 'pure enum, an object of another class' => ['pure', Status::New, ['pure must be of type ' . Kind::class . ', ' . Status::class . ' given']];
 
         yield 'a date' => ['internal', '2026-12-12T10:00:00Z', []];
 

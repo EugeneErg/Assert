@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Attributes;
 
 use BackedEnum;
+use UnitEnum;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
@@ -24,7 +25,6 @@ use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionType;
 use ReflectionUnionType;
-use UnitEnum;
 
 /**
  * Reads the rules of a class from its public properties: their types and their attributes; and their defaults.
@@ -47,8 +47,14 @@ final class ClassRules
         'object' => 'object',
     ];
 
-    /** @var array<class-string, array{?Rule, array<string, mixed>}> */
+    /** @var array<class-string, array{?Rule, array<array-key, mixed>}> */
     private static array $classes = [];
+
+    /** @var array<class-string, array<string, int|string>> the keys of the properties of each class */
+    private static array $keys = [];
+
+    /** @var list<array<string, int|string>> the keys of the classes whose attributes are read, the last one now */
+    private static array $reading = [];
 
     /**
      * The rules of the class, read once; null for a class without public properties.
@@ -61,11 +67,11 @@ final class ClassRules
     }
 
     /**
-     * The defaults of the properties: what an array of them lacks, the object would have.
+     * The defaults of the properties, by their keys in the data: what an array of them lacks, the object would have.
      *
      * @param class-string $class
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public static function defaults(string $class): array
     {
@@ -75,7 +81,7 @@ final class ClassRules
     /**
      * @param class-string $class
      *
-     * @return array{?Rule, array<string, mixed>}
+     * @return array{?Rule, array<array-key, mixed>}
      */
     private static function read(string $class): array
     {
@@ -83,9 +89,71 @@ final class ClassRules
     }
 
     /**
+     * The keys of the data the public properties of a class, and the parameters of its constructor, stand at, by
+     * name: #[From] on it, the case of #[Keys] on the class, or the name itself.
+     *
      * @param class-string $class
      *
-     * @return array{?Rule, array<string, mixed>}
+     * @return array<string, int|string>
+     */
+    public static function keys(string $class): array
+    {
+        if (isset(self::$keys[$class])) {
+            return self::$keys[$class];
+        }
+
+        $reflection = new ReflectionClass($class);
+        $case = null;
+
+        foreach ($reflection->getAttributes(Keys::class) as $attribute) {
+            $case = $attribute->newInstance()->case;
+        }
+
+        $keys = [];
+
+        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            $name = $property->getName();
+            $key = $case?->of($name) ?? $name;
+
+            foreach ($property->getAttributes(From::class) as $attribute) {
+                $key = $attribute->newInstance()->key;
+            }
+
+            $keys[$name] = $key;
+        }
+
+        // a parameter of the constructor that is no property: its key too, for Assert::hydrate()
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $name = $parameter->getName();
+
+            if (!isset($keys[$name])) {
+                $key = $case?->of($name) ?? $name;
+
+                foreach ($parameter->getAttributes(From::class) as $attribute) {
+                    $key = $attribute->newInstance()->key;
+                }
+
+                $keys[$name] = $key;
+            }
+        }
+
+        return self::$keys[$class] = $keys;
+    }
+
+    /**
+     * The key of a property of the class whose attributes are read now; a name of no property as it is.
+     */
+    public static function keyOf(int|string $name): int|string
+    {
+        $keys = self::$reading[\count(self::$reading) - 1] ?? [];
+
+        return \is_string($name) ? $keys[$name] ?? $name : $name;
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return array{?Rule, array<array-key, mixed>}
      */
     private static function reflect(string $class): array
     {
@@ -103,34 +171,42 @@ final class ClassRules
 
         $rules = [];
         $defaults = [];
+        $keys = self::keys($class);
+        // a Field of an attribute names a property: it reads the key of it
+        self::$reading[] = $keys;
 
-        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->isStatic()) {
-                continue;
-            }
-
-            $name = $property->getName();
-            $parameter = $property->isPromoted() ? $parameters[$name] ?? null : null;
-
-            if ($parameter?->isDefaultValueAvailable() === true) {
-                try {
-                    $defaults[$name] = $parameter->getDefaultValue();
-                } catch (ReflectionException) {
-                    // it is available
+        try {
+            foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+                if ($property->isStatic()) {
+                    continue;
                 }
-            } elseif ($property->hasDefaultValue()) {
-                $defaults[$name] = $property->getDefaultValue();
-            }
 
-            $rules[] = self::property($property);
+                $name = $property->getName();
+                $key = $keys[$name] ?? $name;
+                $parameter = $property->isPromoted() ? $parameters[$name] ?? null : null;
+
+                if ($parameter?->isDefaultValueAvailable() === true) {
+                    try {
+                        $defaults[$key] = $parameter->getDefaultValue();
+                    } catch (ReflectionException) {
+                        // it is available
+                    }
+                } elseif ($property->hasDefaultValue()) {
+                    $defaults[$key] = $property->getDefaultValue();
+                }
+
+                $rules[] = self::property($property, $key);
+            }
+        } finally {
+            array_pop(self::$reading);
         }
 
         return [$rules === [] ? null : Assert::all(...$rules), $defaults];
     }
 
-    private static function property(ReflectionProperty $property): Rule
+    private static function property(ReflectionProperty $property, int|string $key): Rule
     {
-        $subject = Assert::ref($property->getName());
+        $subject = Assert::ref($key);
         $type = $property->getType();
         $rules = [];
         // a date in a format of its own: the attribute checks the string, the type only that it is one
@@ -152,7 +228,7 @@ final class ClassRules
             return $exists;
         }
 
-        $chain = Assert::key($property->getName());
+        $chain = Assert::key($key);
         $chain = $type !== null && $type->allowsNull() && (string) $type !== 'mixed' ? $chain->nullable() : $chain;
 
         foreach ($rules as $rule) {
@@ -306,17 +382,14 @@ final class ClassRules
      */
     private static function enum(Ref $subject, string $enum): Rule
     {
-        $instance = Assert::instanceOf($subject, $enum);
-
-        if (!is_subclass_of($enum, BackedEnum::class)) {
-            return $instance;
-        }
-
-        // an object is the case itself, anything else its value
+        // an object is the case itself, anything else its value, or the name of a case of an enum with no values
         return Assert::when(
             Assert::isObject($subject),
-            $instance,
-            Assert::in($subject, array_map(static fn(BackedEnum $case): int|string => $case->value, $enum::cases())),
+            Assert::instanceOf($subject, $enum),
+            Assert::in($subject, array_map(
+                static fn(UnitEnum $case): int|string => $case instanceof BackedEnum ? $case->value : $case->name,
+                $enum::cases(),
+            )),
         );
     }
 }

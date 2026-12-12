@@ -42,6 +42,18 @@
         "Concat": {
             "ignoreSourceCodeByRegex": [".*\\$operand\\[0\\] \\. \"\\{\\$value\\} = .*"]
         },
+        // keys() has a key for every public property and parameter: "?? $name" is for the analyser;
+        // its cache, removed, reads the same keys again
+        "Coalesce": {
+            "ignoreSourceCodeByRegex": [".*\\$key = \\$keys\\[\\$name\\] \\?\\? \\$name;.*"]
+        },
+        "ReturnRemoval": {
+            "ignoreSourceCodeByRegex": [".*return self::\\$keys\\[\\$class\\];.*"]
+        },
+        // only a collection of eugeneerg/collections is one: the Traversable is for the analyser
+        "LogicalAnd": {
+            "ignoreSourceCodeByRegex": [".*\\$value instanceof Traversable && class_exists\\(CollectionShape::class\\).*"]
+        },
         // what the compiler writes ends with a variable only when it is one
         "PregMatchRemoveCaret": {
             "ignoreSourceCodeByRegex": [".*preg_match\\('/\\^\\\\\\$v\\\\d\\+\\$/', \\$operand\\[1\\]\\).*"]

@@ -163,6 +163,14 @@ $order = Assert::hydrate(Order::class, $request->toArray());   // Order, or Vali
 $order = Assert::hydrate(Order::class, $data, static fn(array $violations) => new OrderRejected($violations));
 ```
 
+Keys that are not the names of the properties: `#[From('user_name')]` on a property, or `#[Keys(KeyCase::Snake)]` on the class (`Kebab`, `Pascal` too); the checks, their messages, `hydrate()` and `extract()` all use the key. An enum with no values is written by the name of its case.
+
+And back: `Assert::extract($order)` gives the data `hydrate()` takes: the properties at their keys, objects inside as their data, a case as its value (or name), a date in the format of its attribute (RFC 3339 by default), a collection as an array.
+
+```php
+return new JsonResponse(Assert::extract($order));
+```
+
 ## Violation codes
 
 - **Rule name** (`lessThan`, `between`, `exists`, `type`, …): the rule did not hold. `negated` is `true` when it was checked through `not()`.
