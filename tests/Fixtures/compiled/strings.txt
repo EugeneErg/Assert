@@ -5,9 +5,6 @@ return false;
 if (!(\EugeneErg\Assert\Checks::alpha($v0, true))) {
 return false;
 }
-if (!(\is_string($v0))) {
-return false;
-}
 if (!(str_starts_with($v0, 'a'))) {
 return false;
 }

@@ -1,19 +1,11 @@
 static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
-$v1 = $v0;
-if (!(\is_string($v1))) {
+if (!(\is_string($v0))) {
 return false;
 }
-$v3 = $v1;
-if (!(\is_string($v3))) {
+$v2 = \strlen($v0);
+if (!(($v2 <=> 64) <= 0)) {
 return false;
 }
-$v4 = \strlen($v3);
-if (!((\is_int($v4) || \is_float($v4)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v4, 64))) {
-return false;
-}
-if (!(($v4 <=> 64) <= 0)) {
-return false;
-}
-l2:
+l1:
 return true;
 }
