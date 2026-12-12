@@ -37,6 +37,9 @@ function chains(mixed $a, mixed $b, mixed $c, mixed $d, mixed $e, mixed $f, mixe
     Assert::that($h)->isString()->length()->between(1, 10)->assert();
     assertType('string', $h);
 
+    Assert::that($h)->isString()->byteLength()->between(1, 10)->assert();
+    assertType('string', $h);
+
     Assert::that($i)->isInteger()->between(1, 10, false)->lessThanOrEqual(5)->assert();
     assertType('int<2, 5>', $i);
 }

@@ -1,5 +1,4 @@
-static function (\EugeneErg\Assert\Context $c) use ($o): bool {
-$v0 = $c->value;
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
 if (!(\in_array($v0, $o[0], true))) {
 return false;
 }

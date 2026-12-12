@@ -45,6 +45,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
+use EugeneErg\Assert\Expressions\ByteLength;
 
 /**
  * @internal
@@ -60,6 +61,7 @@ use stdClass;
 #[UsesClass(Count::class)]
 #[UsesClass(InvalidOperand::class)]
 #[UsesClass(Length::class)]
+#[UsesClass(ByteLength::class)]
 #[UsesClass(Literal::class)]
 #[UsesClass(Operand::class)]
 #[UsesClass(Operands::class)]
@@ -294,6 +296,8 @@ final class ChainTest extends TestCase
         yield 'that: an expression' => [static fn(): Rule => Assert::that(Assert::value())->isInteger(), 'a', ['value must be of type int, string given']];
 
         yield 'length' => [static fn(): Rule => Assert::key('name')->isString()->length()->between(2, 3), ['name' => 'a'], ['length of name must be greater than or equal to 2 and less than or equal to 3']];
+
+        yield 'byte length' => [static fn(): Rule => Assert::key('name')->isString()->byteLength()->lessThanOrEqual(3), ['name' => 'жж'], ['byte length of name must be less than or equal to 3']];
 
         yield 'length keeps earlier rules on the value' => [static fn(): Rule => Assert::key('name')->isString()->length()->between(2, 3), ['name' => 5], ['name must be of type string, int given']];
 

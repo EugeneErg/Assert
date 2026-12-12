@@ -12,6 +12,7 @@ use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
+use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
 use EugeneErg\Assert\Expressions\Literal;
 use EugeneErg\Assert\Expressions\Ref;
@@ -52,25 +53,29 @@ final class Compiler
     /** @var array<int, mixed> rules and values the code refers to as[n] */
     private array $objects = [];
 
+    /** the context of the value: the one given, or made only when a rule needs it (most never do) */
+    private const string CONTEXT = '($c ??= \EugeneErg\Assert\Context::root($v0))';
+
     /** @var array<int, array{string, int}> variables holding values already read: by the id of the expression, with the depth they belong to */
     private array $known = [];
 
     /**
-     * @return array{string, array<int, mixed>} the code of a closure (Context): bool, and the objects it uses as $o
+     * @return array{string, array<int, mixed>} the code of a closure (mixed $value, ?Context $context = null): bool,
+     *                                          and the objects it uses as $o
      */
     public static function compile(Rule $rule): array
     {
         $compiler = new self();
-        $body = $compiler->check($rule, [new Slot('$v0', '$c', '$c->defined')], false, 'return false;');
+        $body = $compiler->check($rule, [new Slot('$v0', self::CONTEXT, '($c === null || $c->defined)')], false, 'return false;');
 
         return [
-            "static function (\\EugeneErg\\Assert\\Context \$c) use (\$o): bool {\n\$v0 = \$c->value;\n{$body}return true;\n}",
+            "static function (mixed \$v0, ?\\EugeneErg\\Assert\\Context \$c = null) use (\$o): bool {\n{$body}return true;\n}",
             $compiler->objects,
         ];
     }
 
     /**
-     * @return Closure(Context): bool
+     * @return Closure(mixed, ?Context=): bool
      */
     public static function closure(Rule $rule): Closure
     {
@@ -82,11 +87,11 @@ final class Compiler
     /**
      * @param array<int, mixed> $o the objects the code refers to
      *
-     * @return Closure(Context): bool
+     * @return Closure(mixed, ?Context=): bool
      */
     private static function evaluate(string $code, array $o): Closure
     {
-        /** @var Closure(Context): bool $closure */
+        /** @var Closure(mixed, ?Context=): bool $closure */
         $closure = eval('return ' . $code . ';');
 
         return $closure;
@@ -331,6 +336,10 @@ final class Compiler
             'contains' => [$this->strings($predicate, $values), "str_contains({$value}, {$this->at($values, 'needle')})"],
             'multipleOf' => [$this->divisible($predicate, $values), self::CHECKS . "::multipleOf({$value}, {$this->at($values, 'divisor')})"],
             'unique' => ["\\is_array({$value})", self::CHECKS . "::unique({$value})"],
+            // the function itself, as the predicate calls it: anything but false holds, anything but true fails negated
+            'callback' => ($callback = Assert::callbackOf($predicate)) === null
+                ? null
+                : [null, $this->object($callback) . "({$value}) " . ($negated ? '=== true' : '!== false')],
             'matchesRegularExpression' => self::validPattern($predicate) ? ["\\is_string({$value})", "preg_match({$this->at($values, 'pattern')}, {$value}) === 1"] : null,
             default => ($names = Checks::OPTIONS[$predicate->code] ?? null) === null
                 ? null
@@ -478,7 +487,7 @@ final class Compiler
             return ["{$value} = {$read};\n", $value];
         }
 
-        if (!$expression instanceof Length && !$expression instanceof Count) {
+        if (!$expression instanceof Length && !$expression instanceof ByteLength && !$expression instanceof Count) {
             return null;
         }
 
@@ -491,9 +500,11 @@ final class Compiler
         $value = $this->variable();
         $measure = $this->variable();
         // a length of what is not a string, a count of what cannot be counted: the rule fails, negated or not
-        [$valid, $measured] = $expression instanceof Length
-            ? ["\\is_string({$value})", "mb_strlen({$value})"]
-            : ["\\is_array({$value}) || {$value} instanceof \\Countable", "\\count({$value})"];
+        [$valid, $measured] = match (true) {
+            $expression instanceof Length => ["\\is_string({$value})", "mb_strlen({$value})"],
+            $expression instanceof ByteLength => ["\\is_string({$value})", "\\strlen({$value})"],
+            default => ["\\is_array({$value}) || {$value} instanceof \\Countable", "\\count({$value})"],
+        };
 
         return [$of[0] . "{$value} = {$of[1]};\nif (!({$valid})) {\n{$fail}\n}\n{$measure} = {$measured};\n", $measure];
     }
@@ -538,7 +549,7 @@ final class Compiler
             return \array_slice($stack, 0, $index + 1);
         }
 
-        $context = '$c->ancestor(' . -$index . ')';
+        $context = self::CONTEXT . '->ancestor(' . -$index . ')';
 
         return [new Slot($context . '->value', $context, $context . '->defined')];
     }

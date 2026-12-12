@@ -49,6 +49,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
+use EugeneErg\Assert\Expressions\ByteLength;
 
 /**
  * @internal
@@ -64,6 +65,7 @@ use stdClass;
 #[UsesClass(Count::class)]
 #[UsesClass(InvalidOperand::class)]
 #[UsesClass(Length::class)]
+#[UsesClass(ByteLength::class)]
 #[UsesClass(Literal::class)]
 #[UsesClass(Operand::class)]
 #[UsesClass(Operands::class)]
@@ -241,6 +243,12 @@ final class AssertTest extends TestCase
             5,
             ['value must be of type string, int given'],
         ];
+
+        yield 'byte length: counts bytes' => [static fn(): Rule => Assert::lessThanOrEqual(Assert::byteLength($v), 3), 'жж', ['byte length of value must be less than or equal to 3']];
+
+        yield 'byte length: holds' => [static fn(): Rule => Assert::lessThanOrEqual(Assert::byteLength($v), 4), 'жж', []];
+
+        yield 'byte length: not a string' => [static fn(): Rule => Assert::lessThan(Assert::byteLength($v), 3), 5, ['value must be of type string, int given']];
 
         yield 'count: array' => [static fn(): Rule => Assert::lessThan(Assert::count($v), 2), [1], []];
 

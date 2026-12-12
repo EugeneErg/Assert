@@ -8,6 +8,7 @@ use Closure;
 use WeakMap;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
+use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
 use EugeneErg\Assert\Expressions\Literal;
 use EugeneErg\Assert\Expressions\Operands;
@@ -42,7 +43,21 @@ final class Assert
      */
     public static function isBuiltin(Predicate $predicate): bool
     {
-        return self::builtins()[$predicate] ?? false;
+        return (self::builtins()[$predicate] ?? false) !== false;
+    }
+
+    /**
+     * The function of a callback built here: the compiler calls it as it is, with no context.
+     *
+     * @internal
+     *
+     * @return null|Closure(mixed): mixed
+     */
+    public static function callbackOf(Predicate $predicate): ?Closure
+    {
+        $test = self::builtins()[$predicate] ?? null;
+
+        return $test instanceof Closure ? $test : null;
     }
 
     /**
@@ -83,6 +98,14 @@ final class Assert
     public static function length(mixed $of): Length
     {
         return new Length(self::expression($of));
+    }
+
+    /**
+     * Number of bytes in a string, as strlen() counts them.
+     */
+    public static function byteLength(mixed $of): ByteLength
+    {
+        return new ByteLength(self::expression($of));
     }
 
     /**
@@ -415,7 +438,7 @@ final class Assert
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => $test($operands->value('value')),
             $expectation,
-        ));
+        ), $test);
     }
 
     // Comparison
@@ -929,19 +952,22 @@ final class Assert
         return $a == $b; // @phpstan-ignore equal.notAllowed (loose comparison is what the caller asked for)
     }
 
-    private static function builtin(Predicate $predicate): Predicate
+    /**
+     * @param null|Closure(mixed): mixed $callback the function of a callback
+     */
+    private static function builtin(Predicate $predicate, ?Closure $callback = null): Predicate
     {
-        self::builtins()[$predicate] = true;
+        self::builtins()[$predicate] = $callback ?? true;
 
         return $predicate;
     }
 
     /**
-     * @return WeakMap<Predicate, bool>
+     * @return WeakMap<Predicate, (Closure(mixed): mixed)|true>
      */
     private static function builtins(): WeakMap
     {
-        /** @var null|WeakMap<Predicate, bool> $builtins */
+        /** @var null|WeakMap<Predicate, (Closure(mixed): mixed)|true> $builtins */
         static $builtins = null;
 
         return $builtins ??= new WeakMap();

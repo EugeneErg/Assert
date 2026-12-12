@@ -52,6 +52,8 @@ use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Shipment;
 use stdClass;
+use EugeneErg\Assert\Expressions\ByteLength;
+use EugeneErg\Assert\Rules\EachKey;
 
 /**
  * @internal
@@ -60,6 +62,8 @@ use stdClass;
 #[CoversClass(Compiled::class)]
 #[CoversClass(Compiler::class)]
 #[CoversClass(Runtime::class)]
+#[UsesClass(ByteLength::class)]
+#[UsesClass(EachKey::class)]
 #[CoversClass(Slot::class)]
 #[UsesClass(Checks::class)]
 #[UsesClass(Chain::class)]
@@ -393,6 +397,27 @@ final class CompiledTest extends TestCase
         yield 'keys' => [static fn(): Rule => Assert::keys(Assert::value())];
     }
 
+    public function testAClosureOfValues(): void
+    {
+        $valid = Assert::compile(Assert::that(Assert::value())->isString()->byteLength()->lessThanOrEqual(2))->closure();
+
+        self::assertTrue($valid('ж'));
+        self::assertFalse($valid('жж1'));
+        self::assertFalse($valid(5));
+    }
+
+    public function testInsideAnotherRule(): void
+    {
+        // the context it is given: of an element, under the data; of a key that is missing
+        $element = Assert::each(Assert::ref('items'), Assert::compile(Assert::lessThan(Assert::value(), Assert::parent(2, 'max'))));
+        $missing = Assert::compile(Assert::exists(Assert::ref('a')));
+
+        self::assertSame([], $element->violations(['max' => 3, 'items' => [1, 2]]));
+        self::assertSame(['items[1] must be less than max'], array_map(static fn(Violation $violation): string => $violation->message, $element->violations(['max' => 2, 'items' => [1, 2]])));
+        self::assertSame([], $missing->check(Context::root(['x' => ['a' => 1]])->child('x')));
+        self::assertNotSame([], $missing->check(Context::root(['x' => ['a' => 1]])->child('y')));
+    }
+
     /**
      * @param Closure(): Rule $rule
      */
@@ -429,7 +454,14 @@ final class CompiledTest extends TestCase
 
         yield 'fallback' => ['fallback', static fn(): Rule => Assert::each(
             Assert::ref('a', 'b'),
-            Assert::all(Assert::callback(Assert::parent(1, 'c'), static fn(mixed $value): bool => true), Assert::exists(Assert::parent(1, 'd'))),
+            Assert::all(Assert::eachKey(Assert::parent(1, 'c'), Assert::isString(Assert::value())), Assert::exists(Assert::parent(1, 'd'))),
+        )];
+
+        yield 'bytes' => ['bytes', static fn(): Rule => Assert::that(Assert::value())->isString()->byteLength()->lessThanOrEqual(64)];
+
+        yield 'callback' => ['callback', static fn(): Rule => Assert::all(
+            Assert::callback(Assert::ref('a'), static fn(mixed $value): bool => $value === 1),
+            Assert::not(Assert::callback(Assert::ref('b'), static fn(mixed $value): bool => $value === 2)),
         )];
 
         yield 'above' => ['above', static fn(): Rule => Assert::all(

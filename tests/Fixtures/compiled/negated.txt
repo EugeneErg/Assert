@@ -1,7 +1,6 @@
-static function (\EugeneErg\Assert\Context $c) use ($o): bool {
-$v0 = $c->value;
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
 $v5 = \EugeneErg\Assert\Compilation\Runtime::path($v0, ['a', 'b']);
-if (!(($c->defined && \EugeneErg\Assert\Compilation\Runtime::defined($v0, ['a', 'b'])))) {
+if (!((($c === null || $c->defined) && \EugeneErg\Assert\Compilation\Runtime::defined($v0, ['a', 'b'])))) {
 goto l3;
 }
 $v6 = \EugeneErg\Assert\Compilation\Runtime::path($v0, ['a', 'b']);

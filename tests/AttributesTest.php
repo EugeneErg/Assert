@@ -59,6 +59,7 @@ use stdClass;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Attributes\Date;
 use EugeneErg\Assert\Attributes\DateFormat;
+use EugeneErg\Assert\Expressions\ByteLength;
 
 /**
  * @internal
@@ -69,6 +70,7 @@ use EugeneErg\Assert\Attributes\DateFormat;
 #[CoversClass(A\Field::class)]
 #[CoversClass(A\Each::class)]
 #[CoversClass(A\Length::class)]
+#[CoversClass(A\ByteLength::class)]
 #[CoversClass(A\Count::class)]
 #[CoversClass(A\NotBlank::class)]
 #[CoversClass(A\NotEmpty::class)]
@@ -87,6 +89,7 @@ use EugeneErg\Assert\Attributes\DateFormat;
 #[UsesClass(Runtime::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(Length::class)]
+#[UsesClass(ByteLength::class)]
 #[UsesClass(AllOf::class)]
 #[UsesClass(Each::class)]
 #[UsesClass(Logic::class)]
@@ -406,6 +409,14 @@ final class AttributesTest extends TestCase
 
         yield 'length, holds' => [static fn(): A\Constraint => new A\Length(2, 3), 'abc', []];
 
+        yield 'bytes' => [static fn(): A\Constraint => new A\ByteLength(2, 3), 'жж', ['byte length of value must be greater than or equal to 2 and less than or equal to 3']];
+
+        yield 'bytes, min' => [static fn(): A\Constraint => new A\ByteLength(min: 2), 'a', ['byte length of value must be greater than or equal to 2']];
+
+        yield 'bytes, max' => [static fn(): A\Constraint => new A\ByteLength(max: 2), 'ж1', ['byte length of value must be less than or equal to 2']];
+
+        yield 'bytes, holds' => [static fn(): A\Constraint => new A\ByteLength(2, 3), 'ж', []];
+
         yield 'count' => [static fn(): A\Constraint => new A\Count(1, 2), [], ['count of value must be greater than or equal to 1 and less than or equal to 2']];
 
         yield 'count, min' => [static fn(): A\Constraint => new A\Count(min: 1), [], ['count of value must be greater than or equal to 1']];
@@ -430,6 +441,13 @@ final class AttributesTest extends TestCase
         $this->expectExceptionObject(new LogicException('Length needs min, max or both.'));
 
         new A\Length();
+    }
+
+    public function testByteLengthNeedsALimit(): void
+    {
+        $this->expectExceptionObject(new LogicException('ByteLength needs min, max or both.'));
+
+        new A\ByteLength();
     }
 
     public function testCountNeedsALimit(): void

@@ -1,15 +1,14 @@
-static function (\EugeneErg\Assert\Context $c) use ($o): bool {
-$v0 = $c->value;
-$v1 = (\is_array($c->ancestor(1)->value) ? ($c->ancestor(1)->value['x'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($c->ancestor(1)->value, 'x'));
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
+$v1 = (\is_array(($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(1)->value) ? (($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(1)->value['x'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read(($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(1)->value, 'x'));
 if (!(\is_string($v1))) {
 return false;
 }
-$v2 = \EugeneErg\Assert\Compilation\Runtime::path($c->ancestor(2)->value, ['x', 'y']);
-if (!(($c->ancestor(2)->defined && \EugeneErg\Assert\Compilation\Runtime::defined($c->ancestor(2)->value, ['x', 'y'])))) {
+$v2 = \EugeneErg\Assert\Compilation\Runtime::path(($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(2)->value, ['x', 'y']);
+if (!((($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(2)->defined && \EugeneErg\Assert\Compilation\Runtime::defined(($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(2)->value, ['x', 'y'])))) {
 return false;
 }
 $v3 = (\is_array($v0) ? ($v0['z'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'z'));
-if (!(($c->defined && (\is_array($v0) ? \array_key_exists('z', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'z'))))) {
+if (!((($c === null || $c->defined) && (\is_array($v0) ? \array_key_exists('z', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'z'))))) {
 return false;
 }
 return true;

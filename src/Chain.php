@@ -7,6 +7,7 @@ namespace EugeneErg\Assert;
 use Closure;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
+use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
 use EugeneErg\Assert\Expressions\Literal;
 use EugeneErg\Assert\Expressions\Ref;
@@ -85,6 +86,14 @@ final readonly class Chain extends Rule
     public function length(): self
     {
         return new self($this->root, new Length($this->subject), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
+     * The next rules check the number of bytes of the subject.
+     */
+    public function byteLength(): self
+    {
+        return new self($this->root, new ByteLength($this->subject), $this->rules, $this->optional, $this->nullable);
     }
 
     /**
