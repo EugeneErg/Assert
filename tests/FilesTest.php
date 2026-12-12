@@ -256,6 +256,23 @@ final class FilesTest extends TestCase
         self::assertSame($pixel, Assert::hydrate(Avatar::class, ['image' => $pixel])->image);
     }
 
+    public function testExtractKeepsFiles(): void
+    {
+        $sent = new Sent(self::PIXEL, 'a.png');
+        $upload = new Upload(null, 1, 'a.png');
+
+        self::assertSame(['image' => $sent], Assert::extract(new Avatar($sent)));
+        self::assertSame(['files' => [$upload], 'file' => $upload], Assert::extract(new class ($upload) {
+            /** @var list<Upload> */
+            public array $files;
+
+            public function __construct(public Upload $file)
+            {
+                $this->files = [$file];
+            }
+        }));
+    }
+
     /**
      * @param Closure(): A\FileSize $attribute
      * @param list<string>          $expected
