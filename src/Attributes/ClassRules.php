@@ -279,10 +279,22 @@ final class ClassRules
                 Assert::instanceOf($subject, $class),
                 $dated ? Assert::isString($subject) : new Sequence(Assert::isString($subject), Assert::any(Assert::dateTime($subject), Assert::date($subject))),
             ),
-            // a class of PHP (DateTimeImmutable) comes as a string: its own attributes check it
-            (new ReflectionClass($class))->isInternal() => null,
+            // a class of PHP (SplFileInfo) or one nothing is built of (an interface) comes as the object itself
+            !self::buildable($class) => Assert::instanceOf($subject, $class),
             default => new Nested($subject, $class),
         };
+    }
+
+    /**
+     * Whether hydrate() builds an object of the class from an array: a class of yours that is not abstract.
+     *
+     * @param class-string $class
+     */
+    private static function buildable(string $class): bool
+    {
+        $reflection = new ReflectionClass($class);
+
+        return !$reflection->isInternal() && $reflection->isInstantiable();
     }
 
     /**
