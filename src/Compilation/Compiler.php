@@ -56,6 +56,9 @@ final class Compiler
     /** the context of the value: the one given, or made only when a rule needs it (most never do) */
     private const string CONTEXT = '($c ??= \EugeneErg\Assert\Context::root($v0))';
 
+    /** @var list<string> variables holding a length or a count: an int */
+    private array $measures = [];
+
     /** @var array<int, array{string, int}> variables holding values already read: by the id of the expression, with the depth they belong to */
     private array $known = [];
 
@@ -66,12 +69,73 @@ final class Compiler
     public static function compile(Rule $rule): array
     {
         $compiler = new self();
-        $body = $compiler->check($rule, [new Slot('$v0', self::CONTEXT, '($c === null || $c->defined)')], false, 'return false;');
+        $body = self::prune($compiler->check($rule, [new Slot('$v0', self::CONTEXT, '($c === null || $c->defined)')], false, 'return false;'));
 
         return [
             "static function (mixed \$v0, ?\\EugeneErg\\Assert\\Context \$c = null) use (\$o): bool {\n{$body}return true;\n}",
             $compiler->objects,
         ];
+    }
+
+    /**
+     * Drops a check already made: where the code runs straight on, past "if (!(X)) { leave }" X holds, and the
+     * same check again cannot fail. A label, where other code may jump in, or a brace, a block in or out,
+     * ends what is known.
+     *
+     * @internal public for its tests
+     */
+    public static function prune(string $code): string
+    {
+        $lines = explode("\n", $code);
+        $kept = [];
+        $proven = [];
+
+        for ($i = 0, $n = \count($lines); $i < $n; ++$i) {
+            $line = $lines[$i] ?? '';
+            $guard = preg_match('/^if \(!\((.+)\)\) \{$/', $line, $match) === 1
+                && preg_match('/^(return false;|goto l\d+;)$/', $lines[$i + 1] ?? '') === 1
+                && ($lines[$i + 2] ?? '') === '}';
+
+            if ($guard) {
+                if (!self::holds($match[1], $proven)) {
+                    array_push($kept, $line, $lines[$i + 1], '}');
+                    $proven[] = $match[1];
+
+                    // an int or a float is a number, as the guards of comparisons ask
+                    if (preg_match('/^\\\is_(?:int|float)\((\$v\d+)\)$/', $match[1], $number) === 1) {
+                        $proven[] = "(\\is_int({$number[1]}) || \\is_float({$number[1]}))";
+                    }
+                }
+
+                $i += 2;
+
+                continue;
+            }
+
+            if (preg_match('/^l\d+:$|[{}]/', $line) === 1) {
+                $proven = [];
+            }
+
+            $kept[] = $line;
+        }
+
+        return implode("\n", $kept);
+    }
+
+    /**
+     * A condition known to hold: proven itself, or "A || ..." with A proven.
+     *
+     * @param list<string> $proven
+     */
+    private static function holds(string $condition, array $proven): bool
+    {
+        foreach ($proven as $fact) {
+            if ($condition === $fact || str_starts_with($condition, $fact . ' || ')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -180,8 +244,7 @@ final class Compiler
             return $this->call($chain, $stack, $negated, $fail);
         }
 
-        $value = $this->variable();
-        $code = $root[0] . "{$value} = {$root[1]};\n";
+        [$code, $value] = $this->held($root);
         $end = $this->label();
         // where the chain lets the value through, it passes; negated, it then fails, as the rule it compiles to
         $skip = $negated ? $fail : "goto {$end};";
@@ -366,18 +429,20 @@ final class Compiler
      *
      * @param array<string, string> $values
      */
-    private function comparable(Predicate $predicate, array $values): string
+    private function comparable(Predicate $predicate, array $values): ?string
     {
         $numbers = [];
 
         foreach ($predicate->operands as $name => $expression) {
-            if (!$expression instanceof Literal || (!\is_int($expression->value) && !\is_float($expression->value))) {
-                $number = $this->at($values, $name);
+            $number = $this->at($values, $name);
+
+            // a literal number, a length or a count: a number already
+            if ((!$expression instanceof Literal || (!\is_int($expression->value) && !\is_float($expression->value))) && !\in_array($number, $this->measures, true)) {
                 $numbers[] = "(\\is_int({$number}) || \\is_float({$number}))";
             }
         }
 
-        return ($numbers === [] ? 'true' : implode(' && ', $numbers)) . ' || ' . self::RUNTIME . '::comparable(' . implode(', ', $values) . ')';
+        return $numbers === [] ? null : implode(' && ', $numbers) . ' || ' . self::RUNTIME . '::comparable(' . implode(', ', $values) . ')';
     }
 
     /**
@@ -497,8 +562,9 @@ final class Compiler
             return null;
         }
 
-        $value = $this->variable();
+        [$code, $value] = $this->held($of);
         $measure = $this->variable();
+        $this->measures[] = $measure;
         // a length of what is not a string, a count of what cannot be counted: the rule fails, negated or not
         [$valid, $measured] = match (true) {
             $expression instanceof Length => ["\\is_string({$value})", "mb_strlen({$value})"],
@@ -506,7 +572,25 @@ final class Compiler
             default => ["\\is_array({$value}) || {$value} instanceof \\Countable", "\\count({$value})"],
         };
 
-        return [$of[0] . "{$value} = {$of[1]};\nif (!({$valid})) {\n{$fail}\n}\n{$measure} = {$measured};\n", $measure];
+        return [$code . "if (!({$valid})) {\n{$fail}\n}\n{$measure} = {$measured};\n", $measure];
+    }
+
+    /**
+     * An operand in a variable: the one that holds it already, or a new one.
+     *
+     * @param array{string, string} $operand the statements before, and the expression
+     *
+     * @return array{string, string} the statements, and the variable
+     */
+    private function held(array $operand): array
+    {
+        if (preg_match('/^\$v\d+$/', $operand[1]) === 1) {
+            return $operand;
+        }
+
+        $value = $this->variable();
+
+        return [$operand[0] . "{$value} = {$operand[1]};\n", $value];
     }
 
     /**

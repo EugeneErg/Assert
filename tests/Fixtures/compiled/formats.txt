@@ -12,25 +12,13 @@ return false;
 if (!(\EugeneErg\Assert\Checks::url($v1, ['ftp', 'sftp']))) {
 return false;
 }
-if (!(\is_string($v0))) {
-return false;
-}
 if (!(\EugeneErg\Assert\Checks::ip($v0, NULL))) {
-return false;
-}
-if (!(\is_string($v0))) {
 return false;
 }
 if (!(\EugeneErg\Assert\Checks::ip($v0, 6))) {
 return false;
 }
-if (!(\is_string($v0))) {
-return false;
-}
 if (!(\EugeneErg\Assert\Checks::dateFormat($v0, 'Y-m-d'))) {
-return false;
-}
-if (!(\is_string($v0))) {
 return false;
 }
 if (!(\EugeneErg\Assert\Checks::date($v0))) {

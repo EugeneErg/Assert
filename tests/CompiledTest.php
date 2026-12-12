@@ -397,6 +397,66 @@ final class CompiledTest extends TestCase
         yield 'keys' => [static fn(): Rule => Assert::keys(Assert::value())];
     }
 
+    #[DataProvider('providePrunesCases')]
+    public function testPrunes(string $code, string $pruned): void
+    {
+        self::assertSame($pruned, Compiler::prune($code));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function providePrunesCases(): iterable
+    {
+        $guard = static fn(string $condition, string $leave = 'return false;'): string => "if (!({$condition})) {\n{$leave}\n}\n";
+
+        yield 'a check made again' => [$guard('A') . $guard('A'), $guard('A')];
+
+        yield 'a check made again, leaving by goto' => [$guard('A', 'goto l3;') . $guard('A', 'goto l4;'), $guard('A', 'goto l3;')];
+
+        yield 'another check' => [$guard('A') . $guard('B'), $guard('A') . $guard('B')];
+
+        yield 'what follows a proven check' => [$guard('A') . $guard('A || B'), $guard('A')];
+
+        yield 'what follows another check' => [$guard('A') . $guard('B || A'), $guard('A') . $guard('B || A')];
+
+        yield 'an int is a number' => [
+            $guard('\is_int($v1)') . $guard('(\is_int($v1) || \is_float($v1)) || R'),
+            $guard('\is_int($v1)'),
+        ];
+
+        yield 'a float is a number' => [
+            $guard('\is_float($v12)') . $guard('(\is_int($v12) || \is_float($v12))'),
+            $guard('\is_float($v12)'),
+        ];
+
+        yield 'an int of an expression' => [
+            $guard('\is_int(f($v1))') . $guard('(\is_int(f($v1)) || \is_float(f($v1)))'),
+            $guard('\is_int(f($v1))') . $guard('(\is_int(f($v1)) || \is_float(f($v1)))'),
+        ];
+
+        yield 'not only an int' => [
+            $guard('x \is_int($v1)') . $guard('(\is_int($v1) || \is_float($v1))'),
+            $guard('x \is_int($v1)') . $guard('(\is_int($v1) || \is_float($v1))'),
+        ];
+
+        yield 'a label: code may jump in' => [$guard('A') . "l1:\n" . $guard('A'), $guard('A') . "l1:\n" . $guard('A')];
+
+        yield 'a block in' => [$guard('A') . 'foreach ($v0 as $v1) {' . "\n" . $guard('A') . "}\n", $guard('A') . 'foreach ($v0 as $v1) {' . "\n" . $guard('A') . "}\n"];
+
+        yield 'a line that only ends as a label' => [$guard('A') . "x l1:\n" . $guard('A'), $guard('A') . "x l1:\n"];
+
+        yield 'not a guard: before it' => ["x if (!(A)) {\nreturn false;\n}\n" . $guard('A'), "x if (!(A)) {\nreturn false;\n}\n" . $guard('A')];
+
+        yield 'not a guard: after it' => ["if (!(A)) { x\nreturn false;\n}\n" . $guard('A'), "if (!(A)) { x\nreturn false;\n}\n" . $guard('A')];
+
+        yield 'not leaving: before' => ["if (!(A)) {\nx return false;\n}\n" . $guard('A'), "if (!(A)) {\nx return false;\n}\n" . $guard('A')];
+
+        yield 'not leaving: after' => ["if (!(A)) {\nreturn false; x\n}\n" . $guard('A'), "if (!(A)) {\nreturn false; x\n}\n" . $guard('A')];
+
+        yield 'not closed' => ["if (!(A)) {\nreturn false;\n} x\n" . $guard('A'), "if (!(A)) {\nreturn false;\n} x\n" . $guard('A')];
+    }
+
     public function testAClosureOfValues(): void
     {
         $valid = Assert::compile(Assert::that(Assert::value())->isString()->byteLength()->lessThanOrEqual(2))->closure();

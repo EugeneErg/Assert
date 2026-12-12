@@ -34,9 +34,17 @@
         "AssignCoalesce": {
             "ignoreSourceCodeByRegex": [".*\\$zones \\?\\?= .*"]
         },
-        // without "!" the result depends on today's date (day overflow), which no test can pin down
+        // without "!" the result depends on today's date (day overflow), which no test can pin down;
+        // an operand that needs statements before it is always in a variable already: held() has none to keep
         "ConcatOperandRemoval": {
-            "ignoreSourceCodeByRegex": [".*createFromFormat\\('!' \\. \\$format.*"]
+            "ignoreSourceCodeByRegex": [".*createFromFormat\\('!' \\. \\$format.*", ".*\\$operand\\[0\\] \\. \"\\{\\$value\\} = .*"]
+        },
+        "Concat": {
+            "ignoreSourceCodeByRegex": [".*\\$operand\\[0\\] \\. \"\\{\\$value\\} = .*"]
+        },
+        // what the compiler writes ends with a variable only when it is one
+        "PregMatchRemoveCaret": {
+            "ignoreSourceCodeByRegex": [".*preg_match\\('/\\^\\\\\\$v\\\\d\\+\\$/', \\$operand\\[1\\]\\).*"]
         }
     },
     "minMsi": 100,

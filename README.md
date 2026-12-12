@@ -233,6 +233,8 @@ $order->violations($data);          // the same violations as $rules
 
 The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks are called as they are; rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
 
+The code is pruned as it is written: a check made already on the same path is not made again, and a length, a count or a proven int needs no number guard before a comparison.
+
 For a hot path, the check as a plain function: no object is made for data that pass.
 
 ```php
