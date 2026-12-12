@@ -23,6 +23,8 @@ use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionType;
 use ReflectionUnionType;
+use Traversable;
+use UnitEnum;
 
 /**
  * Builds an object of a class from data its attributes have passed: the constructor takes the keys by name,
@@ -48,13 +50,100 @@ final class Hydration
     }
 
     /**
+     * The data of an object, as Assert::hydrate() takes them: its public properties at their keys, an object of
+     * a class of yours as its data, a case of an enum as its value (or the name of one with no values), a date in
+     * the format of its attribute (RFC 3339 by default), a collection as an array.
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function extract(object $object): array
+    {
+        $data = self::plain($object, null);
+
+        return \is_array($data) ? $data : get_object_vars($object);
+    }
+
+    /**
+     * @param null|ReflectionProperty $declared the property the value is of, for the format of a date
+     */
+    private static function plain(mixed $value, ?ReflectionProperty $declared): mixed
+    {
+        return match (true) {
+            $value instanceof UnitEnum => $value instanceof BackedEnum ? $value->value : $value->name,
+            $value instanceof DateTimeInterface => $value->format(self::format($declared)),
+            \is_array($value) => array_map(static fn(mixed $element): mixed => self::plain($element, $declared), $value),
+            !\is_object($value) => $value,
+            $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared),
+            (new ReflectionClass($value))->isInternal() => $value,
+            default => self::properties($value),
+        };
+    }
+
+    /**
+     * The elements of a collection at their keys; a key that is a case of an enum, at its value.
+     *
+     * @param Traversable<mixed, mixed> $collection
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function entries(Traversable $collection, ?ReflectionProperty $declared): array
+    {
+        $data = [];
+
+        foreach ($collection as $key => $element) {
+            $plain = self::plain($key, null);
+
+            if (!\is_int($plain) && !\is_string($plain)) {
+                throw new LogicException(\sprintf('A key of %s is no key of an array: %s.', $collection::class, get_debug_type($key)));
+            }
+
+            $data[$plain] = self::plain($element, $declared);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function properties(object $object): array
+    {
+        $keys = ClassRules::keys($object::class);
+        // the public properties set, as seen from outside
+        $values = get_object_vars($object);
+        $data = [];
+
+        foreach ((new ReflectionClass($object::class))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            $name = $property->getName();
+
+            if (\array_key_exists($name, $values)) {
+                $data[$keys[$name] ?? $name] = self::plain($values[$name], $property);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * The format of a date of a property: its #[DateFormat], #[Date], or RFC 3339.
+     */
+    private static function format(?ReflectionProperty $declared): string
+    {
+        foreach ($declared?->getAttributes(DateFormat::class) ?? [] as $attribute) {
+            return $attribute->newInstance()->format;
+        }
+
+        return $declared?->getAttributes(Date::class) === [] || $declared === null ? DateTimeInterface::RFC3339 : 'Y-m-d';
+    }
+
+    /**
      * @param class-string $class
      * @param ?string      $format the format of a date, from #[DateFormat]
      */
     private static function value(string $class, mixed $data, ?string $format = null): mixed
     {
         return match (true) {
-            is_a($class, BackedEnum::class, true) => self::case($class, $data),
+            enum_exists($class) => self::case($class, $data),
             // a class of PHP: a date from its string; the rest as it is
             is_a($class, DateTimeInterface::class, true) && \is_string($data) => self::date($class, $data, $format),
             !\is_array($data) || (new ReflectionClass($class))->isInternal() => $data,
@@ -70,6 +159,7 @@ final class Hydration
     private static function object(string $class, array $data): object
     {
         $reflection = new ReflectionClass($class);
+        $keys = ClassRules::keys($class);
         $arguments = [];
         $taken = [];
         $properties = [];
@@ -80,11 +170,12 @@ final class Hydration
 
         foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
             $name = $parameter->getName();
+            $key = $keys[$name] ?? $name;
             $taken[] = $name;
 
-            if (\array_key_exists($name, $data)) {
+            if (\array_key_exists($key, $data)) {
                 // a promoted parameter: the attributes are the property's
-                $arguments[$name] = self::typed($data[$name], $parameter->getType(), $properties[$name] ?? $parameter, $class);
+                $arguments[$name] = self::typed($data[$key], $parameter->getType(), $properties[$name] ?? $parameter, $class);
             }
         }
 
@@ -93,10 +184,11 @@ final class Hydration
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             $name = $property->getName();
+            $key = $keys[$name] ?? $name;
 
             // a readonly property is the constructor's to set
-            if (!\in_array($name, $taken, true) && !$property->isStatic() && !$property->isReadOnly() && \array_key_exists($name, $data)) {
-                $property->setValue($object, self::typed($data[$name], $property->getType(), $property, $class));
+            if (!\in_array($name, $taken, true) && !$property->isStatic() && !$property->isReadOnly() && \array_key_exists($key, $data)) {
+                $property->setValue($object, self::typed($data[$key], $property->getType(), $property, $class));
             }
         }
 
@@ -206,12 +298,13 @@ final class Hydration
     /**
      * The case of a backed enum whose value the data is, strictly; the data itself when none is.
      *
-     * @param class-string<BackedEnum> $class
+     * @param class-string<UnitEnum> $class
      */
     private static function case(string $class, mixed $data): mixed
     {
         foreach ($class::cases() as $case) {
-            if ($case->value === $data) {
+            // a value, or the name of a case of an enum with no values
+            if (($case instanceof BackedEnum ? $case->value : $case->name) === $data) {
                 return $case;
             }
         }

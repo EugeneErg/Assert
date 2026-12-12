@@ -27,12 +27,14 @@ use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
 use PHPUnit\Framework\Attributes\UsesClass;
+use EugeneErg\Assert\Attributes\ClassRules;
 
 /**
  * Each attribute is the rule of the facade with the same arguments.
  *
  * @internal
  */
+#[UsesClass(ClassRules::class)]
 #[CoversClass(A\Alpha::class)]
 #[CoversClass(A\Alphanumeric::class)]
 #[CoversClass(A\Base64::class)]
