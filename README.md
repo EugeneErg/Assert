@@ -101,7 +101,7 @@ Assert::lessThan($from, $to)->assert();
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
 | Strings | `matchesRegularExpression`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
-| Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with); the size is the operand `fileSize($x)` |
+| Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with: an uploaded file of PSR-7 tells it, one of a framework by `FileNames`, which eugene-erg/assert-symfony and eugene-erg/assert-laravel fill); the size is the operand `fileSize($x)` |
 | Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |
 | Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
 

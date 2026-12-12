@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Tests;
 
 use Closure;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\FileNames;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Tests\Fixtures\Files\Avatar;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Override;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
 use EugeneErg\Assert\Expressions\FileSize;
@@ -51,6 +53,7 @@ use EugeneErg\Assert\Types;
  * @internal
  */
 #[CoversClass(Files::class)]
+#[CoversClass(FileNames::class)]
 #[CoversClass(FileSize::class)]
 #[CoversClass(A\FileSize::class)]
 #[CoversClass(A\MimeType::class)]
@@ -94,6 +97,20 @@ final class FilesTest extends TestCase
     private const string PIXEL = __DIR__ . '/Fixtures/Files/pixel.png';
 
     private const string NOTE = __DIR__ . '/Fixtures/Files/note.TXT';
+
+    #[Override]
+    protected function setUp(): void
+    {
+        // as an adapter of a framework tells the name its files were sent with
+        FileNames::add(static fn(SplFileInfo $file): ?string => $file instanceof Sent ? $file->original : null);
+        FileNames::add(static fn(SplFileInfo $file): ?string => $file instanceof Sent ? 'second.txt' : null);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        FileNames::reset();
+    }
 
     /**
      * @param Closure(): Rule $rule
@@ -195,7 +212,7 @@ final class FilesTest extends TestCase
 
         yield 'extension: not of the path' => [static fn(): Rule => Assert::extension($v, ['png']), new Sent(self::PIXEL, 'photo.jpg'), ['value must be a file with the extension png']];
 
-        yield 'extension: no name it was sent with' => [static fn(): Rule => Assert::extension($v, ['png']), new Sent(self::PIXEL, null), []];
+        yield 'extension: a name the next reader tells' => [static fn(): Rule => Assert::extension($v, ['txt']), new Sent(self::PIXEL, null), []];
 
         yield 'extension: an upload' => [static fn(): Rule => Assert::extension($v, ['png']), new Upload(null, null, 'a.png'), []];
 
@@ -254,6 +271,13 @@ final class FilesTest extends TestCase
         $pixel = new SplFileInfo(self::PIXEL);
 
         self::assertSame($pixel, Assert::hydrate(Avatar::class, ['image' => $pixel])->image);
+    }
+
+    public function testNoReaderNoNameItWasSentWith(): void
+    {
+        FileNames::reset();
+
+        self::assertSame([], Assert::extension(Assert::value(), ['png'])->violations(new Sent(self::PIXEL, 'photo.jpg')));
     }
 
     public function testExtractKeepsFiles(): void
