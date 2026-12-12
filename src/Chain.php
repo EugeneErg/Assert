@@ -6,6 +6,7 @@ namespace EugeneErg\Assert;
 
 use Closure;
 use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\FileSize;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
@@ -97,6 +98,14 @@ final readonly class Chain extends Rule
     }
 
     /**
+     * The next rules check the size of the subject, a file, in bytes.
+     */
+    public function fileSize(): self
+    {
+        return new self($this->root, new FileSize($this->subject), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
      * The next rules check the number of elements of the subject.
      */
     public function count(): self
@@ -140,6 +149,22 @@ final readonly class Chain extends Rule
     public function email(bool $unicode = false): self
     {
         return $this->rule(Assert::email($this->subject, $unicode));
+    }
+
+    /**
+     * @param non-empty-list<string> $types
+     */
+    public function mimeType(array $types): self
+    {
+        return $this->rule(Assert::mimeType($this->subject, $types));
+    }
+
+    /**
+     * @param non-empty-list<string> $extensions
+     */
+    public function extension(array $extensions): self
+    {
+        return $this->rule(Assert::extension($this->subject, $extensions));
     }
 
     public function uuid(): self

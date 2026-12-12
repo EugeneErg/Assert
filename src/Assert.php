@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace EugeneErg\Assert;
 
 use Closure;
+use Psr\Http\Message\UploadedFileInterface;
+use SplFileInfo;
 use WeakMap;
 use EugeneErg\Assert\Expressions\Count;
+use EugeneErg\Assert\Expressions\FileSize;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
@@ -106,6 +109,14 @@ final class Assert
     public static function byteLength(mixed $of): ByteLength
     {
         return new ByteLength(self::expression($of));
+    }
+
+    /**
+     * Size of a file in bytes: an SplFileInfo (an uploaded file of Symfony or Laravel) or an uploaded file of PSR-7.
+     */
+    public static function fileSize(mixed $of): FileSize
+    {
+        return new FileSize(self::expression($of));
     }
 
     /**
@@ -873,6 +884,55 @@ final class Assert
             'contain no duplicates',
             ['value' => Guards::type('array')],
         ));
+    }
+
+    /**
+     * A file whose content is of one of the media types: "image/png", or "image/*" for every image. The type is
+     * told by the content (ext-fileinfo), not by the name or what the client said.
+     *
+     * @param non-empty-list<string> $types
+     */
+    public static function mimeType(mixed $subject, array $types): Predicate
+    {
+        return new Predicate(
+            'mimeType',
+            ['value' => self::expression($subject)],
+            static function (Operands $operands) use ($types): bool {
+                /** @var SplFileInfo|UploadedFileInterface $file the guard passed */
+                $file = $operands->value('value');
+                $type = Files::type($file);
+
+                return $type !== null && Files::typeIn($type, $types);
+            },
+            'be a file of type {types}',
+            ['value' => Guards::file()],
+            ['types' => $types],
+            static fn(): array => ['types' => implode(', ', $types)],
+        );
+    }
+
+    /**
+     * A file whose name ends with one of the extensions, without the dot: "jpg"; case does not matter. An uploaded
+     * file is told by the name it was sent with.
+     *
+     * @param non-empty-list<string> $extensions
+     */
+    public static function extension(mixed $subject, array $extensions): Predicate
+    {
+        return new Predicate(
+            'extension',
+            ['value' => self::expression($subject)],
+            static function (Operands $operands) use ($extensions): bool {
+                /** @var SplFileInfo|UploadedFileInterface $file the guard passed */
+                $file = $operands->value('value');
+
+                return Files::extensionIn(Files::name($file), $extensions);
+            },
+            'be a file with the extension {extensions}',
+            ['value' => Guards::file()],
+            ['extensions' => $extensions],
+            static fn(): array => ['extensions' => implode(', ', $extensions)],
+        );
     }
 
     /**

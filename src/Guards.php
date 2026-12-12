@@ -130,6 +130,16 @@ final class Guards
         };
     }
 
+    /**
+     * A file: an SplFileInfo or an uploaded file of PSR-7.
+     *
+     * @return Closure(mixed): ?Message
+     */
+    public static function file(): Closure
+    {
+        return static fn(mixed $value): ?Message => Files::is($value) ? null : new Message('be a file, {given} given', ['given' => get_debug_type($value)]);
+    }
+
     public static function mismatch(string $expected, mixed $value): Message
     {
         return new Message('be of type {expected}, {given} given', ['expected' => $expected, 'given' => get_debug_type($value)]);

@@ -21,10 +21,13 @@
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
-        "phpunit/phpunit": "^12.5"
+        "phpunit/phpunit": "^12.5",
+        "psr/http-message": "^2.0"
     },
     "suggest": {
-        "eugeneerg/collections": "Assert::attributes() checks the elements of its collections in properties"
+        "eugeneerg/collections": "Assert::attributes() checks the elements of its collections in properties",
+        "ext-fileinfo": "Assert::mimeType() tells the type of a file by its content",
+        "psr/http-message": "the rules of files take its uploaded files, as they take an SplFileInfo"
     },
     "autoload-dev": {
         "psr-4": {
