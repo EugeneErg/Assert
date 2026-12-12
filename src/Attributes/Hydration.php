@@ -9,6 +9,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Files;
 use EugeneErg\Collections\CollectionShape;
 use EugeneErg\Collections\Exception\CollectionException;
 use EugeneErg\Collections\Hydrator;
@@ -74,7 +75,8 @@ final class Hydration
             \is_array($value) => array_map(static fn(mixed $element): mixed => self::plain($element, $declared), $value),
             !\is_object($value) => $value,
             $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared),
-            (new ReflectionClass($value))->isInternal() => $value,
+            // a file is data as it is: an uploaded file of Symfony or PSR-7 is no class of PHP
+            (new ReflectionClass($value))->isInternal() || Files::is($value) => $value,
             default => self::properties($value),
         };
     }

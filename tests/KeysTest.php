@@ -71,6 +71,7 @@ use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Files;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -125,6 +126,7 @@ use EugeneErg\Assert\Types;
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(ValidationException::class)]
+#[UsesClass(Files::class)]
 final class KeysTest extends TestCase
 {
     private const array CUSTOMER = [
