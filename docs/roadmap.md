@@ -23,6 +23,12 @@ The working plan. Done items move to the changelog of a release.
 - [ ] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class.
 - [ ] Attributes compiled faster: now ~3× a chain written by hand (each property checks that it exists, arrays take defaults).
 
+## HTTP and the document of routes (assert-http, the adapters, assert-open-api)
+
+- [ ] The document of routes: the adapters read the routes of Symfony and Laravel into the descriptions the bridge makes operations of (`{id?}` as two paths, security from `#[IsGranted]`, middleware and configuration), a command writes the document.
+- [ ] Cleanup before it: the rule "this Reply is declared" in one place, `Responds::accepts($data, $status)` in assert-http, used by both adapters and the bridge; the `Reply` of Laravel only writes, its check a class of its own with its dependencies injected; `AssertServiceProvider::config()` no longer public.
+- [ ] A response without `#[Responds]` taken from the return type of the controller (`public function show(): OrderView`, or `Reply<OrderView>` by PHPDoc), as Scramble guesses responses; a declared `#[Responds]` wins, and the check in debug stays.
+
 ## Later, if asked
 
 - Write the compiled code to a file for opcache instead of `eval`; collect violations in the compiled code too.
