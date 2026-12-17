@@ -27,7 +27,10 @@ The working plan. Done items move to the changelog of a release.
 
 - [ ] The document of routes: the adapters read the routes of Symfony and Laravel into the descriptions the bridge makes operations of (`{id?}` as two paths, security from `#[IsGranted]`, middleware and configuration), a command writes the document.
 - [ ] Cleanup before it: the rule "this Reply is declared" in one place, `Responds::accepts($data, $status)` in assert-http, used by both adapters and the bridge; the `Reply` of Laravel only writes, its check a class of its own with its dependencies injected; `AssertServiceProvider::config()` no longer public.
-- [ ] A response without `#[Responds]` taken from the return type of the controller (`public function show(): OrderView`, or `Reply<OrderView>` by PHPDoc), as Scramble guesses responses; a declared `#[Responds]` wins, and the check in debug stays.
+- [ ] The answer in the type of the action: `public function show(ShowOrder $query): OrderView` answers 200 with it, PHP keeps it so (no check in debug); `#[Status(201)]` on the method for a class of data shared, on the class for a class of an answer only (`#[Status(202)] final class Queued`); `void` with `#[Status(204)]`; `Reply` and `#[Responds]` stay for a status chosen at run time. The adapters take the object a controller returns (Symfony `kernel.view`, Laravel by its `ControllerDispatcher` and `CallableDispatcher`).
+- [ ] 4xx as exceptions: an interface `Failure` (a static `status()`, `problem()`) and an abstract exception; the document takes them from `@throws` of the action (complete under the checked exceptions of PHPStan), the adapters write any `Failure` as a Problem and leave other exceptions alone.
+- [ ] `assert:openapi --base legacy.json`: the document of the routes over a document of the old ones (Scramble's, or one by hand), for an application that moves route by route.
+- Not done, on purpose: reading `FormRequest::rules()` and `JsonResource` of Laravel into the document. It is the field of Scramble, and a reading with losses (rules that depend on the request, resources that need a model) would let the document lie, which is what this library is against. The way in for an old application is to live beside it route by route and `--base`.
 
 ## Later, if asked
 
