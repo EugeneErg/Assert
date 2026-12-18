@@ -13,7 +13,7 @@ parameters:
     ignoreErrors:
         # the tests give regex() broken patterns on purpose: eugene-erg/regular-expression sees them
         -
-            identifiers: [regularExpression.framework.invalid, regularExpression.framework.lookaround.impossible]
+            identifier: regularExpression.framework.invalid
             path: tests/*
 
     treatPhpDocTypesAsCertain: false
