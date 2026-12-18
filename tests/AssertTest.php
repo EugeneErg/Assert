@@ -50,6 +50,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
 use EugeneErg\Assert\Expressions\ByteLength;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * @internal
@@ -59,6 +60,7 @@ use EugeneErg\Assert\Expressions\ByteLength;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(Checks::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Context::class)]
@@ -408,6 +410,10 @@ final class AssertTest extends TestCase
 
         yield 'not empty' => [static fn(): Rule => Assert::not(Assert::empty($v)), '', ['value must not be empty']];
 
+        yield 'notEmpty' => [static fn(): Rule => Assert::notEmpty($v), '', ['value must not be empty']];
+
+        yield 'notEmpty: holds' => [static fn(): Rule => Assert::notEmpty($v), 'a', []];
+
         yield 'callback: holds' => [static fn(): Rule => Assert::callback($v, static fn(mixed $value): bool => $value === 2, 'be two'), 2, []];
 
         yield 'callback: fails' => [static fn(): Rule => Assert::callback($v, static fn(mixed $value): bool => $value === 2, 'be two'), 3, ['value must be two']];
@@ -426,24 +432,24 @@ final class AssertTest extends TestCase
     {
         $v = Assert::value();
 
-        yield 'matches: holds' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'), 'abc', []];
+        yield 'matches: holds' => [static fn(): Rule => Assert::regex($v, '/^a/'), 'abc', []];
 
-        yield 'matches: fails' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'), 'bc', ['value must match "/^a/"']];
+        yield 'matches: fails' => [static fn(): Rule => Assert::regex($v, '/^a/'), 'bc', ['value must match "/^a/"']];
 
         yield 'matches: subject is not a string' => [
-            static fn(): Rule => Assert::matchesRegularExpression($v, '/^a/'),
+            static fn(): Rule => Assert::regex($v, '/^a/'),
             5,
             ['value must be of type string, int given'],
         ];
 
         yield 'matches: invalid pattern' => [
-            static fn(): Rule => Assert::matchesRegularExpression($v, '/^a'),
+            static fn(): Rule => Assert::regex($v, '/^a'),
             'abc',
             ['"/^a" must be a valid regular expression (No ending delimiter \'/\' found)'],
         ];
 
         yield 'matches: pattern is not a string' => [
-            static fn(): Rule => Assert::matchesRegularExpression($v, 5),
+            static fn(): Rule => Assert::regex($v, 5),
             'abc',
             ['5 must be of type string, int given'],
         ];
@@ -1034,11 +1040,11 @@ final class AssertTest extends TestCase
 
         yield 'between, reference' => [Assert::between($v, $x, 10), ['value', 'to', 'from']];
 
-        yield 'pattern, literal' => [Assert::matchesRegularExpression($v, '/a/'), ['value']];
+        yield 'pattern, literal' => [Assert::regex($v, '/a/'), ['value']];
 
-        yield 'pattern, broken literal' => [Assert::matchesRegularExpression($v, '/a'), ['value', 'pattern']];
+        yield 'pattern, broken literal' => [Assert::regex($v, '/a'), ['value', 'pattern']];
 
-        yield 'pattern, reference' => [Assert::matchesRegularExpression($v, $x), ['value', 'pattern']];
+        yield 'pattern, reference' => [Assert::regex($v, $x), ['value', 'pattern']];
 
         yield 'choices, literal' => [Assert::in($v, ['a']), []];
 
@@ -1102,7 +1108,7 @@ final class AssertTest extends TestCase
 
         yield 'length' => [static fn(): Rule => Assert::lessThan(Assert::length($v), 5), 1, '{subject} must be of type {expected}, {given} given', ['subject' => 'value', 'expected' => 'string', 'given' => 'int']];
 
-        yield 'regular expression' => [static fn(): Rule => Assert::matchesRegularExpression($v, '/a'), 'a', '{subject} must be a valid regular expression ({error})', ['subject' => '"/a"', 'error' => "No ending delimiter '/' found"]];
+        yield 'regular expression' => [static fn(): Rule => Assert::regex($v, '/a'), 'a', '{subject} must be a valid regular expression ({error})', ['subject' => '"/a"', 'error' => "No ending delimiter '/' found"]];
 
         yield 'class' => [static fn(): Rule => Assert::isA($v, 'Nope'), 1, '{subject} must be an existing class, interface or enum', ['subject' => '"Nope"']];
 

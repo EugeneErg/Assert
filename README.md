@@ -4,7 +4,7 @@ Composable, reusable validation rules for PHP 8.3+.
 
 **Documentation:** https://eugeneerg.github.io/assert-docs/: guides, every rule with its message, recipes.
 
-- **Chains for the common case.** `Assert::key('email')->isString()->matchesRegularExpression('/@/')`, with `optional()`, `nullable()`, `length()` and `count()`.
+- **Chains for the common case.** `Assert::key('email')->isString()->regex('/@/')`, with `optional()`, `nullable()`, `length()` and `count()`.
 - **One entry point for everything else.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
 - **References between fields.** Compare `min` with `max`, or an item with a limit two levels up.
 - **Negation done once, correctly.** `not()` flips any rule, including `all`, `any`, `each` and `some` (by De Morgan's laws). Type preconditions are never negated: `not(lessThan(x, 5))` still rejects `null`.
@@ -99,7 +99,7 @@ Assert::lessThan($from, $to)->assert();
 | Values | `equal` (strict by default), `in`, `empty`, `callback` |
 | Comparison | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between` |
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
-| Strings | `matchesRegularExpression`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
+| Strings | `regex`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
 | Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with: an uploaded file of PSR-7 tells it, one of a framework by `FileNames`, which eugene-erg/assert-symfony and eugene-erg/assert-laravel fill); the size is the operand `fileSize($x)` |
 | Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |

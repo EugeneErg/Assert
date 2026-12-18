@@ -7,7 +7,6 @@ namespace EugeneErg\Assert;
 use Closure;
 use Psr\Http\Message\UploadedFileInterface;
 use SplFileInfo;
-use WeakMap;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\FileSize;
 use EugeneErg\Assert\Expressions\Expression;
@@ -24,6 +23,7 @@ use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
+use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\When;
 
@@ -38,30 +38,6 @@ use EugeneErg\Assert\Rules\When;
 final class Assert
 {
     // Expressions
-
-    /**
-     * Whether a predicate was built here: the compiler writes those as code, by their code.
-     *
-     * @internal
-     */
-    public static function isBuiltin(Predicate $predicate): bool
-    {
-        return (self::builtins()[$predicate] ?? false) !== false;
-    }
-
-    /**
-     * The function of a callback built here: the compiler calls it as it is, with no context.
-     *
-     * @internal
-     *
-     * @return null|Closure(mixed): mixed
-     */
-    public static function callbackOf(Predicate $predicate): ?Closure
-    {
-        $test = self::builtins()[$predicate] ?? null;
-
-        return $test instanceof Closure ? $test : null;
-    }
 
     /**
      * The rule with its check written as plain PHP code: many times faster on valid data, same violations.
@@ -184,7 +160,7 @@ final class Assert
 
     /**
      * A chain of rules about a key of the value being checked:
-     * Assert::key('email')->isString()->matchesRegularExpression('/@/').
+     * Assert::key('email')->isString()->regex('/@/').
      */
     public static function key(int|string $key, int|string ...$path): Chain
     {
@@ -453,6 +429,14 @@ final class Assert
     }
 
     /**
+     * Not empty: the negation of {@see self::empty()}, its violations those of empty() negated.
+     */
+    public static function notEmpty(mixed $subject): Rule
+    {
+        return self::not(self::empty($subject));
+    }
+
+    /**
      * @param Closure(mixed): bool $test
      * @param string               $expectation completes "<subject> must ...", e.g. "be a prime number"
      */
@@ -509,10 +493,10 @@ final class Assert
 
     // Strings
 
-    public static function matchesRegularExpression(mixed $subject, mixed $pattern): Predicate
+    public static function regex(mixed $subject, mixed $pattern): Predicate
     {
         return self::builtin(new Predicate(
-            'matchesRegularExpression',
+            'regex',
             ['value' => self::expression($subject), 'pattern' => self::expression($pattern)],
             static fn(Operands $operands): bool => preg_match($operands->string('pattern'), $operands->string('value')) === 1,
             'match {pattern}',
@@ -1031,19 +1015,6 @@ final class Assert
      */
     private static function builtin(Predicate $predicate, ?Closure $callback = null): Predicate
     {
-        self::builtins()[$predicate] = $callback ?? true;
-
-        return $predicate;
-    }
-
-    /**
-     * @return WeakMap<Predicate, (Closure(mixed): mixed)|true>
-     */
-    private static function builtins(): WeakMap
-    {
-        /** @var null|WeakMap<Predicate, (Closure(mixed): mixed)|true> $builtins */
-        static $builtins = null;
-
-        return $builtins ??= new WeakMap();
+        return Builtins::mark($predicate, $callback);
     }
 }

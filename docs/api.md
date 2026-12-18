@@ -6,11 +6,11 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 
 | Promised | Notes |
 |---|---|
-| `Assert`: every public static method, its parameters and their defaults | `Assert::isBuiltin()` is `@internal` |
+| `Assert`: every public static method, its parameters and their defaults | |
 | `Chain`: every public method; the properties `root`, `subject`, `rules`, `optional`, `nullable` | read by the bridges |
 | `Rule::validate()`, `Rule::violations()`, `Rule::assert()` | |
 | `Compiled` (`Assert::compile()`), its property `rule` | the generated code itself is not promised: it changes as the compiler learns |
-| `Violation`: properties, constants `ANY`, `SOME`, `INVALID` | |
+| `Violation`: properties, constants `ANY`, `SOME`, `INVALID` | the subject lies at `path`; `paths` holds the other arguments that name a value |
 | `ValidationException` and its `violations` | |
 | Codes of violations: the names of the facade's methods (`type` for `is*`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
 | Message templates in English, their placeholders (`{subject}`, `{expected}`, `{given}`...) | wording fixes are not breaking; a placeholder removed is |
@@ -31,7 +31,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 
 ## Internal
 
-`Compilation\*`, `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Attributes\ClassRules`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
+`Compilation\*` (with `Builtins`), `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Attributes\ClassRules`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
 
 ## What a minor release may do
 

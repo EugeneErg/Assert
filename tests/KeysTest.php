@@ -72,6 +72,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Files;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -86,6 +87,7 @@ use EugeneErg\Assert\Files;
 #[CoversClass(Hydration::class)]
 #[CoversMethod(Assert::class, 'extract')]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(Constraint::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(Date::class)]

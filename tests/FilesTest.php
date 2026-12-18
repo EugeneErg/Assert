@@ -48,6 +48,7 @@ use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * @internal
@@ -66,6 +67,7 @@ use EugeneErg\Assert\Types;
 #[CoversMethod(Chain::class, 'extension')]
 #[CoversMethod(Guards::class, 'file')]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(ClassRules::class)]
 #[UsesClass(Hydration::class)]
 #[UsesClass(Chain::class)]

@@ -11,7 +11,7 @@ use EugeneErg\Assert\Rule;
 use Override;
 
 /**
- * Matches the pattern of PCRE, with its delimiters: {@see Assert::matchesRegularExpression()}.
+ * Matches the pattern of PCRE, with its delimiters: {@see Assert::regex()}.
  */
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
 final readonly class Regex extends Constraint
@@ -23,6 +23,6 @@ final readonly class Regex extends Constraint
     #[Override]
     public function rule(Expression $subject): Rule
     {
-        return Assert::matchesRegularExpression($subject, self::operand($this->pattern));
+        return Assert::regex($subject, self::operand($this->pattern));
     }
 }
