@@ -13,6 +13,7 @@
         }
     },
     "require-dev": {
+        "eugene-erg/regular-expression": "^3.1",
         "eugeneerg/collections": "^1.4",
         "friendsofphp/php-cs-fixer": "^3.95",
         "infection/infection": "^0.31",
@@ -27,7 +28,8 @@
     "suggest": {
         "eugeneerg/collections": "Assert::attributes() checks the elements of its collections in properties",
         "ext-fileinfo": "Assert::mimeType() tells the type of a file by its content",
-        "psr/http-message": "the rules of files take its uploaded files, as they take an SplFileInfo"
+        "psr/http-message": "the rules of files take its uploaded files, as they take an SplFileInfo",
+        "eugene-erg/regular-expression": "an {example} of a pattern in messages of regex(): a string it matches"
     },
     "autoload-dev": {
         "psr-4": {
