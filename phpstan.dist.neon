@@ -10,6 +10,11 @@ parameters:
         # read by the type inference test with the extension on
         - tests/PHPStan/data
     tmpDir: var/phpstan
+    ignoreErrors:
+        # the tests give regex() broken patterns on purpose: eugene-erg/regular-expression sees them
+        -
+            identifier: regularExpression.framework.invalid
+            path: tests/*
 
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: true

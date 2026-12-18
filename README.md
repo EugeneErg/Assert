@@ -210,6 +210,15 @@ $formatter = $formatter->withNames(['items.*.qty' => 'quantity', 'email' => 'e-m
 // with 'quantity' => 'количество' in the dictionary: "количество должно быть меньше 5"
 ```
 
+A pattern means little to the person who typed the value. With eugene-erg/regular-expression installed (it is suggested, not required), a template of `regex()` may say `{example}`: the simplest string the pattern matches.
+
+```php
+$formatter = new DictionaryFormatter(['en' => ['{subject} must match {pattern}' => '{subject} must look like {example}']]);
+// Assert::key('sku')->regex('/^[A-Z]{3}-\d{4}$/'): "sku must look like AAA-0000"
+```
+
+`{example}` is empty where there is none: the library not installed, the rule negated, a pattern nothing matches. The English template stays `match {pattern}`; an example is yours to choose, since "AAA-0000" passes a pattern of codes of currencies and is none.
+
 For machine translation into any language, extend `Messages\TemplateFormatter` and translate the template in `translate()`; eugene-erg/assert-icu-i18n-translator does it with eugene-erg/icu-i18n-translator.
 
 ## PHPStan

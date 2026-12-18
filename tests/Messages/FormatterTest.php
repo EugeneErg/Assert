@@ -10,6 +10,7 @@ use EugeneErg\Assert\Messages\TemplateFormatter;
 use EugeneErg\Assert\Violation;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -115,6 +116,35 @@ final class FormatterTest extends TestCase
         $violation = new Violation('c', [], 'x must be less than 5', [], false, [], '{subject} must be less than {limit}', ['subject' => 'x', 'limit' => '5'], ['other' => ['x']]);
 
         self::assertSame('x must be less than 5', $formatter->format($violation, 'en'));
+    }
+
+    #[DataProvider('provideAnExampleOfAPatternCases')]
+    public function testAnExampleOfAPattern(string $pattern, bool $negated, string $expected): void
+    {
+        $violation = new Violation('regex', [], 'value must match ' . $pattern, ['value' => 'x', 'pattern' => $pattern], $negated, [], '{subject} must look like {example}', ['subject' => 'value', 'pattern' => $pattern]);
+
+        self::assertSame($expected, (new DictionaryFormatter())->format($violation, 'en'));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string}>
+     */
+    public static function provideAnExampleOfAPatternCases(): iterable
+    {
+        yield 'the simplest string it matches' => ['/^[A-Z]{3}-\d{4}$/', false, 'value must look like AAA-0000'];
+
+        yield 'none of a negated rule' => ['/^[A-Z]{3}-\d{4}$/', true, 'value must look like '];
+
+        yield 'none of a pattern nothing matches' => ['/a(?!a)a/', false, 'value must look like '];
+
+        yield 'none of a pattern PCRE refuses' => ['/(/', false, 'value must look like '];
+    }
+
+    public function testNoExampleOfAnotherRule(): void
+    {
+        $violation = new Violation('equal', [], 'value must be x', ['pattern' => '/a/'], template: '{subject} must be like {example}', arguments: ['subject' => 'value']);
+
+        self::assertSame('value must be like {example}', (new DictionaryFormatter())->format($violation, 'en'));
     }
 
     public function testTheSubjectNamedByItsPath(): void

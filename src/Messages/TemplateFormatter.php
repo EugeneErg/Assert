@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Messages;
 
 use EugeneErg\Assert\Violation;
+use EugeneErg\RegularExpression\Generation\StringGenerator;
+use EugeneErg\RegularExpression\RegularExpression;
+use EugeneErg\RegularExpression\RegularExpressionException;
 use Override;
 
 /**
@@ -36,7 +39,7 @@ abstract class TemplateFormatter implements MessageFormatter
     final public function format(Violation $violation, string $locale): string
     {
         if ($violation->alternatives === []) {
-            return $this->translate($violation->template, $this->name($violation, $locale), $locale);
+            return $this->translate($violation->template, $this->name($violation, $locale) + self::example($violation), $locale);
         }
 
         return $this->join(array_map(
@@ -84,6 +87,34 @@ abstract class TemplateFormatter implements MessageFormatter
         }
 
         return $arguments;
+    }
+
+    /**
+     * {example} of a violation of regex(): the simplest string its pattern matches, by eugene-erg/regular-expression,
+     * for a template of yours ("{subject} must look like {example}") that a person reads better than a pattern.
+     * Empty where there is none: the library not installed, the rule negated (an example would show what is
+     * refused), a pattern no string matches or PCRE does not compile.
+     *
+     * @return array{example?: string}
+     */
+    private static function example(Violation $violation): array
+    {
+        $pattern = $violation->parameters['pattern'] ?? null;
+
+        if ($violation->code !== 'regex' || !\is_string($pattern)) {
+            return [];
+        }
+
+        return ['example' => $violation->negated || !class_exists(StringGenerator::class) ? '' : self::simplest($pattern)];
+    }
+
+    private static function simplest(string $pattern): string
+    {
+        try {
+            return (new StringGenerator())->simplest(RegularExpression::fromPattern($pattern));
+        } catch (RegularExpressionException) {
+            return '';
+        }
     }
 
     /**
