@@ -63,6 +63,7 @@ use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Attributes\Date;
 use EugeneErg\Assert\Attributes\DateFormat;
 use EugeneErg\Assert\Expressions\ByteLength;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * @internal
@@ -116,6 +117,7 @@ use EugeneErg\Assert\Expressions\ByteLength;
 #[UsesClass(TypeChecks::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 final class AttributesTest extends TestCase
 {
     use CompiledAssertions;

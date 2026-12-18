@@ -66,6 +66,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Violation;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * Data that passes the attributes of a class becomes an object of it.
@@ -75,6 +76,7 @@ use EugeneErg\Assert\Violation;
 #[CoversClass(Hydration::class)]
 #[CoversMethod(Assert::class, 'hydrate')]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(ClassRules::class)]
 #[UsesClass(Constraint::class)]
 #[UsesClass(Count::class)]

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Compilation;
 
 use Closure;
-use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Attributes\ClassRules;
@@ -355,7 +354,7 @@ final class Compiler
      */
     private function predicate(Predicate $predicate, array $stack, bool $negated, string $fail): ?string
     {
-        if (!Assert::isBuiltin($predicate)) {
+        if (!Builtins::has($predicate)) {
             return null;
         }
 
@@ -400,10 +399,10 @@ final class Compiler
             'multipleOf' => [$this->divisible($predicate, $values), self::CHECKS . "::multipleOf({$value}, {$this->at($values, 'divisor')})"],
             'unique' => ["\\is_array({$value})", self::CHECKS . "::unique({$value})"],
             // the function itself, as the predicate calls it: anything but false holds, anything but true fails negated
-            'callback' => ($callback = Assert::callbackOf($predicate)) === null
+            'callback' => ($callback = Builtins::callbackOf($predicate)) === null
                 ? null
                 : [null, $this->object($callback) . "({$value}) " . ($negated ? '=== true' : '!== false')],
-            'matchesRegularExpression' => self::validPattern($predicate) ? ["\\is_string({$value})", "preg_match({$this->at($values, 'pattern')}, {$value}) === 1"] : null,
+            'regex' => self::validPattern($predicate) ? ["\\is_string({$value})", "preg_match({$this->at($values, 'pattern')}, {$value}) === 1"] : null,
             default => ($names = Checks::OPTIONS[$predicate->code] ?? null) === null
                 ? null
                 : ["\\is_string({$value})", $this->format($predicate->code, $names, $value, $options)],

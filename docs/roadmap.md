@@ -25,12 +25,7 @@ The working plan. Done items move to the changelog of a release.
 
 ## HTTP and the document of routes (assert-http, the adapters, assert-open-api)
 
-- [ ] The document of routes: the adapters read the routes of Symfony and Laravel into the descriptions the bridge makes operations of (`{id?}` as two paths, security from `#[IsGranted]`, middleware and configuration), a command writes the document.
-- [ ] Cleanup before it: the rule "this Reply is declared" in one place, `Responds::accepts($data, $status)` in assert-http, used by both adapters and the bridge; the `Reply` of Laravel only writes, its check a class of its own with its dependencies injected; `AssertServiceProvider::config()` no longer public.
-- [ ] The answer in the type of the action: `public function show(ShowOrder $query): OrderView` answers 200 with it, PHP keeps it so (no check in debug); `#[Status(201)]` on the method for a class of data shared, on the class for a class of an answer only (`#[Status(202)] final class Queued`); `void` with `#[Status(204)]`; `Reply` and `#[Responds]` stay for a status chosen at run time. The adapters take the object a controller returns (Symfony `kernel.view`, Laravel by its `ControllerDispatcher` and `CallableDispatcher`).
-- [ ] 4xx as exceptions: an interface `Failure` (a static `status()`, `problem()`) and an abstract exception; the document takes them from `@throws` of the action (complete under the checked exceptions of PHPStan), the adapters write any `Failure` as a Problem and leave other exceptions alone.
-- [ ] `assert:openapi --base legacy.json`: the document of the routes over a document of the old ones (Scramble's, or one by hand), for an application that moves route by route.
-- Not done, on purpose: reading `FormRequest::rules()` and `JsonResource` of Laravel into the document. It is the field of Scramble, and a reading with losses (rules that depend on the request, resources that need a model) would let the document lie, which is what this library is against. The way in for an old application is to live beside it route by route and `--base`.
+Done: the document of routes from Symfony and Laravel (`assert:openapi`, `--check`, `--base` over an older document), the answer in the type of the action with `#[Status]`, 4xx as `Failure` exceptions from `@throws`, access from `#[IsGranted]` and `access_control`, from all middleware of a route in Laravel. Not done, on purpose: reading `FormRequest::rules()` and `JsonResource` of Laravel into the document (a reading with losses would let the document lie).
 
 ## Later, if asked
 
@@ -41,7 +36,8 @@ The working plan. Done items move to the changelog of a release.
 - [x] Renaming the facade: decided against (the namespaces differ; the clash is only in a file that imports both).
 - [x] Review the public API: what is promised is in [api.md](api.md); helpers used only inside are `@internal`.
 - Check backward compatibility in CI against the last tag (roave/backward-compatibility-check), from 1.0 on: decided, set up with the 1.0 tag.
-- [ ] Violations take ~2 KB each, Symfony's ~0.8 KB. Measured: `paths` ~590 B, `arguments` ~470 B, `parameters` ~380 B, `message` ~130 B. Only `paths` repeating `path` is to be dropped (−380 B for rules without references); reaching Symfony needs messages built on demand, an API change not worth it.
+- [x] Violations take ~2 KB each, Symfony's ~0.8 KB. Measured: `paths` ~590 B, `arguments` ~470 B, `parameters` ~380 B, `message` ~130 B. `paths` no longer repeats `path` as `subject`; reaching Symfony needs messages built on demand, an API change not worth it.
+- [x] The facade without what only the compiler uses (`isBuiltin()`, `callbackOf()`, now `Compilation\Builtins`); `matchesRegularExpression()` is `regex()`, as its attribute `#[Regex]`; `notEmpty()` on the facade too.
 
 ## Known limits
 

@@ -21,7 +21,7 @@ use Override;
 /**
  * Rules about one subject, written as a chain:
  *
- *     Assert::key('email')->isString()->matchesRegularExpression('/@/')
+ *     Assert::key('email')->isString()->regex('/@/')
  *     Assert::key('name')->optional()->isString()->length()->between(1, 100)
  *
  * The rules are checked in order and the chain stops at the first that fails.
@@ -466,7 +466,7 @@ final readonly class Chain extends Rule
 
     public function notEmpty(): self
     {
-        return $this->rule(Assert::not(Assert::empty($this->subject)));
+        return $this->rule(Assert::notEmpty($this->subject));
     }
 
     /**
@@ -502,9 +502,9 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::between($this->subject, $from, $to, $fromInclusive, $toInclusive));
     }
 
-    public function matchesRegularExpression(mixed $pattern): self
+    public function regex(mixed $pattern): self
     {
-        return $this->rule(Assert::matchesRegularExpression($this->subject, $pattern));
+        return $this->rule(Assert::regex($this->subject, $pattern));
     }
 
     public function isRegularExpression(): self

@@ -76,7 +76,7 @@ final class PredicateTest extends TestCase
             'be at most {limit}',
         );
 
-        self::assertSame(['subject' => ['a'], 'value' => ['a'], 'limit' => ['b']], self::only($rule->check(Context::root(['a' => 1, 'b' => 0])))->paths);
+        self::assertSame(['value' => ['a'], 'limit' => ['b']], self::only($rule->check(Context::root(['a' => 1, 'b' => 0])))->paths);
     }
 
     public function testDetails(): void
@@ -103,7 +103,7 @@ final class PredicateTest extends TestCase
 
         self::assertSame('{subject} must be greater than {zero}', $failed->template);
         self::assertSame(['subject' => 'n', 'value' => 'n', 'zero' => '0'], $failed->arguments);
-        self::assertSame(['subject' => ['n'], 'value' => ['n']], $failed->paths);
+        self::assertSame(['value' => ['n']], $failed->paths);
         self::assertSame('{subject} must not be greater than {zero}', $negated->template);
         self::assertSame('{subject} must be a number', $invalid->template);
         self::assertSame(['subject' => 'n'], $invalid->arguments);

@@ -46,6 +46,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
 use EugeneErg\Assert\Expressions\ByteLength;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * @internal
@@ -57,6 +58,7 @@ use EugeneErg\Assert\Expressions\ByteLength;
 #[CoversClass(Chain::class)]
 #[UsesClass(Checks::class)]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(InvalidOperand::class)]
@@ -169,7 +171,7 @@ final class ChainTest extends TestCase
 
         yield 'between, exclusive' => [static fn(): Rule => Assert::key('x')->between(1, 3, false, false), ['x' => 3], ['x must be greater than 1 and less than 3']];
 
-        yield 'matchesRegularExpression' => [static fn(): Rule => Assert::key('x')->matchesRegularExpression('/a/'), ['x' => 'b'], ['x must match "/a/"']];
+        yield 'regex' => [static fn(): Rule => Assert::key('x')->regex('/a/'), ['x' => 'b'], ['x must match "/a/"']];
 
         yield 'keys' => [static fn(): Rule => Assert::key('u')->keys(['id'], ['name']), ['u' => ['x' => 1]], ['u.id must exist', 'u.x must not exist']];
 
@@ -277,7 +279,7 @@ final class ChainTest extends TestCase
      */
     public static function provideChains(): iterable
     {
-        $email = static fn(): Rule => Assert::key('email')->isString()->matchesRegularExpression('/@/');
+        $email = static fn(): Rule => Assert::key('email')->isString()->regex('/@/');
 
         yield 'chain holds' => [$email, ['email' => 'a@b'], []];
 

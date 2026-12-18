@@ -54,11 +54,13 @@ use EugeneErg\Assert\Tests\Fixtures\Attributes\Shipment;
 use stdClass;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Rules\EachKey;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * @internal
  */
 #[CoversClass(Assert::class)]
+#[CoversClass(Builtins::class)]
 #[CoversClass(Compiled::class)]
 #[CoversClass(Compiler::class)]
 #[CoversClass(Runtime::class)]
@@ -307,7 +309,7 @@ final class CompiledTest extends TestCase
             Assert::lessThan(Assert::count($value()), 1),
         )];
 
-        yield 'a pattern' => [static fn(): Rule => Assert::matchesRegularExpression($value(), '/a/')];
+        yield 'a pattern' => [static fn(): Rule => Assert::regex($value(), '/a/')];
 
         yield 'logic' => [static fn(): Rule => Assert::any(
             Assert::not(Assert::isNull($value())),
@@ -390,9 +392,9 @@ final class CompiledTest extends TestCase
 
         yield 'one of choices from the data' => [static fn(): Rule => Assert::in(Assert::value(), Assert::ref('a'))];
 
-        yield 'a pattern from the data' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), Assert::ref('a'))];
+        yield 'a pattern from the data' => [static fn(): Rule => Assert::regex(Assert::value(), Assert::ref('a'))];
 
-        yield 'an invalid pattern' => [static fn(): Rule => Assert::matchesRegularExpression(Assert::value(), '/(/')];
+        yield 'an invalid pattern' => [static fn(): Rule => Assert::regex(Assert::value(), '/(/')];
 
         yield 'keys' => [static fn(): Rule => Assert::keys(Assert::value())];
     }
@@ -499,7 +501,7 @@ final class CompiledTest extends TestCase
             Assert::key('id')->isString()->length()->between(1, 36),
             Assert::key('maxQty')->nullable()->isInteger()->greaterThanOrEqual(Assert::ref('minQty')),
             Assert::key('lines')->optional()->isArray()->each(Assert::all(
-                Assert::key('sku')->matchesRegularExpression('/^[A-Z]+$/'),
+                Assert::key('sku')->regex('/^[A-Z]+$/'),
                 Assert::key('qty')->between(1, Assert::parent(2, 'maxQty'), false, false),
             )),
         )];

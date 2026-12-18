@@ -28,6 +28,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
 use PHPUnit\Framework\Attributes\UsesClass;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * Each attribute is the rule of the facade with the same arguments.
@@ -85,6 +86,7 @@ use EugeneErg\Assert\Attributes\ClassRules;
 #[CoversClass(A\Url::class)]
 #[CoversClass(A\Uuid::class)]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Field::class)]
 #[UsesClass(Chain::class)]
@@ -285,9 +287,9 @@ final class AttributeRulesTest extends TestCase
 
         yield 'new A\In(new A\Field(\'list\')) on 1' => [static fn(): A\Constraint => new A\In(new Field('list')), static fn(Ref $v): Rule => Assert::in($v, Assert::ref('list')), 1];
 
-        yield 'new A\Regex(\'/^b/\') on \'ab\'' => [static fn(): A\Constraint => new A\Regex('/^b/'), static fn(Ref $v): Rule => Assert::matchesRegularExpression($v, '/^b/'), 'ab'];
+        yield 'new A\Regex(\'/^b/\') on \'ab\'' => [static fn(): A\Constraint => new A\Regex('/^b/'), static fn(Ref $v): Rule => Assert::regex($v, '/^b/'), 'ab'];
 
-        yield 'new A\Regex(new A\Field(\'p\')) on \'ab\'' => [static fn(): A\Constraint => new A\Regex(new Field('p')), static fn(Ref $v): Rule => Assert::matchesRegularExpression($v, Assert::ref('p')), 'ab'];
+        yield 'new A\Regex(new A\Field(\'p\')) on \'ab\'' => [static fn(): A\Constraint => new A\Regex(new Field('p')), static fn(Ref $v): Rule => Assert::regex($v, Assert::ref('p')), 'ab'];
     }
 
     /**

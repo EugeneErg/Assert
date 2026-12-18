@@ -46,6 +46,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Checks;
+use EugeneErg\Assert\Compilation\Builtins;
 
 /**
  * Collections of eugeneerg/collections in properties: an array they are built from is checked element by element,
@@ -57,6 +58,7 @@ use EugeneErg\Assert\Checks;
 #[CoversClass(EachKey::class)]
 #[CoversMethod(Assert::class, 'eachKey')]
 #[UsesClass(Assert::class)]
+#[UsesClass(Builtins::class)]
 #[UsesClass(Length::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Compiler::class)]

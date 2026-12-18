@@ -112,9 +112,17 @@ final class FormatterTest extends TestCase
     public function testAPathWithoutAnArgumentIsIgnored(): void
     {
         $formatter = (new DictionaryFormatter())->withNames(['x' => 'name']);
-        $violation = new Violation('c', ['x'], 'x must be less than 5', [], false, [], '{subject} must be less than {limit}', ['subject' => 'x', 'limit' => '5'], ['other' => ['x']]);
+        $violation = new Violation('c', [], 'x must be less than 5', [], false, [], '{subject} must be less than {limit}', ['subject' => 'x', 'limit' => '5'], ['other' => ['x']]);
 
         self::assertSame('x must be less than 5', $formatter->format($violation, 'en'));
+    }
+
+    public function testTheSubjectNamedByItsPath(): void
+    {
+        $formatter = (new DictionaryFormatter())->withNames(['x' => 'name']);
+        $violation = new Violation('c', ['x'], 'x must be less than 5', [], false, [], '{subject} must be less than {limit}', ['subject' => 'x', 'limit' => '5']);
+
+        self::assertSame('name must be less than 5', $formatter->format($violation, 'en'));
     }
 
     public function testWithNamesKeepsTheOriginal(): void

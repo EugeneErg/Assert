@@ -44,7 +44,7 @@ $assert = Assert::all(
     Assert::key('minQty')->isInteger(),
     Assert::key('maxQty')->isInteger()->greaterThanOrEqual(Assert::ref('minQty')),
     Assert::key('lines')->isArray()->each(Assert::all(
-        Assert::key('sku')->isString()->matchesRegularExpression('/^[A-Z0-9-]+$/'),
+        Assert::key('sku')->isString()->regex('/^[A-Z0-9-]+$/'),
         Assert::key('qty')->isInteger()->between(1, Assert::parent(2, 'maxQty')),
     )),
 );

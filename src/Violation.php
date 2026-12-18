@@ -27,7 +27,8 @@ final readonly class Violation
      * @param list<list<self>>                $alternatives for {@see self::ANY}: the failed alternatives, each as its own violations
      * @param null|string                     $template     the message with {name} placeholders, for translation; the message itself when null
      * @param array<string, string>           $arguments    the text of each placeholder of the template
-     * @param array<string, list<int|string>> $paths        where in the data the arguments that name a value lie, by argument
+     * @param array<string, list<int|string>> $paths        where in the data the other arguments that name a value lie, by
+     *                                                      argument: the subject lies at $path
      */
     public function __construct(
         public string $code,
@@ -61,7 +62,7 @@ final readonly class Violation
             [],
             $message->template,
             $message->arguments,
-            ($path === [] ? [] : ['subject' => $path]) + $paths,
+            $paths,
         );
     }
 

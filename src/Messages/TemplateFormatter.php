@@ -75,7 +75,7 @@ abstract class TemplateFormatter implements MessageFormatter
     {
         $arguments = $violation->arguments;
 
-        foreach ($violation->paths as $argument => $path) {
+        foreach (($violation->path === [] ? [] : ['subject' => $violation->path]) + $violation->paths as $argument => $path) {
             $name = $this->nameOf($path);
 
             if ($name !== null && \array_key_exists($argument, $arguments)) {
