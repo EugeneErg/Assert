@@ -6,6 +6,5 @@ $v2 = \strlen($v0);
 if (!(($v2 <=> 64) <= 0)) {
 return false;
 }
-l1:
 return true;
 }

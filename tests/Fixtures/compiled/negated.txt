@@ -39,7 +39,7 @@ goto l11;
 }
 goto l1;
 l11:
-if (!is_iterable($v0)) {
+if (!(is_iterable($v0))) {
 goto l12;
 }
 foreach ($v0 as $v13 => $v14) {

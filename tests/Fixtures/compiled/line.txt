@@ -1,0 +1,40 @@
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
+if (!\is_array($v0) && !$v0 instanceof \EugeneErg\Assert\Tests\Fixtures\Attributes\Line) {
+return false;
+}
+$v1 = \is_array($v0) ? $v0 + ['limit' => 100] : $v0;
+$v2 = (\is_array($v1) ? ($v1['sku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'sku'));
+if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('sku', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'sku'))))) {
+return false;
+}
+if (!(\is_string($v2))) {
+return false;
+}
+if (!(preg_match('/^[A-Z0-9-]+$/', $v2) === 1)) {
+return false;
+}
+$v7 = (\is_array($v1) ? ($v1['qty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'qty'));
+if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('qty', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'qty'))))) {
+return false;
+}
+if (!(\is_int($v7))) {
+return false;
+}
+if (!(($v7 <=> 0) > 0)) {
+return false;
+}
+$v13 = (\is_array($v1) ? ($v1['limit'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'limit'));
+if (!((\is_int($v7) || \is_float($v7)) && (\is_int($v13) || \is_float($v13)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v7, $v13))) {
+return false;
+}
+if (!(($v7 <=> $v13) <= 0)) {
+return false;
+}
+if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('limit', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'limit'))))) {
+return false;
+}
+if (!(\is_int($v13))) {
+return false;
+}
+return true;
+}

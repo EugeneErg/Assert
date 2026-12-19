@@ -19,6 +19,10 @@
         "LogicalNot": {
             "ignoreSourceCodeByRegex": [".*if \\(!\\\\is_array\\(\\$value\\)\\) \\{.*"]
         },
+        // preg_replace_callback() gives null only on a bad pattern, and the pattern is fixed: the cast is for the analyser
+        "CastString": {
+            "ignoreSourceCodeByRegex": [".*\\(string\\) preg_replace_callback\\(.*"]
+        },
         // the groups of a time are numeric strings: PHP counts with them the same, the casts are for the analyser
         "CastInt": {
             "ignoreSourceCodeByRegex": [".*\\(int\\) \\$parts\\['(offsetHour|hour)'\\].*"]
