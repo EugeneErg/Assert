@@ -7,7 +7,6 @@ $v3 = mb_strlen($v1);
 if (!(($v3 <=> 1) >= 0 && ($v3 <=> 36) <= 0)) {
 return false;
 }
-l2:
 $v4 = (\is_array($v0) ? ($v0['maxQty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'maxQty'));
 if ($v4 === null) {
 goto l5;
@@ -30,11 +29,7 @@ goto l8;
 if (!(\is_array($v7))) {
 return false;
 }
-$v9 = (\is_array($v0) ? ($v0['lines'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'lines'));
-if (!is_iterable($v9)) {
-return false;
-}
-foreach ($v9 as $v10 => $v11) {
+foreach ($v7 as $v10 => $v11) {
 $v12 = (\is_array($v11) ? ($v11['sku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v11, 'sku'));
 if (!(\is_string($v12))) {
 return false;
@@ -42,7 +37,6 @@ return false;
 if (!(preg_match('/^[A-Z]+$/', $v12) === 1)) {
 return false;
 }
-l13:
 $v14 = (\is_array($v11) ? ($v11['qty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v11, 'qty'));
 $v16 = (\is_array($v0) ? ($v0['maxQty'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'maxQty'));
 if (!((\is_int($v14) || \is_float($v14)) && (\is_int($v16) || \is_float($v16)) || \EugeneErg\Assert\Compilation\Runtime::comparable($v14, 1, $v16))) {
@@ -51,7 +45,6 @@ return false;
 if (!(($v14 <=> 1) > 0 && ($v14 <=> $v16) < 0)) {
 return false;
 }
-l15:
 }
 l8:
 return true;

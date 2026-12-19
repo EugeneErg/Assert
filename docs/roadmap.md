@@ -20,8 +20,8 @@ The working plan. Done items move to the changelog of a release.
 ## Next
 
 - [x] Attributes on DTOs: one per rule, types and defaults of properties as rules, `Field` for another property, nested and self-holding classes; compiled in place.
-- [ ] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class.
-- [ ] Attributes compiled faster: now ~3× a chain written by hand (each property checks that it exists, arrays take defaults).
+- [x] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class (`DtoPrinter`).
+- [x] Attributes compiled faster: ~1.4× a chain written by hand, was ~2.7× (a key read once, reads nothing uses and labels nothing jumps to dropped, an array not copied when the class has no defaults). What is left is the check that each property exists, which a chain does not make.
 
 ## HTTP and the document of routes (assert-http, the adapters, assert-open-api)
 

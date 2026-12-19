@@ -58,6 +58,9 @@ final class Compiler
     /** @var list<string> variables holding a length or a count: an int */
     private array $measures = [];
 
+    /** a read of a key into a variable, as read() writes it: the variable, and the read */
+    private const string READ = '/^(\$v\d+) = (\(\\\is_array\(\$v\d+\) \? \(\$v\d+\[[^\]]+\] \?\? null\) : \\\EugeneErg\\\Assert\\\Compilation\\\Runtime::read\(\$v\d+, [^)]+\)\));$/';
+
     /** @var array<int, array{string, int}> variables holding values already read: by the id of the expression, with the depth they belong to */
     private array $known = [];
 
@@ -77,28 +80,60 @@ final class Compiler
     }
 
     /**
-     * Drops a check already made: where the code runs straight on, past "if (!(X)) { leave }" X holds, and the
-     * same check again cannot fail. A label, where other code may jump in, or a brace, a block in or out,
-     * ends what is known.
+     * Drops what is done already: where the code runs straight on, past "if (!(X)) { leave }" X holds, and the
+     * same check again cannot fail; a key read again is the variable it was read into; a key read into a variable
+     * nothing uses is not read. A label code jumps to, where it may come in, or a brace, a block in or out, ends what
+     * is known; a label nothing jumps to is dropped.
      *
      * @internal public for its tests
      */
     public static function prune(string $code): string
     {
-        $lines = explode("\n", $code);
+        // a label nothing jumps to is no place code comes in from
+        preg_match_all('/goto (l\d+);/', $code, $targets);
+        $lines = array_values(array_filter(
+            explode("\n", $code),
+            static fn(string $line): bool => preg_match('/^(l\d+):$/', $line, $label) !== 1 || \in_array($label[1], $targets[1], true),
+        ));
         $kept = [];
         $proven = [];
 
+        /** @var array<string, string> $read the variable each read of a key went into */
+        $read = [];
+
+        /** @var array<string, string> $same a variable of a read made already: the one it repeats */
+        $same = [];
+
         for ($i = 0, $n = \count($lines); $i < $n; ++$i) {
-            $line = $lines[$i] ?? '';
+            $line = self::renamed($lines[$i] ?? '', $same);
+
+            if (preg_match(self::READ, $line, $match) === 1) {
+                if (isset($read[$match[2]])) {
+                    $same[$match[1]] = $read[$match[2]];
+
+                    continue;
+                }
+
+                $read[$match[2]] = $match[1];
+                $kept[] = $line;
+
+                continue;
+            }
+
+            $next = self::renamed($lines[$i + 1] ?? '', $same);
             $guard = preg_match('/^if \(!\((.+)\)\) \{$/', $line, $match) === 1
-                && preg_match('/^(return false;|goto l\d+;)$/', $lines[$i + 1] ?? '') === 1
+                && preg_match('/^(return false;|goto l\d+;)$/', $next) === 1
                 && ($lines[$i + 2] ?? '') === '}';
 
             if ($guard) {
                 if (!self::holds($match[1], $proven)) {
-                    array_push($kept, $line, $lines[$i + 1], '}');
+                    array_push($kept, $line, $next, '}');
                     $proven[] = $match[1];
+
+                    // an array is iterable, as the guard of each asks
+                    if (preg_match('/^\\\is_array\((\$v\d+)\)$/', $match[1], $array) === 1) {
+                        $proven[] = "is_iterable({$array[1]})";
+                    }
 
                     // an int or a float is a number, as the guards of comparisons ask
                     if (preg_match('/^\\\is_(?:int|float)\((\$v\d+)\)$/', $match[1], $number) === 1) {
@@ -113,12 +148,54 @@ final class Compiler
 
             if (preg_match('/^l\d+:$|[{}]/', $line) === 1) {
                 $proven = [];
+                $read = [];
             }
 
             $kept[] = $line;
         }
 
+        // a read dropped may leave the one it read from unused
+        do {
+            $count = \count($kept);
+            $kept = self::used($kept);
+        } while (\count($kept) < $count);
+
         return implode("\n", $kept);
+    }
+
+    /**
+     * A line with the variables of repeated reads put as the reads they repeat.
+     *
+     * @param array<string, string> $same
+     */
+    private static function renamed(string $line, array $same): string
+    {
+        return $same === [] ? $line : (string) preg_replace_callback(
+            '/\$v\d+\b/',
+            static fn(array $variable): string => $same[$variable[0]] ?? $variable[0],
+            $line,
+        );
+    }
+
+    /**
+     * The lines without a read into a variable no other line uses: reading has no effect but its value.
+     *
+     * @param list<string> $lines
+     *
+     * @return list<string>
+     */
+    private static function used(array $lines): array
+    {
+        $code = implode("\n", $lines);
+        $used = [];
+
+        foreach ($lines as $line) {
+            if (preg_match(self::READ, $line, $match) !== 1 || preg_match_all('/\\' . $match[1] . '\b/', $code) > 1) {
+                $used[] = $line;
+            }
+        }
+
+        return $used;
     }
 
     /**
@@ -276,7 +353,7 @@ final class Compiler
         $key = $this->variable();
         $element = $this->variable();
         $inner = [...$base, new Slot($element, "{$node->context}->element(\\is_int({$key}) || \\is_string({$key}) ? {$key} : 0, {$element})", 'true')];
-        $code .= "if (!is_iterable({$node->value})) {\n{$fail}\n}\n";
+        $code .= "if (!(is_iterable({$node->value}))) {\n{$fail}\n}\n";
 
         if ($each->some === $negated) {
             return $code . "foreach ({$node->value} as {$key} => {$element}) {\n" . $this->check($each->rule, $inner, $negated, $fail) . "}\n";
@@ -334,11 +411,15 @@ final class Compiler
             return $code;
         }
 
-        // an array lacks what has a default
-        $value = $this->variable();
-        $code .= "{$value} = \\is_array({$node->value}) ? {$node->value} + " . $this->literal(ClassRules::defaults($nested->class)) . " : {$node->value};\n";
-        // the same node with another value: a reference up from inside counts from it
-        $base[\count($base) - 1] = new Slot($value, "{$node->context}->with({$value})", $node->defined);
+        $defaults = ClassRules::defaults($nested->class);
+
+        if ($defaults !== []) {
+            // an array lacks what has a default
+            $value = $this->variable();
+            $code .= "{$value} = \\is_array({$node->value}) ? {$node->value} + " . $this->literal($defaults) . " : {$node->value};\n";
+            // the same node with another value: a reference up from inside counts from it
+            $base[\count($base) - 1] = new Slot($value, "{$node->context}->with({$value})", $node->defined);
+        }
 
         $this->classes[$nested->class] = true;
         $code .= $this->check($rule, $base, $negated, $fail);

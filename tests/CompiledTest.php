@@ -442,11 +442,15 @@ final class CompiledTest extends TestCase
             $guard('x \is_int($v1)') . $guard('(\is_int($v1) || \is_float($v1))'),
         ];
 
-        yield 'a label: code may jump in' => [$guard('A') . "l1:\n" . $guard('A'), $guard('A') . "l1:\n" . $guard('A')];
+        yield 'a label: code may jump in' => [$guard('A') . "goto l1;\nl1:\n" . $guard('A'), $guard('A') . "goto l1;\nl1:\n" . $guard('A')];
+
+        yield 'a label nothing jumps to' => [$guard('A') . "goto l12;\nl1:\n" . $guard('A'), $guard('A') . "goto l12;\n"];
 
         yield 'a block in' => [$guard('A') . 'foreach ($v0 as $v1) {' . "\n" . $guard('A') . "}\n", $guard('A') . 'foreach ($v0 as $v1) {' . "\n" . $guard('A') . "}\n"];
 
         yield 'a line that only ends as a label' => [$guard('A') . "x l1:\n" . $guard('A'), $guard('A') . "x l1:\n"];
+
+        yield 'a line that only starts as a label' => [$guard('A') . "l1: x\n" . $guard('A'), $guard('A') . "l1: x\n"];
 
         yield 'not a guard: before it' => ["x if (!(A)) {\nreturn false;\n}\n" . $guard('A'), "x if (!(A)) {\nreturn false;\n}\n" . $guard('A')];
 
@@ -457,6 +461,71 @@ final class CompiledTest extends TestCase
         yield 'not leaving: after' => ["if (!(A)) {\nreturn false; x\n}\n" . $guard('A'), "if (!(A)) {\nreturn false; x\n}\n" . $guard('A')];
 
         yield 'not closed' => ["if (!(A)) {\nreturn false;\n} x\n" . $guard('A'), "if (!(A)) {\nreturn false;\n} x\n" . $guard('A')];
+
+        $read = static fn(string $into, string $from, string $key = "'a'"): string => "{$into} = (\\is_array({$from}) ? ({$from}[{$key}] ?? null) : \\EugeneErg\\Assert\\Compilation\\Runtime::read({$from}, {$key}));\n";
+
+        yield 'a key read again' => [
+            $read('$v1', '$v0') . $guard('\is_string($v1)') . $read('$v2', '$v0') . $guard('\is_string($v2)') . $guard('f($v2)', 'goto l$v2;'),
+            $read('$v1', '$v0') . $guard('\is_string($v1)') . $guard('f($v1)', 'goto l$v1;'),
+        ];
+
+        yield 'another key' => [
+            $read('$v1', '$v0') . $read('$v2', '$v0', "'b'") . $guard('f($v1, $v2)'),
+            $read('$v1', '$v0') . $read('$v2', '$v0', "'b'") . $guard('f($v1, $v2)'),
+        ];
+
+        yield 'a key of another value' => [
+            $read('$v2', '$v0') . $read('$v3', '$v1') . $guard('f($v2, $v3)'),
+            $read('$v2', '$v0') . $read('$v3', '$v1') . $guard('f($v2, $v3)'),
+        ];
+
+        yield 'a key read again past a label' => [
+            $read('$v1', '$v0') . $guard('f($v1)', 'goto l9;') . "l9:\n" . $read('$v2', '$v0') . $guard('f($v2)'),
+            $read('$v1', '$v0') . $guard('f($v1)', 'goto l9;') . "l9:\n" . $read('$v2', '$v0') . $guard('f($v2)'),
+        ];
+
+        yield 'a key read again in a block' => [
+            $read('$v1', '$v0') . $guard('f($v1)') . "{\n" . $read('$v2', '$v0') . $guard('f($v2)') . "}\n",
+            $read('$v1', '$v0') . $guard('f($v1)') . "{\n" . $read('$v2', '$v0') . $guard('f($v2)') . "}\n",
+        ];
+
+        yield 'a key of a key read again' => [
+            $read('$v1', '$v0') . $read('$v2', '$v0') . $read('$v3', '$v2', "'b'") . $guard('f($v1, $v3)'),
+            $read('$v1', '$v0') . $read('$v3', '$v1', "'b'") . $guard('f($v1, $v3)'),
+        ];
+
+        yield 'a key nothing uses' => [$read('$v1', '$v0') . $guard('A'), $guard('A')];
+
+        yield 'a key of a key nothing uses' => [
+            $read('$v1', '$v0') . $read('$v2', '$v1', "'b'") . $read('$v3', '$v2', "'c'") . $guard('A'),
+            $guard('A'),
+        ];
+
+        yield 'not only a read' => ["\$v1 = g() + {$read('$v1', '$v0')}" . $guard('A'), "\$v1 = g() + {$read('$v1', '$v0')}" . $guard('A')];
+
+        yield 'an array is iterable' => [
+            $guard('\is_array($v3)') . $guard('is_iterable($v3)') . $guard('is_iterable($v4)'),
+            $guard('\is_array($v3)') . $guard('is_iterable($v4)'),
+        ];
+
+        yield 'an array of an expression' => [
+            $guard('\is_array(f($v3))') . $guard('is_iterable($v3)'),
+            $guard('\is_array(f($v3))') . $guard('is_iterable($v3)'),
+        ];
+
+        yield 'not only an array' => [
+            $guard('x \is_array($v3)') . $guard('is_iterable($v3)'),
+            $guard('x \is_array($v3)') . $guard('is_iterable($v3)'),
+        ];
+    }
+
+    public function testADefaultOfAClass(): void
+    {
+        // the limit missing is the default, 100
+        $valid = Assert::compile(Assert::attributes(Line::class))->closure();
+
+        self::assertTrue($valid(['sku' => 'A', 'qty' => 50]));
+        self::assertFalse($valid(['sku' => 'A', 'qty' => 101]));
     }
 
     public function testAClosureOfValues(): void
@@ -518,6 +587,8 @@ final class CompiledTest extends TestCase
             Assert::ref('a', 'b'),
             Assert::all(Assert::eachKey(Assert::parent(1, 'c'), Assert::isString(Assert::value())), Assert::exists(Assert::parent(1, 'd'))),
         )];
+
+        yield 'a class' => ['line', static fn(): Rule => Assert::attributes(Line::class)];
 
         yield 'bytes' => ['bytes', static fn(): Rule => Assert::that(Assert::value())->isString()->byteLength()->lessThanOrEqual(64)];
 

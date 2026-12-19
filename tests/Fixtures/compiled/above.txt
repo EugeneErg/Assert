@@ -7,7 +7,6 @@ $v2 = \EugeneErg\Assert\Compilation\Runtime::path(($c ??= \EugeneErg\Assert\Cont
 if (!((($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(2)->defined && \EugeneErg\Assert\Compilation\Runtime::defined(($c ??= \EugeneErg\Assert\Context::root($v0))->ancestor(2)->value, ['x', 'y'])))) {
 return false;
 }
-$v3 = (\is_array($v0) ? ($v0['z'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v0, 'z'));
 if (!((($c === null || $c->defined) && (\is_array($v0) ? \array_key_exists('z', $v0) : \EugeneErg\Assert\Compilation\Runtime::has($v0, 'z'))))) {
 return false;
 }
