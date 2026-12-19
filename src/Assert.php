@@ -168,7 +168,7 @@ final class Assert
     }
 
     /**
-     * A chain of rules about any subject: Assert::that(Assert::value())->isInteger()->greaterThan(0).
+     * A chain of rules about any subject: Assert::that(Assert::value())->isInt()->greaterThan(0).
      */
     public static function that(mixed $subject): Chain
     {
@@ -282,7 +282,7 @@ final class Assert
         return self::type($subject, 'string');
     }
 
-    public static function isInteger(mixed $subject): Predicate
+    public static function isInt(mixed $subject): Predicate
     {
         return self::type($subject, 'int');
     }
@@ -505,10 +505,10 @@ final class Assert
         ));
     }
 
-    public static function isRegularExpression(mixed $subject): Predicate
+    public static function isRegex(mixed $subject): Predicate
     {
         return self::builtin(new Predicate(
-            'isRegularExpression',
+            'isRegex',
             ['value' => self::expression($subject)],
             static fn(Operands $operands): bool => Guards::regularExpressionError($operands->string('value')) === null,
             'be a valid regular expression',

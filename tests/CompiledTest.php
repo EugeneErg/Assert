@@ -224,7 +224,7 @@ final class CompiledTest extends TestCase
             [['a', []], ['abc', ['length of value must be less than 2']]],
         ];
 
-        yield 'a chain over a literal' => [static fn(): Rule => Assert::that(5)->isInteger(), [[null, []]]];
+        yield 'a chain over a literal' => [static fn(): Rule => Assert::that(5)->isInt(), [[null, []]]];
 
         yield 'a literal list with a float' => [
             static fn(): Rule => Assert::in(Assert::value(), [1, 1.5]),
@@ -277,7 +277,7 @@ final class CompiledTest extends TestCase
 
         yield 'types' => [static fn(): Rule => Assert::all(
             Assert::isString($value()),
-            Assert::isInteger($value()),
+            Assert::isInt($value()),
             Assert::isFloat($value()),
             Assert::isBool($value()),
             Assert::isNull($value()),
@@ -568,7 +568,7 @@ final class CompiledTest extends TestCase
     {
         yield 'order' => ['order', static fn(): Rule => Assert::all(
             Assert::key('id')->isString()->length()->between(1, 36),
-            Assert::key('maxQty')->nullable()->isInteger()->greaterThanOrEqual(Assert::ref('minQty')),
+            Assert::key('maxQty')->nullable()->isInt()->greaterThanOrEqual(Assert::ref('minQty')),
             Assert::key('lines')->optional()->isArray()->each(Assert::all(
                 Assert::key('sku')->regex('/^[A-Z]+$/'),
                 Assert::key('qty')->between(1, Assert::parent(2, 'maxQty'), false, false),
@@ -579,7 +579,7 @@ final class CompiledTest extends TestCase
             Assert::when(Assert::exists(Assert::ref('a', 'b')), Assert::equal(Assert::ref('a', 'b'), 'x'), Assert::empty(Assert::value())),
             Assert::when(Assert::isNull(Assert::value()), Assert::lessThan(Assert::count(Assert::value()), 2)),
             Assert::any(Assert::isNull(Assert::value()), Assert::isBool(Assert::value())),
-            Assert::some(Assert::value(), Assert::isInteger(Assert::value())),
+            Assert::some(Assert::value(), Assert::isInt(Assert::value())),
             new Sequence(Assert::isString(Assert::value()), Assert::isNumeric(Assert::value())),
         ))];
 

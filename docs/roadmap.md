@@ -38,6 +38,7 @@ Done: the document of routes from Symfony and Laravel (`assert:openapi`, `--chec
 - Check backward compatibility in CI against the last tag (roave/backward-compatibility-check), from 1.0 on: decided, set up with the 1.0 tag.
 - [x] Violations take ~2 KB each, Symfony's ~0.8 KB. Measured: `paths` ~590 B, `arguments` ~470 B, `parameters` ~380 B, `message` ~130 B. `paths` no longer repeats `path` as `subject`; reaching Symfony needs messages built on demand, an API change not worth it.
 - [x] The facade without what only the compiler uses (`isBuiltin()`, `callbackOf()`, now `Compilation\Builtins`); `matchesRegularExpression()` is `regex()`, as its attribute `#[Regex]`; `notEmpty()` on the facade too.
+- [x] The last pass over names: `isInteger()` is `isInt()`, as `isBool()` and `isFloat()`; `isRegularExpression()` is `isRegex()`, as `regex()` (its code too). `instanceOf()` stays beside `isA()`: a type with the code `type`, read well in a chain. [api.md](api.md) lists the expressions, combinators and attributes it had left out.
 
 ## Known limits
 

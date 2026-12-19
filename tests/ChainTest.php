@@ -115,7 +115,7 @@ final class ChainTest extends TestCase
 
         yield 'isString' => [static fn(): Rule => Assert::key('x')->isString(), ['x' => 1], ['x must be of type string, int given']];
 
-        yield 'isInteger' => [static fn(): Rule => Assert::key('x')->isInteger(), ['x' => 'a'], ['x must be of type int, string given']];
+        yield 'isInt' => [static fn(): Rule => Assert::key('x')->isInt(), ['x' => 'a'], ['x must be of type int, string given']];
 
         yield 'isFloat' => [static fn(): Rule => Assert::key('x')->isFloat(), ['x' => 1], ['x must be of type float, int given']];
 
@@ -271,7 +271,7 @@ final class ChainTest extends TestCase
 
         yield 'isbn, type' => [static fn(): Rule => Assert::key('x')->isbn(13), ['x' => '0306406152'], ['x must be an ISBN-13']];
 
-        yield 'isRegularExpression' => [static fn(): Rule => Assert::key('x')->isRegularExpression(), ['x' => '/a'], ['x must be a valid regular expression']];
+        yield 'isRegex' => [static fn(): Rule => Assert::key('x')->isRegex(), ['x' => '/a'], ['x must be a valid regular expression']];
     }
 
     /**
@@ -288,14 +288,14 @@ final class ChainTest extends TestCase
         yield 'chain: second rule fails' => [$email, ['email' => 'ab'], ['email must match "/@/"']];
 
         yield 'not chain' => [
-            static fn(): Rule => Assert::not(Assert::key('age')->isInteger()->greaterThan(5)),
+            static fn(): Rule => Assert::not(Assert::key('age')->isInt()->greaterThan(5)),
             ['age' => 7],
             ['age must not be of type int, int given or age must not be greater than 5'],
         ];
 
         yield 'that: a literal' => [static fn(): Rule => Assert::that(7)->lessThan(5), null, ['7 must be less than 5']];
 
-        yield 'that: an expression' => [static fn(): Rule => Assert::that(Assert::value())->isInteger(), 'a', ['value must be of type int, string given']];
+        yield 'that: an expression' => [static fn(): Rule => Assert::that(Assert::value())->isInt(), 'a', ['value must be of type int, string given']];
 
         yield 'length' => [static fn(): Rule => Assert::key('name')->isString()->length()->between(2, 3), ['name' => 'a'], ['length of name must be greater than or equal to 2 and less than or equal to 3']];
 
@@ -305,11 +305,11 @@ final class ChainTest extends TestCase
 
         yield 'count' => [static fn(): Rule => Assert::key('tags')->count()->greaterThan(0), ['tags' => []], ['count of tags must be greater than 0']];
 
-        yield 'optional: missing passes' => [static fn(): Rule => Assert::key('age')->optional()->isInteger(), [], []];
+        yield 'optional: missing passes' => [static fn(): Rule => Assert::key('age')->optional()->isInt(), [], []];
 
-        yield 'optional: present is checked' => [static fn(): Rule => Assert::key('age')->optional()->isInteger(), ['age' => null], ['age must be of type int, null given']];
+        yield 'optional: present is checked' => [static fn(): Rule => Assert::key('age')->optional()->isInt(), ['age' => null], ['age must be of type int, null given']];
 
-        yield 'optional: negated, missing fails' => [static fn(): Rule => Assert::not(Assert::key('age')->optional()->isInteger()), [], ['age must exist']];
+        yield 'optional: negated, missing fails' => [static fn(): Rule => Assert::not(Assert::key('age')->optional()->isInt()), [], ['age must exist']];
 
         yield 'optional keeps the length' => [static fn(): Rule => Assert::key('n')->length()->optional()->lessThan(2), ['n' => 'abc'], ['length of n must be less than 2']];
 
@@ -412,6 +412,6 @@ final class ChainTest extends TestCase
     public function testKeyPath(): void
     {
         self::assertEquals(new Ref(0, 'a', 1), Assert::key('a', 1)->root);
-        self::assertSame([], Assert::key('a', 1)->isInteger()->check(Context::root(['a' => [1 => 5]])));
+        self::assertSame([], Assert::key('a', 1)->isInt()->check(Context::root(['a' => [1 => 5]])));
     }
 }

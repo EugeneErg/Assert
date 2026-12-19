@@ -386,9 +386,9 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::isString($this->subject));
     }
 
-    public function isInteger(): self
+    public function isInt(): self
     {
-        return $this->rule(Assert::isInteger($this->subject));
+        return $this->rule(Assert::isInt($this->subject));
     }
 
     public function isFloat(): self
@@ -507,9 +507,9 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::regex($this->subject, $pattern));
     }
 
-    public function isRegularExpression(): self
+    public function isRegex(): self
     {
-        return $this->rule(Assert::isRegularExpression($this->subject));
+        return $this->rule(Assert::isRegex($this->subject));
     }
 
     private function compile(Rule $first, Rule ...$rules): Rule

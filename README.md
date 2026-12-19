@@ -94,12 +94,12 @@ Assert::lessThan($from, $to)->assert();
 | Chains | `key`, `that` |
 | Logic | `all`, `any`, `not`, `each`, `some`, `eachKey` (`Assert::value()` is the key), `when`, `optional` |
 | Presence | `exists`, `keys($x, required: [...], optional: [...], extra: false)` |
-| Types | `type($x, 'int\|string')`, `isString`, `isInteger`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
+| Types | `type($x, 'int\|string')`, `isString`, `isInt`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
 | Classes | `isA`, `isSubclassOf` (class names are accepted only with `allowString: true`) |
 | Values | `equal` (strict by default), `in`, `empty`, `callback` |
 | Comparison | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between` |
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
-| Strings | `regex`, `isRegularExpression`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
+| Strings | `regex`, `isRegex`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
 | Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with: an uploaded file of PSR-7 tells it, one of a framework by `FileNames`, which eugene-erg/assert-symfony and eugene-erg/assert-laravel fill); the size is the operand `fileSize($x)` |
 | Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |
@@ -115,7 +115,7 @@ Type names follow `get_debug_type()`: `int`, `float`, `string`, `bool`, `array`,
 
 ```php
 // A missing key passes; a present one (even null) must be an int.
-Assert::optional(Assert::ref('age'), Assert::isInteger(Assert::ref('age')));
+Assert::optional(Assert::ref('age'), Assert::isInt(Assert::ref('age')));
 
 // Companies need a VAT number, everyone else must not have one.
 Assert::when(
@@ -229,11 +229,11 @@ With [phpstan/extension-installer](https://github.com/phpstan/extension-installe
 Assert::that($id)->isString()->notEmpty()->assert();
 // $id is non-falsy-string from here on
 
-if (Assert::isInteger($qty)->validate()) {
+if (Assert::isInt($qty)->validate()) {
     // $qty is int here
 }
 
-Assert::that($page)->nullable()->isInteger()->greaterThan(0)->assert();
+Assert::that($page)->nullable()->isInt()->greaterThan(0)->assert();
 // $page is int<1, max>|null
 ```
 
