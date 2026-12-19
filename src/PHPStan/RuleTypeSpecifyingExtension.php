@@ -51,7 +51,7 @@ use Override;
  * Tells PHPStan what a value is after a rule about it has passed:
  *
  *     Assert::that($id)->isString()->notEmpty()->assert();   // $id is non-falsy-string from here on
- *     if (Assert::isInteger($n)->validate()) { ... }          // $n is int inside
+ *     if (Assert::isInt($n)->validate()) { ... }          // $n is int inside
  *
  * Only rules about a value given in the code narrow it: a rule about data passed to assert() says nothing
  * about a variable.
@@ -200,7 +200,7 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
             'unique' => self::type('array'),
             'positive' => $type->isInteger()->yes() ? IntegerRangeType::fromInterval(1, null) : null,
             'negative' => $type->isInteger()->yes() ? IntegerRangeType::fromInterval(null, -1) : null,
-            'isInteger' => new IntegerType(),
+            'isInt' => new IntegerType(),
             'isFloat' => new FloatType(),
             'isBool' => new BooleanType(),
             'isNull' => new NullType(),

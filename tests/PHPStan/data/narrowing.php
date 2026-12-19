@@ -19,7 +19,7 @@ function chains(mixed $a, mixed $b, mixed $c, mixed $d, mixed $e, mixed $f, mixe
     Assert::that($b)->isString()->notEmpty()->assert();
     assertType('non-falsy-string', $b);
 
-    Assert::that($c)->nullable()->isInteger()->greaterThan(0)->assert();
+    Assert::that($c)->nullable()->isInt()->greaterThan(0)->assert();
     assertType('int<1, max>|null', $c);
 
     Assert::that($d)->type('int|string')->assert();
@@ -40,13 +40,13 @@ function chains(mixed $a, mixed $b, mixed $c, mixed $d, mixed $e, mixed $f, mixe
     Assert::that($h)->isString()->byteLength()->between(1, 10)->assert();
     assertType('string', $h);
 
-    Assert::that($i)->isInteger()->between(1, 10, false)->lessThanOrEqual(5)->assert();
+    Assert::that($i)->isInt()->between(1, 10, false)->lessThanOrEqual(5)->assert();
     assertType('int<2, 5>', $i);
 }
 
 function predicates(mixed $a, mixed $b, mixed $c, mixed $d, mixed $e, mixed $f, mixed $g, mixed $h, mixed $i, mixed $j): void
 {
-    Assert::isInteger($a)->assert();
+    Assert::isInt($a)->assert();
     assertType('int', $a);
 
     Assert::isFloat($b)->assert();
@@ -161,7 +161,7 @@ function edges(?int $a, mixed $b, mixed $c, float $d, int $e, ?string $f, int $g
     Assert::that($g)->notEmpty()->assert();
     assertType("'a'", $g);
 
-    Assert::that($h)->isInteger()->between(1, 10)->assert();
+    Assert::that($h)->isInt()->between(1, 10)->assert();
     assertType('int<1, 10>', $h);
 
     Assert::that($i)->type('float|bool|null|array|object|iterable|unknown')->assert();

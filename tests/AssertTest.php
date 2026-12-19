@@ -276,7 +276,7 @@ final class AssertTest extends TestCase
 
         yield 'string: fails' => [static fn(): Rule => Assert::isString($v), 1, ['value must be of type string, int given']];
 
-        yield 'integer' => [static fn(): Rule => Assert::isInteger($v), 1.0, ['value must be of type int, float given']];
+        yield 'integer' => [static fn(): Rule => Assert::isInt($v), 1.0, ['value must be of type int, float given']];
 
         yield 'float' => [static fn(): Rule => Assert::isFloat($v), 1, ['value must be of type float, int given']];
 
@@ -454,14 +454,14 @@ final class AssertTest extends TestCase
             ['5 must be of type string, int given'],
         ];
 
-        yield 'regular expression: holds' => [static fn(): Rule => Assert::isRegularExpression($v), '/a/', []];
+        yield 'regular expression: holds' => [static fn(): Rule => Assert::isRegex($v), '/a/', []];
 
-        yield 'regular expression: fails' => [static fn(): Rule => Assert::isRegularExpression($v), '/a', ['value must be a valid regular expression']];
+        yield 'regular expression: fails' => [static fn(): Rule => Assert::isRegex($v), '/a', ['value must be a valid regular expression']];
 
-        yield 'regular expression: not a string' => [static fn(): Rule => Assert::isRegularExpression($v), 1, ['value must be of type string, int given']];
+        yield 'regular expression: not a string' => [static fn(): Rule => Assert::isRegex($v), 1, ['value must be of type string, int given']];
 
         yield 'regular expression: negated' => [
-            static fn(): Rule => Assert::not(Assert::isRegularExpression($v)),
+            static fn(): Rule => Assert::not(Assert::isRegex($v)),
             '/a/',
             ['value must not be a valid regular expression'],
         ];
@@ -473,13 +473,13 @@ final class AssertTest extends TestCase
     public static function provideLogic(): iterable
     {
         $v = Assert::value();
-        $stringOrInt = static fn(): Rule => Assert::any(Assert::isString($v), Assert::isInteger($v));
+        $stringOrInt = static fn(): Rule => Assert::any(Assert::isString($v), Assert::isInt($v));
         $nonEmptyString = static fn(): Rule => Assert::all(Assert::isString($v), Assert::not(Assert::empty($v)));
 
         yield 'all: holds' => [static fn(): Rule => $nonEmptyString(), 'a', []];
 
         yield 'all: reports every failure' => [
-            static fn(): Rule => Assert::all(Assert::isInteger(Assert::ref('a')), Assert::isInteger(Assert::ref('b'))),
+            static fn(): Rule => Assert::all(Assert::isInt(Assert::ref('a')), Assert::isInt(Assert::ref('b'))),
             ['a' => 'x', 'b' => 'y'],
             ['a must be of type int, string given', 'b must be of type int, string given'],
         ];
@@ -592,12 +592,12 @@ final class AssertTest extends TestCase
         yield 'fields: fail' => [static fn(): Rule => $range(), ['min' => 3, 'max' => 2], ['min must be less than or equal to max']];
 
         yield 'path' => [
-            static fn(): Rule => Assert::isInteger(Assert::ref('a', 'b')),
+            static fn(): Rule => Assert::isInt(Assert::ref('a', 'b')),
             ['a' => ['b' => 'x']],
             ['a.b must be of type int, string given'],
         ];
 
-        yield 'missing key' => [static fn(): Rule => Assert::isInteger(Assert::ref('x')), [], ['x must be of type int, null given']];
+        yield 'missing key' => [static fn(): Rule => Assert::isInt(Assert::ref('x')), [], ['x must be of type int, null given']];
 
         yield 'exists: null value' => [static fn(): Rule => Assert::exists(Assert::ref('x')), ['x' => null], []];
 
@@ -876,7 +876,7 @@ final class AssertTest extends TestCase
     public static function provideConditions(): iterable
     {
         $age = Assert::ref('age');
-        $optionalAge = static fn(): Rule => Assert::optional($age, Assert::isInteger($age));
+        $optionalAge = static fn(): Rule => Assert::optional($age, Assert::isInt($age));
         $company = static fn(): Rule => Assert::when(
             Assert::equal(Assert::ref('type'), 'company'),
             Assert::isString(Assert::ref('vat')),
@@ -1009,7 +1009,7 @@ final class AssertTest extends TestCase
         self::assertEquals(new Literal(5), Assert::that(5)->root);
         self::assertSame(['a[1] must be of type int, string given'], array_map(
             static fn(Violation $violation): string => $violation->message,
-            Assert::key('a', 1)->isInteger()->violations(['a' => [1 => 'x']]),
+            Assert::key('a', 1)->isInt()->violations(['a' => [1 => 'x']]),
         ));
     }
 
