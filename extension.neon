@@ -1,5 +1,45 @@
+parameters:
+    assert:
+        # attributes that say a class is read from data: over the class or its property; children count
+        marks:
+            - EugeneErg\Assert\Attributes\Constraint
+            - EugeneErg\Assert\Attributes\From
+            - EugeneErg\Assert\Attributes\Keys
+        # methods that read data as the class given first
+        readers:
+            - EugeneErg\Assert\Assert::attributes
+            - EugeneErg\Assert\Assert::hydrate
+
+parametersSchema:
+    assert: structure([
+        marks: listOf(string())
+        readers: listOf(string())
+    ])
+
 services:
     -
         class: EugeneErg\Assert\PHPStan\RuleTypeSpecifyingExtension
         tags:
             - phpstan.typeSpecifier.methodTypeSpecifyingExtension
+    -
+        class: EugeneErg\Assert\PHPStan\ElementsReader
+    -
+        class: EugeneErg\Assert\PHPStan\EachReader
+    -
+        class: EugeneErg\Assert\PHPStan\Marks
+        arguments:
+            attributes: %assert.marks%
+    -
+        class: EugeneErg\Assert\PHPStan\FieldsCollector
+        tags:
+            - phpstan.collector
+    -
+        class: EugeneErg\Assert\PHPStan\ReadersCollector
+        arguments:
+            readers: %assert.readers%
+        tags:
+            - phpstan.collector
+    -
+        class: EugeneErg\Assert\PHPStan\UnnamedElementsRule
+        tags:
+            - phpstan.rules.rule
