@@ -1,0 +1,68 @@
+alpha(): alpha
+alphanumeric(): alphanumeric
+base64(): base64
+between(): between {from} {to}
+blank(): blank
+callback(): callback
+contains(): contains {needle}
+countryCode(): countryCode
+currencyCode(): currencyCode
+date(): date
+dateFormat(): dateFormat {format}
+dateTime(): dateTime
+digits(): digits
+duration(): duration
+email(): email
+empty(): empty
+endsWith(): endsWith {suffix}
+equal(): equal {expected}
+exists(): exists
+extension(): extension {extensions}
+greaterThan(): greaterThan {limit}
+greaterThanOrEqual(): greaterThanOrEqual {limit}
+hexColor(): hexColor
+hostname(): hostname
+iban(): iban
+in(): in {choices}
+instanceOf(): type {expected} {given}
+ip(): ip
+isA(): isA {class}
+isArray(): type {expected} {given}
+isBool(): type {expected} {given}
+isCallable(): type {expected} {given}
+isFloat(): type {expected} {given}
+isInt(): type {expected} {given}
+isIterable(): type {expected} {given}
+isNull(): type {expected} {given}
+isNumeric(): type {expected} {given}
+isObject(): type {expected} {given}
+isRegex(): isRegex
+isString(): type {expected} {given}
+isSubclassOf(): isSubclassOf {class}
+isbn(): isbn
+json(): json
+jsonPointer(): jsonPointer
+languageCode(): languageCode
+lessThan(): lessThan {limit}
+lessThanOrEqual(): lessThanOrEqual {limit}
+lowercase(): lowercase
+luhn(): luhn
+macAddress(): macAddress
+mimeType(): mimeType {types}
+multipleOf(): multipleOf {divisor}
+negative(): lessThan {limit}
+positive(): greaterThan {limit}
+regex(): regex {pattern}
+semver(): semver
+slug(): slug
+startsWith(): startsWith {prefix}
+time(): time
+timezone(): timezone
+type(): type {expected} {given}
+ulid(): ulid
+unique(): unique
+uppercase(): uppercase
+uri(): uri
+uriReference(): uriReference
+url(): url {schemes}
+uuid(): uuid

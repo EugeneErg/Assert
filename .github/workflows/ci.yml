@@ -33,3 +33,25 @@ jobs:
 
       - name: Mutation testing
         run: vendor/bin/infection --threads=max --show-mutations --no-progress
+
+  # docs/api.md: what 1.x promises not to break, against the latest tag. What is @internal is free to change.
+  # A pull request that says "Release: **major**" may break it.
+  compatibility:
+    if: >-
+      github.event_name == 'pull_request' && !contains(github.event.pull_request.body, 'Release: **major**')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the tags
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # apart from the package: what it needs is not what the package needs
+      - run: mkdir "$RUNNER_TEMP/bc" && composer require --working-dir="$RUNNER_TEMP/bc" --no-interaction --no-progress "roave/backward-compatibility-check:^8.19"
+
+      - name: Backward compatibility
+        run: $RUNNER_TEMP/bc/vendor/bin/roave-backward-compatibility-check --format=github-actions
