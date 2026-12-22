@@ -158,6 +158,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements: `#[A\Each(new A\Type('string'))]`) add to the rules of the facade. An attribute of your own extends `A\Constraint`.
 - A collection of [eugeneerg/collections](https://github.com/EugeneErg/collections) (`public Users $members`, where `Users extends ImmutableList<User>`) is checked by the types it declares: each element of an array, and each key of a map. The types are as strict as the collection's: `1` is not a float there. A key of a class is not checked: data holds only what a key is made from.
 - A date (`DateTimeImmutable`, `DateTimeInterface`) comes as an object or a string of JSON Schema's `date-time` or `date`; with `#[Date]`, `#[DateTime]` or `#[DateFormat]` the attribute tells its format.
+- An object that holds itself, a child that knows its parent, is checked once; `Assert::extract()` refuses one with a `LogicException`: no array can be made of it.
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
 - A class checked often, as for each row of a long list, is compiled by itself: see [Compiling](#compiling).
 
@@ -297,6 +298,34 @@ For a hot path, the check as a plain function: no object is made for data that p
 $valid = Assert::compile($rule)->closure();
 $valid($value) || throw new InvalidArgumentException('...');
 ```
+
+## Before the objects are made
+
+A container that puts services into the data asks two things of a class: what it takes, and whether what it is about to get fits, with nothing made yet.
+
+```php
+foreach (Assert::parameters(Service::class) as $parameter) {
+    $parameter->key;        // where hydrate() reads it: #[From], #[Keys], or the name
+    $parameter->classes;    // [Repo::class]: the classes and interfaces the type names
+    $parameter->required;   // no default: the key must be there
+}
+```
+
+`Assert::parameters()` gives a `Parameter` for each parameter of the constructor and for each public property set after it (`constructor: false`), with `name`, `key`, `classes`, `intersections` (`A&B`), `union`, `nullable` and `required`. It is read once, by what `hydrate()` itself builds with.
+
+A `Promise` stands in the data for an object that is not made yet, and `Assert::inspect()` checks such data:
+
+```php
+$inspection = Assert::inspect(Service::class, ['repo' => new Promise(Repo::class), 'limit' => 500]);
+
+$inspection->violations;   // what is wrong whatever the objects are: "limit must be less than or equal to 100"
+$inspection->unchecked;    // what nobody checked: path and code of each rule
+```
+
+- **A promise fits** where an object of its class would: the class itself, a child, what implements the interface. Otherwise it is a violation as any: "repo must be of type array|Repo, Clock given".
+- **Nothing is made**: neither the promised class nor a default like `= new Clock()`; no question of `known()` is asked. Callbacks and rule classes of your own do run where no promise is in their sight.
+- **`unchecked`** lists each rule that needs what is inside a promised object, and each question of `known()`. A rule that fails or holds without them is not there.
+- Any other check takes a promise for the object it is, and `hydrate()` refuses one with a `LogicException`: it is a mistake of the code, not of the data.
 
 ## What the data cannot tell
 

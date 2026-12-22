@@ -25,8 +25,11 @@ use ReflectionType;
  */
 final class ClassRules
 {
-    /** @var array<class-string, array{?Rule, array<array-key, mixed>, ?Rule}> */
+    /** @var array<class-string, array{?Rule, ?Rule}> */
     private static array $classes = [];
+
+    /** @var array<class-string, array<array-key, mixed>> */
+    private static array $defaults = [];
 
     /** @var array<class-string, array<string, int|string>> the keys of the properties of each class */
     private static array $keys = [];
@@ -53,7 +56,7 @@ final class ClassRules
      */
     public static function defaults(string $class): array
     {
-        return self::read($class)[1];
+        return self::$defaults[$class] ??= self::defaultsOf($class);
     }
 
     /**
@@ -64,13 +67,13 @@ final class ClassRules
      */
     public static function ofArray(string $class): ?Rule
     {
-        return self::read($class)[2];
+        return self::read($class)[1];
     }
 
     /**
      * @param class-string $class
      *
-     * @return array{?Rule, array<array-key, mixed>, ?Rule}
+     * @return array{?Rule, ?Rule}
      */
     private static function read(string $class): array
     {
@@ -146,7 +149,7 @@ final class ClassRules
     /**
      * @param class-string $class
      *
-     * @return array{?Rule, array<array-key, mixed>, ?Rule}
+     * @return array{?Rule, ?Rule}
      */
     private static function reflect(string $class): array
     {
@@ -154,7 +157,7 @@ final class ClassRules
         if (class_exists(CollectionShape::class) && CollectionShape::isCollection($class)) {
             $rule = TypeRules::ofCollection($class);
 
-            return [$rule, [], $rule];
+            return [$rule, $rule];
         }
 
         $reflection = new ReflectionClass($class);
@@ -163,7 +166,7 @@ final class ClassRules
         self::$reading[] = $keys;
 
         try {
-            [$object, $array, $defaults] = self::fields($reflection, $keys);
+            [$object, $array] = self::fields($reflection, $keys);
         } finally {
             array_pop(self::$reading);
         }
@@ -177,7 +180,7 @@ final class ClassRules
 
         $rule = self::every($object);
 
-        return [$rule, $defaults, $array === $object ? $rule : self::every($array)];
+        return [$rule, $array === $object ? $rule : self::every($array)];
     }
 
     /**
@@ -189,12 +192,12 @@ final class ClassRules
     }
 
     /**
-     * The rules of the fields of an object and of an array, and the defaults of an array.
+     * The rules of the fields of an object and of an array.
      *
      * @param ReflectionClass<object>   $class
      * @param array<string, int|string> $keys
      *
-     * @return array{list<Rule>, list<Rule>, array<array-key, mixed>}
+     * @return array{list<Rule>, list<Rule>}
      */
     private static function fields(ReflectionClass $class, array $keys): array
     {
@@ -207,7 +210,6 @@ final class ClassRules
         $properties = [];
         $object = [];
         $array = [];
-        $defaults = [];
 
         foreach ($class->getProperties() as $property) {
             $name = $property->getName();
@@ -228,34 +230,69 @@ final class ClassRules
                 (string) $parameter->getType() === (string) $property->getType() => $rule,
                 default => self::field($class, $key, $parameter->getType(), $property),
             };
-
-            if ($parameter !== null) {
-                $defaults += self::default($key, $parameter);
-            } elseif ($property->hasDefaultValue()) {
-                $defaults[$key] = $property->getDefaultValue();
-            }
         }
 
         // what the constructor takes and no public property shows
         foreach ($parameters as $name => $parameter) {
             $key = $keys[$name] ?? $name;
             $array[] = self::field($class, $key, $parameter->getType(), $properties[$name] ?? $parameter);
-            $defaults += self::default($key, $parameter);
         }
 
-        return [$object, $array, $defaults];
+        return [$object, $array];
     }
 
     /**
-     * @return array<array-key, mixed> the default at the key, when there is one
+     * @param class-string $class
+     * @param ?object      $unseen what stands for a default that makes an object, "new Clock()"; null to make it
+     *
+     * @return array<array-key, mixed>
      */
-    private static function default(int|string $key, ReflectionParameter $parameter): array
+    public static function defaultsOf(string $class, ?object $unseen = null): array
     {
-        try {
-            return $parameter->isDefaultValueAvailable() ? [$key => $parameter->getDefaultValue()] : [];
-        } catch (ReflectionException) {
-            return []; // it is available
+        // a collection is made of its elements alone
+        if (class_exists(CollectionShape::class) && CollectionShape::isCollection($class)) {
+            return [];
         }
+
+        $reflection = new ReflectionClass($class);
+        $keys = self::keys($class);
+        $defaults = [];
+        $parameters = [];
+
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $name = $parameter->getName();
+            $parameters[$name] = $parameter;
+
+            if (!$parameter->isDefaultValueAvailable()) {
+                continue;
+            }
+
+            try {
+                $defaults[$keys[$name] ?? $name] = $unseen !== null && self::makes($parameter) ? $unseen : $parameter->getDefaultValue();
+            } catch (ReflectionException) {
+                continue; // it is available
+            }
+        }
+
+        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            $name = $property->getName();
+
+            if (!isset($parameters[$name]) && !$property->isStatic() && $property->hasDefaultValue()) {
+                $defaults[$keys[$name] ?? $name] = $property->getDefaultValue();
+            }
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Whether the default of the parameter makes an object: PHP writes the class of a "new" in full.
+     */
+    private static function makes(ReflectionParameter $parameter): bool
+    {
+        $code = preg_replace("/'(?:[^'\\\\]|\\\\.)*'/s", "''", (string) $parameter);
+
+        return str_contains((string) $code, 'new \\');
     }
 
     /**

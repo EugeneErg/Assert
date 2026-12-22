@@ -84,6 +84,8 @@ use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Promise;
+use EugeneErg\Assert\Attributes\Cycle;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -150,6 +152,8 @@ use EugeneErg\Assert\Lookup\Questions;
 #[UsesClass(Slot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Promise::class)]
+#[UsesClass(Cycle::class)]
 final class KeysTest extends TestCase
 {
     private const array CUSTOMER = [

@@ -9,7 +9,6 @@ use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Known;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Violation;
-use SplObjectStorage;
 
 /**
  * One check of data by a rule, from its root: the questions of Assert::known() wait until all the data are checked,
@@ -25,8 +24,8 @@ final class Run
 {
     private static ?self $current = null;
 
-    /** @var null|SplObjectStorage<Violation, Known> */
-    private ?SplObjectStorage $waiting = null;
+    /** @var null|Waiting<Known> */
+    private ?Waiting $waiting = null;
 
     /** @var array<int, Known|Nested> by id, the questions that may wait and the classes whose questions may */
     private array $open = [];
@@ -62,7 +61,7 @@ final class Run
             self::$current = $outer;
         }
 
-        return $run->waiting === null ? $violations : $run->settle($violations, $run->waiting);
+        return $run->waiting === null ? $violations : self::settle($violations, $run->waiting);
     }
 
     /**
@@ -88,8 +87,9 @@ final class Run
             return false;
         }
 
-        $run->waiting ??= new SplObjectStorage();
-        $run->waiting[$violation] = $rule;
+        /** @var Waiting<Known> $waiting */
+        $waiting = $run->waiting ??= new Waiting();
+        $waiting->add($violation, $rule);
 
         return true;
     }
@@ -107,20 +107,20 @@ final class Run
     /**
      * What fails whatever the answers is told, and nothing is asked; otherwise the answers decide.
      *
-     * @param list<Violation>                    $violations
-     * @param SplObjectStorage<Violation, Known> $waiting
+     * @param list<Violation> $violations
+     * @param Waiting<Known>  $waiting
      *
      * @return list<Violation>
      */
-    private function settle(array $violations, SplObjectStorage $waiting): array
+    private static function settle(array $violations, Waiting $waiting): array
     {
-        $violations = $this->certain($violations);
+        $violations = $waiting->certain($violations);
 
         /** @var array<int, array{Known, non-empty-list<Violation>}> $asked */
         $asked = [];
 
-        foreach ($this->questions($violations) as $violation) {
-            $rule = $waiting[$violation];
+        foreach ($waiting->among($violations) as $violation) {
+            $rule = $waiting->for($violation);
             $asked[spl_object_id($rule)][0] = $rule;
             $asked[spl_object_id($rule)][1][] = $violation;
         }
@@ -133,59 +133,7 @@ final class Run
             }
         }
 
-        return $this->answered($violations, $standing);
-    }
-
-    /**
-     * The violations that stand whatever the answers, when there are any: beside them a question need not be asked.
-     * The same in each alternative of an "or".
-     *
-     * @param list<Violation>|non-empty-list<Violation> $violations
-     *
-     * @return list<Violation>
-     */
-    private function certain(array $violations): array
-    {
-        $certain = [];
-        $all = [];
-
-        foreach ($violations as $violation) {
-            if ($violation->alternatives !== [] && $this->questions([$violation]) !== []) {
-                $violation = Violation::anyOf(array_map($this->certain(...), $violation->alternatives));
-            }
-
-            $all[] = $violation;
-
-            if ($this->questions([$violation]) === []) {
-                $certain[] = $violation;
-            }
-        }
-
-        return $certain === [] ? $all : $certain;
-    }
-
-    /**
-     * The questions among the violations, those of the alternatives too.
-     *
-     * @param list<Violation> $violations
-     *
-     * @return list<Violation>
-     */
-    private function questions(array $violations): array
-    {
-        $questions = [];
-
-        foreach ($violations as $violation) {
-            if (isset($this->waiting[$violation])) {
-                $questions[] = $violation;
-            }
-
-            foreach ($violation->alternatives as $alternative) {
-                array_push($questions, ...$this->questions($alternative));
-            }
-        }
-
-        return $questions;
+        return self::answered($violations, $standing, $waiting);
     }
 
     /**
@@ -193,16 +141,17 @@ final class Run
      *
      * @param list<Violation>       $violations
      * @param array<int, Violation> $standing   by id, the questions answered badly
+     * @param Waiting<Known>        $waiting
      *
      * @return list<Violation>
      */
-    private function answered(array $violations, array $standing): array
+    private static function answered(array $violations, array $standing, Waiting $waiting): array
     {
         $left = [];
 
         foreach ($violations as $violation) {
-            if ($violation->alternatives === [] || $this->questions([$violation]) === []) {
-                if (!isset($this->waiting[$violation]) || isset($standing[spl_object_id($violation)])) {
+            if ($violation->alternatives === [] || $waiting->among([$violation]) === []) {
+                if (!$waiting->has($violation) || isset($standing[spl_object_id($violation)])) {
                     $left[] = $violation;
                 }
 
@@ -212,7 +161,7 @@ final class Run
             $alternatives = [];
 
             foreach ($violation->alternatives as $alternative) {
-                $alternative = $this->answered($alternative, $standing);
+                $alternative = self::answered($alternative, $standing, $waiting);
 
                 if ($alternative === []) {
                     continue 2;

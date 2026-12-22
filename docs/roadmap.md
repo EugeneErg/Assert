@@ -21,6 +21,7 @@ The working plan. Done items move to the changelog of a release.
 
 - [x] Attributes on DTOs: one per rule, types and defaults of properties as rules, `Field` for another property, nested and self-holding classes; compiled in place.
 - [x] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class (`DtoPrinter`).
+- [x] For containers: `parameters()` tells what a class takes, `inspect()` checks data with a `Promise` for each object not made yet.
 - [x] `known()`: what the data cannot tell, asked once about all of them and only when the rest holds. Attributes for the databases of Laravel and Symfony live in the adapters.
 - [x] The rule of a long list compiles itself in `each()`: 1000 lines about 6× faster. What calls code of the programmer never does.
 - [x] A class checked often compiles itself, and `hydrate()` reads a class once: 1000 rows about 4× faster in a new process, 7× in a warm one. A file for opcache instead of `eval` was weighed and left out: it would save some 1.5 ms a process.
@@ -32,6 +33,7 @@ Done: the document of routes from Symfony and Laravel (`assert:openapi`, `--chec
 
 ## Later, if asked
 
+- PHPStan reports data written in the code that `hydrate()` would refuse: `['limit' => 'five']`.
 - Collect violations in the compiled code too.
 
 ## Before 1.0
