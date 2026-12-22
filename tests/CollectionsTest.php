@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
@@ -49,6 +50,7 @@ use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * Collections of eugeneerg/collections in properties: an array they are built from is checked element by element,
@@ -91,6 +93,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Violation::class)]
 #[UsesClass(Rule::class)]
 #[UsesClass(Hot::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class CollectionsTest extends TestCase
 {
     private const array VALID = [

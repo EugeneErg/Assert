@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\Rules;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -28,6 +29,7 @@ use Override;
 use stdClass;
 use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -49,6 +51,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Builtins::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class CombinatorsTest extends TestCase
 {
     use ViolationAssertions;

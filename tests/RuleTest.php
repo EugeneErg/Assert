@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Override;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -24,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Violation::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Message::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class RuleTest extends TestCase
 {
     use ViolationAssertions;

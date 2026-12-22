@@ -66,6 +66,8 @@ use EugeneErg\Assert\Attributes\Date;
 use EugeneErg\Assert\Attributes\DateFormat;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Run;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -122,6 +124,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
 #[UsesClass(Hot::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class AttributesTest extends TestCase
 {
     use CompiledAssertions;

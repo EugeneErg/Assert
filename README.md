@@ -298,6 +298,41 @@ $valid = Assert::compile($rule)->closure();
 $valid($value) || throw new InvalidArgumentException('...');
 ```
 
+## What the data cannot tell
+
+Whether a user exists or an email is taken, a database knows. `known()` takes a function that is given values and returns those it knows:
+
+```php
+$ids = static fn(array $ids): array => $pdo->...;   // SELECT id FROM users WHERE id IN (...)
+
+Assert::known(Assert::ref('userId'), $ids, 'be a user');              // "userId must be a user"
+Assert::not(Assert::known(Assert::ref('email'), $emails, 'be taken')); // "email must not be taken"
+```
+
+- **It is asked once** about all the values of the data: a list of 1000 lines is one query, not 1000.
+- **It is asked last**, only when the rest of the data holds: what is no int never reaches the database, and a list longer than its `#[Count]` allows neither.
+- What else tells a value goes `with` it: `Assert::known(Assert::ref('slug'), $find, 'be taken', with: ['tenant' => Assert::ref('tenantId')])` gives arrays of `value` and `tenant`, and takes some of them back.
+- `5` and `"5"` are one value; two strings are the same letter by letter, whatever the collation of the database.
+
+As an attribute, for classes and `Assert::hydrate()`; where it stands among the others does not matter:
+
+```php
+#[Attribute(Attribute::TARGET_PROPERTY)]
+final readonly class ExistingUser extends Constraint
+{
+    public function rule(Expression $subject): Rule
+    {
+        return Assert::known($subject, static fn(array $ids): array => User::whereKey($ids)->pluck('id')->all(), 'be a user');
+    }
+}
+```
+
+For a database, `Lookup\Search` does the comparing, over a `Lookup\Rows` of two queries; the adapters of [Laravel](https://github.com/EugeneErg/assert-laravel) and [Symfony](https://github.com/EugeneErg/assert-symfony) have `#[Exists]` and `#[Unique]` ready.
+
+The answer is true when it is given. Of two requests at the same moment both may find an email free: keep the unique index too.
+
+A question is asked at once, for each value, where the answer is needed right away: in the condition of `when()`, before other rules of a chain, inside a rule class of your own and in `Compiled::closure()`.
+
 ## Custom rules
 
 Extend `EugeneErg\Assert\Rule` and implement `check(Context $context, bool $negated): list<Violation>`. For a simple predicate, `Assert::callback($subject, fn (mixed $v): bool => ..., 'be a prime number')` is usually enough.

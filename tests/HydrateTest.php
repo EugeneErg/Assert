@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
@@ -77,6 +78,7 @@ use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Violation;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * Data that passes the attributes of a class becomes an object of it.
@@ -137,6 +139,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Compiler::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class HydrateTest extends TestCase
 {
     private const array EVENT = [

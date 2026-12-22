@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use ArrayObject;
 use Closure;
@@ -63,6 +64,7 @@ use stdClass;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -119,6 +121,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(A\GreaterThanOrEqual::class)]
 #[UsesClass(A\NotBlank::class)]
 #[UsesClass(Hot::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class CompiledTest extends TestCase
 {
     use CompiledAssertions;

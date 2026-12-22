@@ -9,6 +9,7 @@ use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Override;
@@ -59,11 +60,11 @@ final readonly class Nested extends Rule
         }
 
         if (!\is_array($value)) {
-            return self::violationsAt($node, ClassRules::of($this->class), $negated);
+            return $this->violationsAt($node, ClassRules::of($this->class), $negated);
         }
 
         // a missing key of an array has the default of its property, as the object would
-        return self::violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
+        return $this->violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
     }
 
     /**
@@ -72,11 +73,13 @@ final readonly class Nested extends Rule
      *
      * @return list<Violation>
      */
-    private static function violationsAt(Context $node, ?Rule $rule, bool $negated): array
+    private function violationsAt(Context $node, ?Rule $rule, bool $negated): array
     {
         if ($rule === null) {
             return [];
         }
+
+        Run::enter($this, $rule);
 
         $code = $negated ? null : Hot::code($rule);
 
