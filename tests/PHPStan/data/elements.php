@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elements;
 
+use AllowDynamicProperties;
 use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
@@ -58,6 +59,7 @@ final class Marked
      * @param list<list<Line>>         $otherDeep
      * @param list<Line>               $inside
      * @param list<Line>               $protected
+     * @param list<list<Line>>         $typed
      */
     public function __construct(
         #[A\Count(min: 1)]
@@ -78,6 +80,8 @@ final class Marked
         #[Each(new Each(Line::class))]
         public array $inside,
         private array $protected,
+        #[Each(new A\Type(Line::class))]
+        public array $typed,
     ) {}
 
     /** @return list<Line> */
@@ -238,6 +242,8 @@ final class WithTrait
 /**
  * Nothing reads these from data.
  */
+#[AllowDynamicProperties]
+#[Missing]
 final class Free
 {
     /** @var list<Line> */

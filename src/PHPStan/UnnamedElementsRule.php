@@ -106,7 +106,7 @@ final readonly class UnnamedElementsRule implements Rule
      * @param array<string, list<Field>> $fields
      * @param list<string>               $classes
      *
-     * @return list<string>
+     * @return array<string, string>
      */
     private function read(array $fields, array $classes): array
     {
@@ -127,7 +127,7 @@ final readonly class UnnamedElementsRule implements Rule
             );
         }
 
-        return array_values($read);
+        return $read;
     }
 
     /**

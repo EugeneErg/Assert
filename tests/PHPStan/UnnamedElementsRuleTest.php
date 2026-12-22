@@ -10,12 +10,14 @@ use EugeneErg\Assert\PHPStan\ElementsReader;
 use EugeneErg\Assert\PHPStan\FieldsCollector;
 use EugeneErg\Assert\PHPStan\Marks;
 use EugeneErg\Assert\PHPStan\ReadersCollector;
+use EugeneErg\Assert\PHPStan\RuleTypeSpecifyingExtension;
 use EugeneErg\Assert\PHPStan\UnnamedElementsRule;
 use Override;
 use PHPStan\DependencyInjection\MissingServiceException;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * @internal
@@ -29,6 +31,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(Marks::class)]
 #[CoversClass(ReadersCollector::class)]
 #[CoversClass(UnnamedElementsRule::class)]
+#[UsesClass(RuleTypeSpecifyingExtension::class)]
 final class UnnamedElementsRuleTest extends RuleTestCase
 {
     public function testReportsElementsNoAttributeNames(): void
@@ -37,27 +40,28 @@ final class UnnamedElementsRuleTest extends RuleTestCase
         require_once __DIR__ . '/data/elements.php';
 
         $this->analyse([__DIR__ . '/data/elements.php'], [
-            self::error(26, 'Line::$tags', 'Elements\Tag'),
-            self::error(63, 'Marked::$lines', 'Elements\Line'),
-            self::error(65, 'Marked::$map', 'Elements\Line'),
-            self::error(66, 'Marked::$iterable', 'Elements\Line'),
-            self::error(67, 'Marked::$deep', 'Elements\Line', deep: true),
-            self::error(68, 'Marked::$statuses', 'Elements\Status'),
-            self::error(69, 'Marked::$dates', 'DateTimeImmutable'),
-            self::error(70, 'Marked::$other', 'Elements\Line'),
-            self::error(72, 'Marked::$parents', 'DateTimeImmutable'),
-            self::error(74, 'Marked::$shallow', 'Elements\Line', deep: true),
-            self::error(76, 'Marked::$otherDeep', 'Elements\Line', deep: true),
-            self::error(78, 'Marked::$inside', 'Elements\Line'),
-            self::error(80, 'Marked::$protected', 'Elements\Line'),
-            self::error(94, 'Named::$lines', 'Elements\Line'),
-            self::error(97, 'Named::$byName', 'Elements\Line'),
-            self::error(180, 'Read::$lines', 'Elements\Line'),
-            self::error(188, 'Held::$lines', 'Elements\Line'),
-            self::error(196, 'Checked::$lines', 'Elements\Line'),
-            self::error(202, 'Generic::$lines', 'Elements\Line'),
-            self::error(208, 'Loaded::$lines', 'Elements\Line'),
-            self::error(227, 'WithTrait::$ofTrait', 'Elements\Line'),
+            self::error(27, 'Line::$tags', 'Elements\Tag'),
+            self::error(65, 'Marked::$lines', 'Elements\Line'),
+            self::error(67, 'Marked::$map', 'Elements\Line'),
+            self::error(68, 'Marked::$iterable', 'Elements\Line'),
+            self::error(69, 'Marked::$deep', 'Elements\Line', deep: true),
+            self::error(70, 'Marked::$statuses', 'Elements\Status'),
+            self::error(71, 'Marked::$dates', 'DateTimeImmutable'),
+            self::error(72, 'Marked::$other', 'Elements\Line'),
+            self::error(74, 'Marked::$parents', 'DateTimeImmutable'),
+            self::error(76, 'Marked::$shallow', 'Elements\Line', deep: true),
+            self::error(78, 'Marked::$otherDeep', 'Elements\Line', deep: true),
+            self::error(80, 'Marked::$inside', 'Elements\Line'),
+            self::error(82, 'Marked::$protected', 'Elements\Line'),
+            self::error(83, 'Marked::$typed', 'Elements\Line', deep: true),
+            self::error(98, 'Named::$lines', 'Elements\Line'),
+            self::error(101, 'Named::$byName', 'Elements\Line'),
+            self::error(184, 'Read::$lines', 'Elements\Line'),
+            self::error(192, 'Held::$lines', 'Elements\Line'),
+            self::error(200, 'Checked::$lines', 'Elements\Line'),
+            self::error(206, 'Generic::$lines', 'Elements\Line'),
+            self::error(212, 'Loaded::$lines', 'Elements\Line'),
+            self::error(231, 'WithTrait::$ofTrait', 'Elements\Line'),
         ]);
     }
 

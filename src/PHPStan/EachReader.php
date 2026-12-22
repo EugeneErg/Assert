@@ -7,8 +7,8 @@ namespace EugeneErg\Assert\PHPStan;
 use EugeneErg\Assert\Attributes\Each;
 use PhpParser\Node\Arg;
 use PhpParser\Node\AttributeGroup;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\New_;
-use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ObjectType;
 
@@ -41,19 +41,25 @@ final readonly class EachReader
     private static function argumentsName(array $arguments, string $class, int $depth, Scope $scope): bool
     {
         foreach ($arguments as $argument) {
-            $value = $argument->value;
+            $names = $depth === 1
+                ? (new ObjectType($class))->isSuperTypeOf($scope->getType($argument->value)->getClassStringObjectType())->yes()
+                : self::insideNames($argument->value, $class, $depth - 1, $scope);
 
-            if ($depth === 1 && (new ObjectType($class))->isSuperTypeOf($scope->getType($value)->getClassStringObjectType())->yes()) {
-                return true;
-            }
-
-            // new Each(...) inside: the lists in the list
-            if ($depth > 1 && $value instanceof New_ && $value->class instanceof Name && $value->class->toString() === Each::class
-                && self::argumentsName($value->getArgs(), $class, $depth - 1, $scope)) {
+            if ($names) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * The lists in the list: new Each(...) inside.
+     */
+    private static function insideNames(Expr $value, string $class, int $depth, Scope $scope): bool
+    {
+        return $value instanceof New_
+            && $scope->getType($value)->getObjectClassNames() === [Each::class]
+            && self::argumentsName($value->getArgs(), $class, $depth, $scope);
     }
 }

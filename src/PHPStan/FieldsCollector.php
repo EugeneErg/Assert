@@ -54,7 +54,7 @@ final readonly class FieldsCollector implements Collector
             'property' => $node->getName(),
             'file' => $scope->getFile(),
             'line' => $node->getStartLine(),
-            'classes' => array_values($type->getReferencedClasses()),
+            'classes' => $type->getReferencedClasses(),
             'unnamed' => $elements === null || $this->each->names($node->getAttrGroups(), $elements, $scope)
                 ? null
                 : ['class' => $elements->class, 'attribute' => $elements->attribute()],

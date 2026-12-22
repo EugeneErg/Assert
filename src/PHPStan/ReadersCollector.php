@@ -43,7 +43,7 @@ final readonly class ReadersCollector implements Collector
     #[Override]
     public function processNode(Node $node, Scope $scope): ?array
     {
-        if (!$node instanceof MethodCall && !$node instanceof StaticCall || $node->isFirstClassCallable() || !$node->name instanceof Identifier) {
+        if (!$node instanceof MethodCall && !$node instanceof StaticCall || !$node->name instanceof Identifier) {
             return null;
         }
 

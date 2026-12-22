@@ -29,14 +29,14 @@ final readonly class ElementsReader
         $type = TypeCombinator::intersect($type, new ArrayType(new MixedType(), new MixedType()));
         $depth = 0;
 
-        while ($type->isArray()->yes()) {
+        do {
             $type = $type->getIterableValueType();
             ++$depth;
-        }
+        } while ($type->isArray()->yes());
 
         $classes = $type->getObjectClassNames();
 
-        return $depth > 0 && \count($classes) === 1 && $type->isObject()->yes() && $this->isMade($classes[0])
+        return \count($classes) === 1 && $type->isObject()->yes() && $this->isMade($classes[0])
             ? new Elements($classes[0], $depth)
             : null;
     }
