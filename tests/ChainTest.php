@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Hot;
 use ArrayObject;
 use Closure;
 use Countable;
@@ -83,6 +84,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(Message::class)]
+#[UsesClass(Hot::class)]
 final class ChainTest extends TestCase
 {
     use CompiledAssertions;

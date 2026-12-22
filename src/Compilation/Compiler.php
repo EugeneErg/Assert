@@ -226,11 +226,13 @@ final class Compiler
     }
 
     /**
+     * The code compile() wrote, as a function.
+     *
      * @param array<int, mixed> $o the objects the code refers to
      *
      * @return Closure(mixed, ?Context=): bool
      */
-    private static function evaluate(string $code, array $o): Closure
+    public static function evaluate(string $code, array $o): Closure
     {
         /** @var Closure(mixed, ?Context=): bool $closure */
         $closure = eval('return ' . $code . ';');

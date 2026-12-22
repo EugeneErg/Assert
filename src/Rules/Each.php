@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Rules;
 
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
@@ -70,12 +71,19 @@ final readonly class Each extends Rule
         $index = 0;
 
         foreach ($elements as $key => $element) {
+            // the rest of a long list, by compiled code
+            $code = $negated ? null : Hot::code($this->rule);
             // inline, not self::key(): this loop runs for every element of every list
-            foreach ($this->rule->check($node->element(\is_int($key) || \is_string($key) ? $key : $index, $element), $negated) as $violation) {
-                $violations[] = $violation;
+            $child = $node->element(\is_int($key) || \is_string($key) ? $key : $index, $element);
+            ++$index;
+
+            if ($code !== null && $code($element, $child)) {
+                continue;
             }
 
-            ++$index;
+            foreach ($this->rule->check($child, $negated) as $violation) {
+                $violations[] = $violation;
+            }
         }
 
         return $violations;
