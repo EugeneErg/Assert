@@ -298,6 +298,34 @@ $valid = Assert::compile($rule)->closure();
 $valid($value) || throw new InvalidArgumentException('...');
 ```
 
+## Before the objects are made
+
+A container that puts services into the data asks two things of a class: what it takes, and whether what it is about to get fits, with nothing made yet.
+
+```php
+foreach (Assert::parameters(Service::class) as $parameter) {
+    $parameter->key;        // where hydrate() reads it: #[From], #[Keys], or the name
+    $parameter->classes;    // [Repo::class]: the classes and interfaces the type names
+    $parameter->required;   // no default: the key must be there
+}
+```
+
+`Assert::parameters()` gives a `Parameter` for each parameter of the constructor and for each public property set after it (`constructor: false`), with `name`, `key`, `classes`, `intersections` (`A&B`), `union`, `nullable` and `required`. It is read once, by what `hydrate()` itself builds with.
+
+A `Promise` stands in the data for an object that is not made yet, and `Assert::inspect()` checks such data:
+
+```php
+$inspection = Assert::inspect(Service::class, ['repo' => new Promise(Repo::class), 'limit' => 500]);
+
+$inspection->violations;   // what is wrong whatever the objects are: "limit must be less than or equal to 100"
+$inspection->unchecked;    // what nobody checked: path and code of each rule
+```
+
+- **A promise fits** where an object of its class would: the class itself, a child, what implements the interface. Otherwise it is a violation as any: "repo must be of type array|Repo, Clock given".
+- **Nothing is made**: neither the promised class nor a default like `= new Clock()`; no question of `known()` is asked. Callbacks and rule classes of your own do run where no promise is in their sight.
+- **`unchecked`** lists each rule that needs what is inside a promised object, and each question of `known()`. A rule that fails or holds without them is not there.
+- Any other check takes a promise for the object it is, and `hydrate()` refuses one with a `LogicException`: it is a mistake of the code, not of the data.
+
 ## What the data cannot tell
 
 Whether a user exists or an email is taken, a database knows. `known()` takes a function that is given values and returns those it knows:

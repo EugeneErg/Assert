@@ -56,6 +56,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Promise;
 
 /**
  * @internal
@@ -106,6 +107,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[UsesClass(Runtime::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Promise::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;

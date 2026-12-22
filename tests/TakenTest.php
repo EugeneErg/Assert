@@ -67,6 +67,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Promise;
 
 /**
  * What a constructor takes is checked before it is called: by its types, public property or not.
@@ -116,6 +117,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[CoversClass(Target::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Promise::class)]
 final class TakenTest extends TestCase
 {
     use CompiledAssertions;

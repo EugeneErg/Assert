@@ -18,6 +18,9 @@ use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Attributes\Hydration;
+use EugeneErg\Assert\Attributes\Parameters;
+use EugeneErg\Assert\Promises\Inspector;
+use LogicException;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
@@ -140,9 +143,39 @@ final class Assert
      */
     public static function hydrate(string $class, mixed $data, Closure|string|null $message = null): object
     {
+        if (Promise::isIn($data)) {
+            throw new LogicException(\sprintf('A promise is no object %s can be made with: put the object itself in the data, or check them with Assert::inspect().', $class));
+        }
+
         self::attributes($class)->assert($data, $message);
 
         return Hydration::build($class, $data);
+    }
+
+    /**
+     * What is wrong with the data hydrate() would be given, when some objects are not made yet: a {@see Promise} stands
+     * for each. No object is made, a default "new Clock()" neither, and no question of known() is asked.
+     *
+     *     Assert::inspect(Service::class, ['repo' => new Promise(Repo::class)])->violations
+     *
+     * @param class-string $class
+     */
+    public static function inspect(string $class, mixed $data): Inspection
+    {
+        return (new Inspector())->inspect($class, $data);
+    }
+
+    /**
+     * What hydrate() takes from the data for an object of the class: the parameters of its constructor in order, then
+     * the public properties set after it.
+     *
+     * @param class-string $class
+     *
+     * @return list<Parameter>
+     */
+    public static function parameters(string $class): array
+    {
+        return Parameters::of($class);
     }
 
     /**
