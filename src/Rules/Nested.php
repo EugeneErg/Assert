@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Rules;
 
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
@@ -58,10 +59,27 @@ final readonly class Nested extends Rule
         }
 
         if (!\is_array($value)) {
-            return ClassRules::of($this->class)?->check($node, $negated) ?? [];
+            return self::violationsAt($node, ClassRules::of($this->class), $negated);
         }
 
         // a missing key of an array has the default of its property, as the object would
-        return $this->rule()?->check($node->with($value + $this->defaults()), $negated) ?? [];
+        return self::violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
+    }
+
+    /**
+     * A class checked again and again, as for each row of a list, is checked by compiled code; what does not pass it,
+     * and what is negated, by the rule.
+     *
+     * @return list<Violation>
+     */
+    private static function violationsAt(Context $node, ?Rule $rule, bool $negated): array
+    {
+        if ($rule === null) {
+            return [];
+        }
+
+        $code = $negated ? null : Hot::code($rule);
+
+        return $code !== null && $code($node->value, $node) ? [] : $rule->check($node, $negated);
     }
 }

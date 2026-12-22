@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Attributes\Blueprint;
+use EugeneErg\Assert\Attributes\Target;
 use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\FileNames;
@@ -94,6 +98,10 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Sequence::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Hot::class)]
+#[UsesClass(Blueprint::class)]
+#[UsesClass(Target::class)]
+#[UsesClass(Runtime::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;

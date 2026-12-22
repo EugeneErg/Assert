@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Attributes\Blueprint;
+use EugeneErg\Assert\Attributes\Target;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
@@ -106,6 +109,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(KeyCase::class)]
 #[UsesClass(Keys::class)]
 #[UsesClass(\EugeneErg\Assert\Attributes\Length::class)]
+#[UsesClass(Hot::class)]
+#[CoversClass(Blueprint::class)]
+#[CoversClass(Target::class)]
 final class TakenTest extends TestCase
 {
     use CompiledAssertions;

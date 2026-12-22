@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Slot;
+use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Attributes\Blueprint;
+use EugeneErg\Assert\Attributes\Target;
 use DateTime;
 use DateTimeImmutable;
 use DomainException;
@@ -40,6 +46,7 @@ use EugeneErg\Assert\Attributes\DateFormat;
 use EugeneErg\Assert\Attributes\Each;
 use EugeneErg\Assert\Attributes\Email;
 use EugeneErg\Assert\Attributes\Field;
+use EugeneErg\Assert\Attributes\From;
 use EugeneErg\Assert\Attributes\GreaterThanOrEqual;
 use EugeneErg\Assert\Attributes\Length;
 use EugeneErg\Assert\Attributes\LessThanOrEqual;
@@ -90,6 +97,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Each::class)]
 #[UsesClass(Email::class)]
 #[UsesClass(Field::class)]
+#[UsesClass(From::class)]
 #[UsesClass(GreaterThanOrEqual::class)]
 #[UsesClass(Length::class)]
 #[UsesClass(LessThanOrEqual::class)]
@@ -123,6 +131,12 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Types::class)]
 #[UsesClass(ValidationException::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Hot::class)]
+#[CoversClass(Blueprint::class)]
+#[CoversClass(Target::class)]
+#[UsesClass(Compiler::class)]
+#[UsesClass(Runtime::class)]
+#[UsesClass(Slot::class)]
 final class HydrateTest extends TestCase
 {
     private const array EVENT = [
@@ -132,6 +146,24 @@ final class HydrateTest extends TestCase
         'state' => 'free text',
         'code' => 'abc',
     ];
+
+    public function testAClassIsReadOnce(): void
+    {
+        self::assertSame(Blueprint::of(Event::class), Blueprint::of(Event::class));
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testAPropertyOutsideTheConstructorIsSetFromItsKey(): void
+    {
+        $user = new class {
+            #[From('user_name')]
+            public string $name = '';
+        };
+
+        self::assertSame('Ann', Assert::hydrate($user::class, ['user_name' => 'Ann', 'name' => 'Bob'])->name);
+    }
 
     /**
      * @throws ValidationException

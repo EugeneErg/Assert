@@ -53,3 +53,7 @@ Memory is the peak of the first validation of the data, after the classes are lo
 - Symfony Validator and Respect\Validation have no references between fields of an array: their rules are built per call with the limits read from the data, as one would write it.
 
 Numbers vary with the machine; run the script to compare on yours.
+
+## Making objects
+
+`hydrate.php` needs no other library. It makes an object with N lines in a new process each time, as a request does: `php benchmarks/hydrate.php`. The class of a line is compiled after `Hot::CHECKS` checks; the script shows where that pays off.

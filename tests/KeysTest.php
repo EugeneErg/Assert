@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Runtime;
+use EugeneErg\Assert\Compilation\Slot;
+use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Attributes\Blueprint;
+use EugeneErg\Assert\Attributes\Target;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
@@ -134,6 +140,12 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Violation::class)]
 #[UsesClass(ValidationException::class)]
 #[UsesClass(Files::class)]
+#[UsesClass(Hot::class)]
+#[CoversClass(Blueprint::class)]
+#[CoversClass(Target::class)]
+#[UsesClass(Compiler::class)]
+#[UsesClass(Runtime::class)]
+#[UsesClass(Slot::class)]
 final class KeysTest extends TestCase
 {
     private const array CUSTOMER = [
