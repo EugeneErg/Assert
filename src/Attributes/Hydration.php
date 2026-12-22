@@ -211,7 +211,7 @@ final class Hydration
 
         foreach ($members as $member) {
             $name = $member instanceof ReflectionNamedType ? $member->getName() : 'mixed';
-            $array = $array || $name === 'array';
+            $array = $array || $name === 'array' || $name === 'iterable';
 
             if ($member instanceof ReflectionNamedType && !$member->isBuiltin()) {
                 /** @var class-string $class a class the type names */
