@@ -61,6 +61,7 @@ final class UnnamedElementsRuleTest extends RuleTestCase
             self::error(200, 'Checked::$lines', 'Elements\Line'),
             self::error(206, 'Generic::$lines', 'Elements\Line'),
             self::error(212, 'Loaded::$lines', 'Elements\Line'),
+            self::error(245, 'MaybeLoaded::$lines', 'Elements\Line'),
             self::error(231, 'WithTrait::$ofTrait', 'Elements\Line'),
         ]);
     }

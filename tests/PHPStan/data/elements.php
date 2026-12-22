@@ -239,6 +239,12 @@ final class WithTrait
     public string $name = '';
 }
 
+final class MaybeLoaded
+{
+    /** @var list<Line> */
+    public array $lines = [];
+}
+
 /**
  * Nothing reads these from data.
  */
@@ -254,13 +260,14 @@ final class Free
  * @param class-string<Generic> $generic
  * @param class-string          $any
  */
-function read(string $generic, string $any, Loader $loader, string $method): void
+function read(string $generic, string $any, Loader $loader, ?Loader $maybe, string $method): void
 {
     Assert::hydrate(data: [], class: ReadChild::class);
     Assert::ATTRIBUTES(Checked::class);
     (new Assert())::hydrate($generic, []);
     Assert::hydrate($any, []);
     $loader->load(class: Loaded::class, id: 1);
+    $maybe?->load(class: MaybeLoaded::class, id: 2);
     // no readers
     $loader->other(Free::class);
     Assert::instanceOf([], Free::class);
