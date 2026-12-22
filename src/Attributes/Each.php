@@ -10,12 +10,11 @@ use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rule;
-use EugeneErg\Assert\Rules\Nested;
 use LogicException;
 use Override;
 
 /**
- * Rules about each element of an array: a class whose attributes check it, #[Each(Line::class)],
+ * Rules about each element of an array: a class whose attributes check it, #[Each(Line::class)], an enum or a date,
  * or attributes, #[Each(new Email(), new Length(max: 255))], checked in order.
  */
 #[Attribute(Attribute::TARGET_PROPERTY)]
@@ -46,7 +45,7 @@ final readonly class Each extends Constraint
         $element = Chain::of(Assert::value());
 
         foreach ($this->rules as $rule) {
-            $element = $element->rule(\is_string($rule) ? new Nested(Assert::value(), $rule) : $rule->rule(Assert::value()));
+            $element = $element->rule(\is_string($rule) ? ClassRules::ofElement($rule) : $rule->rule(Assert::value()));
         }
 
         return Assert::each($subject, $element);

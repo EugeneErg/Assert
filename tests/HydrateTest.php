@@ -28,6 +28,8 @@ use SplFileInfo;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\UsesClass;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Elements;
+use EugeneErg\Assert\Tests\Fixtures\Attributes\Kind;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Constraint;
@@ -77,7 +79,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[CoversMethod(Assert::class, 'hydrate')]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
-#[UsesClass(ClassRules::class)]
+#[CoversClass(ClassRules::class)]
 #[UsesClass(Constraint::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(Date::class)]
@@ -282,6 +284,44 @@ final class HydrateTest extends TestCase
         $line = new Line('A', 1);
 
         self::assertSame($line, Assert::hydrate(Line::class, $line));
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testElementsOfAnyClass(): void
+    {
+        $data = [
+            'statuses' => ['new', 'paid'],
+            'kinds' => ['Retail'],
+            'dates' => ['2026-12-22'],
+            'lines' => [['sku' => 'A', 'qty' => 1]],
+        ];
+
+        self::assertEquals(
+            new Elements([Status::New, Status::Paid], [Kind::Retail], [new DateTimeImmutable('2026-12-22')], [new Line('A', 1)]),
+            Assert::hydrate(Elements::class, $data),
+        );
+        self::assertEquals(
+            new Elements([Status::New], dates: [new DateTimeImmutable('2026-12-22')]),
+            Assert::hydrate(Elements::class, ['statuses' => [Status::New], 'dates' => [new DateTimeImmutable('2026-12-22')]]),
+        );
+    }
+
+    public function testElementsThatAreNotOfTheClass(): void
+    {
+        try {
+            Assert::hydrate(Elements::class, ['statuses' => ['old'], 'kinds' => ['Any'], 'dates' => ['today', 5], 'lines' => [['sku' => 'A']]]);
+            self::fail('No exception');
+        } catch (ValidationException $exception) {
+            self::assertSame(
+                ['statuses[0]' => 'in', 'kinds[0]' => 'in', 'dates[0]' => 'any', 'dates[1]' => 'type', 'lines[0].qty' => 'exists'],
+                array_combine(
+                    array_map(static fn(Violation $violation): string => explode(' ', $violation->message)[0], $exception->violations),
+                    array_map(static fn(Violation $violation): string => $violation->code, $exception->violations),
+                ),
+            );
+        }
     }
 
     public function testDataThatFails(): void

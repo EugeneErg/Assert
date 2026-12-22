@@ -68,6 +68,23 @@ final class ClassRules
     }
 
     /**
+     * The rule about an element #[Each] names the class of: an enum and a date are what they are in a property,
+     * any other class is its attributes.
+     *
+     * @param class-string $class
+     */
+    public static function ofElement(string $class): Rule
+    {
+        $subject = Assert::value();
+
+        return match (true) {
+            enum_exists($class) => self::enum($subject, $class),
+            is_a($class, DateTimeInterface::class, true) => self::date($subject, $class),
+            default => new Nested($subject, $class),
+        };
+    }
+
+    /**
      * The defaults of the properties, by their keys in the data: what an array of them lacks, the object would have.
      *
      * @param class-string $class
@@ -296,16 +313,25 @@ final class ClassRules
         return match (true) {
             !class_exists($class) && !interface_exists($class) => null,
             enum_exists($class) => self::enum($subject, $class),
-            // a date comes as a string of JSON Schema's date-time or date, unless an attribute tells its format
-            is_a($class, DateTimeInterface::class, true) => Assert::when(
-                Assert::isObject($subject),
-                Assert::instanceOf($subject, $class),
-                $dated ? Assert::isString($subject) : new Sequence(Assert::isString($subject), Assert::any(Assert::dateTime($subject), Assert::date($subject))),
-            ),
+            is_a($class, DateTimeInterface::class, true) => self::date($subject, $class, $dated),
             // a class of PHP (SplFileInfo) or one nothing is built of (an interface) comes as the object itself
             !self::buildable($class) => Assert::instanceOf($subject, $class),
             default => new Nested($subject, $class),
         };
+    }
+
+    /**
+     * A date comes as an object or a string of JSON Schema's date-time or date, unless an attribute tells its format.
+     *
+     * @param class-string $class
+     */
+    private static function date(Ref $subject, string $class, bool $dated = false): Rule
+    {
+        return Assert::when(
+            Assert::isObject($subject),
+            Assert::instanceOf($subject, $class),
+            $dated ? Assert::isString($subject) : new Sequence(Assert::isString($subject), Assert::any(Assert::dateTime($subject), Assert::date($subject))),
+        );
     }
 
     /**
