@@ -1,5 +1,7 @@
 # Public API
 
+CI keeps it: signatures are compared with the latest tag, codes and placeholders with `tests/Fixtures/promised-codes.txt`. Breaking it takes a pull request that says `Release: **major**`.
+
 What 1.x promises not to break, and what it does not. Anything marked `@internal` may change in any release.
 
 ## For everyone who checks data
@@ -12,7 +14,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | `Compiled` (`Assert::compile()`), `closure()`, its property `rule` | the generated code itself is not promised: it changes as the compiler learns |
 | `Violation`: its constructor, `of()`, `anyOf()`, properties, constants `ANY`, `SOME`, `INVALID` | the subject lies at `path`; `paths` holds the other arguments that name a value |
 | `ValidationException` and its `violations` | |
-| Codes of violations: the names of the facade's methods (`type` for `is*`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
+| Codes of violations: the names of the facade's methods (`type` for `is*` and `instanceOf()`, those of the comparisons for `positive()` and `negative()`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
 | Message templates in English, their placeholders (`{subject}`, `{expected}`, `{given}`...) | wording fixes are not breaking; a placeholder removed is |
 | `Message`, `MessageFormatter`, `TemplateFormatter`, `DictionaryFormatter` | |
 | `Attributes\*` but `ClassRules`, `TypeRules` and `Hydration`: every attribute, its constructor and the rule it gives; `Field`, `Keys`, `KeyCase`, `From` | how types and defaults of properties become rules, and how `hydrate()` and `extract()` map keys, is promised as the README describes it |
