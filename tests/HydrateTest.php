@@ -79,7 +79,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[CoversMethod(Assert::class, 'hydrate')]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
-#[UsesClass(ClassRules::class)]
+#[CoversClass(ClassRules::class)]
 #[UsesClass(Constraint::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(Date::class)]
