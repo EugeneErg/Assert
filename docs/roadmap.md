@@ -41,6 +41,7 @@ Done: the document of routes from Symfony and Laravel (`assert:openapi`, `--chec
 - [x] The last pass over names: `isInteger()` is `isInt()`, as `isBool()` and `isFloat()`; `isRegularExpression()` is `isRegex()`, as `regex()` (its code too). `instanceOf()` stays beside `isA()`: a type with the code `type`, read well in a chain. [api.md](api.md) lists the expressions, combinators and attributes it had left out.
 - [x] `#[Keys(extra: false)]`: a key of no property is reported. Let by without it: a class also reads the answers of APIs, which add fields (Valinor refuses them by default).
 - [x] PHPStan reports elements the PHPDoc names a class for and `#[Each]` does not: hydrated, they would silently stay arrays.
+- [x] `hydrate()` fails only by a `ValidationException`, whatever the data: unions with classes, intersections, `true` and `false`, parameters no public property shows. A test feeds every fixture random data.
 
 ## Known limits
 

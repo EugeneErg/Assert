@@ -29,14 +29,7 @@ final readonly class Nested extends Rule
      */
     public function rule(): ?Rule
     {
-        $rule = ClassRules::of($this->class);
-        $closed = ClassRules::closed($this->class);
-
-        if ($closed === null) {
-            return $rule;
-        }
-
-        return $rule === null ? $closed : new AllOf($rule, $closed);
+        return ClassRules::ofArray($this->class);
     }
 
     /**

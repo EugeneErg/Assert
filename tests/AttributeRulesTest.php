@@ -28,6 +28,7 @@ use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
 use PHPUnit\Framework\Attributes\UsesClass;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Compilation\Builtins;
 
 /**
@@ -36,6 +37,7 @@ use EugeneErg\Assert\Compilation\Builtins;
  * @internal
  */
 #[UsesClass(ClassRules::class)]
+#[UsesClass(TypeRules::class)]
 #[CoversClass(A\Alpha::class)]
 #[CoversClass(A\Alphanumeric::class)]
 #[CoversClass(A\Base64::class)]

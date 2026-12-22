@@ -175,6 +175,10 @@ final class Hydration
             $key = $keys[$name] ?? $name;
             $taken[] = $name;
 
+            if ($parameter->isVariadic()) {
+                throw new LogicException(\sprintf('%s::__construct() takes ...$%s: no key of the data stands for the rest of the arguments.', $class, $name));
+            }
+
             if (\array_key_exists($key, $data)) {
                 // a promoted parameter: the attributes are the property's
                 $arguments[$name] = self::typed($data[$key], $parameter->getType(), $properties[$name] ?? $parameter, $class);
@@ -208,14 +212,13 @@ final class Hydration
         $members = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
         $array = false;
         $classes = [];
-
         foreach ($members as $member) {
             $name = $member instanceof ReflectionNamedType ? $member->getName() : 'mixed';
             $array = $array || $name === 'array' || $name === 'iterable';
 
             if ($member instanceof ReflectionNamedType && !$member->isBuiltin()) {
                 /** @var class-string $class a class the type names */
-                $class = $name === 'self' || $name === 'static' ? $self : $name;
+                $class = $name === 'self' ? ($declared->getDeclaringClass() ?? new ReflectionClass($self))->getName() : $name;
                 $classes[] = $class;
             }
         }
@@ -234,19 +237,21 @@ final class Hydration
             $format = $attribute->newInstance()->format;
         }
 
-        return self::among($classes, $value, $format);
+        return self::among($classes, $value, !$type instanceof ReflectionUnionType, $format);
     }
 
     /**
-     * A value for one of the classes of a type: of several, an array is the one whose attributes it passes,
-     * a scalar the first that makes something of it.
+     * A value for one of the classes of a type: of several, the first whose rule it passes and that makes something
+     * of it.
      *
      * @param list<class-string> $classes
+     * @param bool               $only    the class is all of the type, and the value is known to pass its rule
+     * @param ?string            $format  of a date: the attribute has checked the string by it
      */
-    private static function among(array $classes, mixed $value, ?string $format = null): mixed
+    private static function among(array $classes, mixed $value, bool $only, ?string $format = null): mixed
     {
         foreach ($classes as $class) {
-            if (\count($classes) === 1 || !\is_array($value) || Assert::attributes($class)->validate($value)) {
+            if ($only || TypeRules::ofClass(Assert::value(), $class, $format !== null)?->validate($value) === true) {
                 $built = self::value($class, $value, $format);
 
                 if ($built !== $value) {
@@ -271,7 +276,7 @@ final class Hydration
             }
         }
 
-        return self::among($classes, $element);
+        return self::among($classes, $element, !$type instanceof UnionType);
     }
 
     /**

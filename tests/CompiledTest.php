@@ -45,6 +45,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Invoice;
@@ -99,6 +100,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(ClassRules::class)]
+#[UsesClass(TypeRules::class)]
 #[CoversClass(Nested::class)]
 #[UsesClass(A\Constraint::class)]
 #[UsesClass(A\From::class)]
@@ -579,6 +581,42 @@ final class CompiledTest extends TestCase
         yield 'a class that says nothing of them' => [Pascal::class, ['UserName' => 'a', 'other' => 1], []];
 
         yield 'no array' => [Closed::class, 5, ['value must be of type array|' . Closed::class . ', int given']];
+    }
+
+    /**
+     * @param list<string> $messages
+     */
+    #[DataProvider('provideKeysOfAnyDataCases')]
+    public function testKeysOfAnyData(bool $extra, mixed $data, array $messages): void
+    {
+        $rule = Assert::keys(Assert::value(), ['a'], ['b'], $extra);
+
+        self::assertSame($messages, array_map(static fn(Violation $violation): string => $violation->message, $rule->violations($data)));
+        self::assertCompiledAgrees($rule, $data, $messages);
+    }
+
+    /**
+     * @return iterable<string, array{bool, mixed, list<string>}>
+     */
+    public static function provideKeysOfAnyDataCases(): iterable
+    {
+        yield 'the required' => [false, ['a' => null], []];
+
+        yield 'all' => [false, ['a' => 1, 'b' => 2], []];
+
+        yield 'none' => [false, [], ['a must exist']];
+
+        yield 'another' => [false, ['a' => 1, 'c' => 1], ['c must not exist']];
+
+        yield 'another, let by' => [true, ['a' => 1, 'c' => 1], []];
+
+        yield 'none, others let by' => [true, ['c' => 1], ['a must exist']];
+
+        yield 'an object' => [false, (object) ['a' => 1], []];
+
+        yield 'an object with another' => [false, (object) ['a' => 1, 'c' => 1], ['c must not exist']];
+
+        yield 'no array' => [false, 5, ['value must be of type array|object, int given']];
     }
 
     public function testADefaultOfAClass(): void
