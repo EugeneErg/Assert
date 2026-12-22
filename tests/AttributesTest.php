@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
@@ -69,6 +70,7 @@ use EugeneErg\Assert\Compilation\Builtins;
  * @internal
  */
 #[CoversClass(ClassRules::class)]
+#[CoversClass(TypeRules::class)]
 #[CoversClass(Nested::class)]
 #[CoversClass(A\Constraint::class)]
 #[CoversClass(A\Field::class)]
@@ -178,7 +180,7 @@ final class AttributesTest extends TestCase
                 'lines must be of type array, string given',
                 'status must be one of ["new", "paid"]',
                 'email must be of type string, int given',
-                'at must be of type string, int given',
+                'at must be of type DateTimeImmutable|string, int given',
             ],
         ];
 
@@ -238,7 +240,7 @@ final class AttributesTest extends TestCase
     public function testTypes(string $key, mixed $value, array $messages): void
     {
         $rule = Assert::attributes(Types::class);
-        $data = ['object' => new stdClass(), 'internal' => '2026-12-12', 'interface' => new ArrayObject(), 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => 1, 'requiredNullable' => null, $key => $value];
+        $data = ['object' => new stdClass(), 'internal' => '2026-12-12', 'interface' => new ArrayObject(), 'nested' => ['sku' => 'A', 'qty' => 1], 'intersection' => new ArrayObject(), 'requiredNullable' => null, $key => $value];
 
         self::assertSame($messages, self::messages($rule, $data));
         self::assertCompiledAgrees($rule, $data, $messages);
@@ -259,7 +261,9 @@ final class AttributesTest extends TestCase
 
         yield 'bool' => ['bool', 1, ['bool must be of type bool, int given']];
 
-        yield 'true' => ['true', 'yes', ['true must be of type bool, string given']];
+        yield 'true' => ['true', 'yes', ['true must be identical to true']];
+
+        yield 'true, false' => ['true', false, ['true must be identical to true']];
 
         yield 'array' => ['array', 'a', ['array must be of type array, string given']];
 
@@ -277,7 +281,13 @@ final class AttributesTest extends TestCase
 
         yield 'union of numbers' => ['nullableUnion', 'a', ['nullableUnion must be of type int|float, string given']];
 
-        yield 'union with a class' => ['classInUnion', 1, []];
+        yield 'union with a class' => ['classInUnion', 1, ['classInUnion must be of type string, int given or classInUnion must be of type array|' . Line::class . ', int given']];
+
+        yield 'union with a class, a string' => ['classInUnion', 'a', []];
+
+        yield 'union with a class, its array' => ['classInUnion', ['sku' => 'A', 'qty' => 1], []];
+
+        yield 'union with a class, another array' => ['classInUnion', ['sku' => 'A'], ['classInUnion must be of type string, array given or classInUnion.qty must exist']];
 
         yield 'nullable' => ['nullable', null, []];
 
@@ -337,7 +347,9 @@ final class AttributesTest extends TestCase
 
         yield 'nested, wrong' => ['nested', 1, ['nested must be of type array|' . Line::class . ', int given']];
 
-        yield 'intersection' => ['intersection', 'a', []];
+        yield 'intersection' => ['intersection', [], ['intersection must be of type Countable, array given', 'intersection must be of type Traversable, array given']];
+
+        yield 'intersection, an object' => ['intersection', new ArrayObject(), []];
 
         yield 'private' => ['hidden', 1, []];
 

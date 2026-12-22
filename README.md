@@ -158,7 +158,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - A date (`DateTimeImmutable`, `DateTimeInterface`) comes as an object or a string of JSON Schema's `date-time` or `date`; with `#[Date]`, `#[DateTime]` or `#[DateFormat]` the attribute tells its format.
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
 
-Checked, then built: `Assert::hydrate()` makes the object of the data that passes the attributes. The constructor takes the keys by name; an array becomes the class of its property (of a union, the class whose attributes it passes), a value of a backed enum its case, a date string a date (in the format of `#[DateFormat]`), an array of a collection the collection, the elements of `#[Each(Line::class)]` lines. A public property outside the constructor is set after.
+Checked, then built: `Assert::hydrate()` makes the object of the data that passes the attributes. The constructor takes the keys by name; an array becomes the class of its property (of a union, the class whose attributes it passes), a value of a backed enum its case, a date string a date (in the format of `#[DateFormat]`), an array of a collection the collection, the elements of `#[Each(Line::class)]` lines. A public property outside the constructor is set after. An array is checked by all the constructor takes, a private or a plain parameter too, and by the type of the parameter where the property has another; a readonly property the constructor makes itself need not be told. So data that do not fit are a `ValidationException`, not an error of PHP from the constructor.
 
 ```php
 $order = Assert::hydrate(Order::class, $request->toArray());   // Order, or ValidationException

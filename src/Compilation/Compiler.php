@@ -20,6 +20,7 @@ use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Rules\Each;
+use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
@@ -252,6 +253,7 @@ final class Compiler
             $rule instanceof Not => $this->check($rule->rule, $stack, !$negated, $fail),
             $rule instanceof When => $this->when($rule, $stack, $negated, $fail),
             $rule instanceof Each => $this->each($rule, $stack, $negated, $fail),
+            $rule instanceof Keys => $this->keys($rule, $stack, $negated, $fail),
             $rule instanceof Nested => $this->nested($rule, $stack, $negated, $fail),
             $rule instanceof Predicate => $this->predicate($rule, $stack, $negated, $fail) ?? $this->call($rule, $stack, $negated, $fail),
             default => $this->call($rule, $stack, $negated, $fail),
@@ -396,31 +398,21 @@ final class Compiler
      */
     private function nested(Nested $nested, array $stack, bool $negated, string $fail): string
     {
-        $closed = ClassRules::closed($nested->class);
-
-        // negated, one failure of the rules or of the keys is enough: the rule tells it
-        if (($this->classes[$nested->class] ?? false) || ($negated && $closed !== null)) {
+        if ($this->classes[$nested->class] ?? false) {
             return $this->call($nested, $stack, $negated, $fail);
         }
 
         [$code, $base] = $this->walk($nested->subject, $stack);
         $node = $base[\count($base) - 1];
-
-        // a wrong type fails negated too, as the rule tells it
-        $code .= "if (!\\is_array({$node->value}) && !{$node->value} instanceof \\{$nested->class}) {\n{$fail}\n}\n";
-
-        if ($closed !== null) {
-            $allowed = $this->literal(array_fill_keys($closed->optional, true));
-            $code .= "if (!(!\\is_array({$node->value}) || \\array_diff_key({$node->value}, {$allowed}) === [])) {\n{$fail}\n}\n";
-        }
-
-        $rule = ClassRules::of($nested->class);
-
-        if ($rule === null) {
-            return $code;
-        }
-
+        $rule = ClassRules::ofArray($nested->class);
         $defaults = ClassRules::defaults($nested->class);
+
+        // an object has rules of its own: it is rare in data, and the rule checks it
+        $own = $rule !== ClassRules::of($nested->class);
+        $code .= $own
+            ? "if (!\\is_array({$node->value})) {\n" . $this->call($nested, $stack, $negated, $fail) . "} else {\n"
+            // a wrong type fails negated too, as the rule tells it
+            : "if (!\\is_array({$node->value}) && !{$node->value} instanceof \\{$nested->class}) {\n{$fail}\n}\n";
 
         if ($defaults !== []) {
             // an array lacks what has a default
@@ -431,10 +423,37 @@ final class Compiler
         }
 
         $this->classes[$nested->class] = true;
-        $code .= $this->check($rule, $base, $negated, $fail);
+        $code .= $rule === null ? '' : $this->check($rule, $base, $negated, $fail);
         unset($this->classes[$nested->class]);
 
-        return $code;
+        return $code . ($own ? "}\n" : '');
+    }
+
+    /**
+     * The keys of an array are compared in place; those of an object the rule finds.
+     *
+     * @param non-empty-list<Slot> $stack
+     */
+    private function keys(Keys $keys, array $stack, bool $negated, string $fail): string
+    {
+        [$code, $base] = $this->walk($keys->subject, $stack);
+        $value = $base[\count($base) - 1]->value;
+        $exact = "\\array_diff_key({$this->names($keys->required)}, {$value}) === []"
+            . ($keys->extra ? '' : " && \\array_diff_key({$value}, {$this->names([...$keys->required, ...$keys->optional])}) === []");
+        $exact = $negated ? "!({$exact})" : $exact;
+        $object = $this->object($keys) . '->check(' . end($stack)->context . ($negated ? ', true' : '') . ') === []';
+
+        return $code . "if (!(\\is_array({$value}) ? {$exact} : {$object})) {\n{$fail}\n}\n";
+    }
+
+    /**
+     * An array with the names for keys.
+     *
+     * @param list<int|string> $names
+     */
+    private function names(array $names): string
+    {
+        return $this->literal(array_fill_keys($names, true));
     }
 
     /**

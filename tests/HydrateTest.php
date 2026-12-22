@@ -32,6 +32,7 @@ use EugeneErg\Assert\Tests\Fixtures\Hydration\Elements;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Kind;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Attributes\Constraint;
 use EugeneErg\Assert\Attributes\Count;
 use EugeneErg\Assert\Attributes\Date;
@@ -80,6 +81,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
 #[CoversClass(ClassRules::class)]
+#[CoversClass(TypeRules::class)]
 #[UsesClass(Constraint::class)]
 #[UsesClass(Count::class)]
 #[UsesClass(Date::class)]

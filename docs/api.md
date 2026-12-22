@@ -15,7 +15,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | Codes of violations: the names of the facade's methods (`type` for `is*`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
 | Message templates in English, their placeholders (`{subject}`, `{expected}`, `{given}`...) | wording fixes are not breaking; a placeholder removed is |
 | `Message`, `MessageFormatter`, `TemplateFormatter`, `DictionaryFormatter` | |
-| `Attributes\*` but `ClassRules` and `Hydration`: every attribute, its constructor and the rule it gives; `Field`, `Keys`, `KeyCase`, `From` | how types and defaults of properties become rules, and how `hydrate()` and `extract()` map keys, is promised as the README describes it |
+| `Attributes\*` but `ClassRules`, `TypeRules` and `Hydration`: every attribute, its constructor and the rule it gives; `Field`, `Keys`, `KeyCase`, `From` | how types and defaults of properties become rules, and how `hydrate()` and `extract()` map keys, is promised as the README describes it |
 | `FileNames::add()`, `FileNames::reset()` | how an adapter tells the name a file was sent with; `of()` is `@internal` |
 | `extension.neon` and what it narrows | narrowing more in a minor release is not breaking |
 
@@ -32,7 +32,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 
 ## Internal
 
-`Compilation\*` (with `Builtins`), `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\Hydration`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
+`Compilation\*` (with `Builtins`), `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\TypeRules`, `Attributes\Hydration`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
 
 ## What a minor release may do
 

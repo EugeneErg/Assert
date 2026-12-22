@@ -37,6 +37,8 @@ return (new Config())
     ])
     ->setFinder(
         (new Finder())
+            // extended by another: what "self" of a parent is
+            ->notPath('Fixtures/Taken/Linked.php')
             ->in([__DIR__ . '/src', __DIR__ . '/tests'])
             ->append([__FILE__]),
     )

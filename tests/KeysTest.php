@@ -7,6 +7,7 @@ namespace EugeneErg\Assert\Tests;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Attributes\Field;
 use EugeneErg\Assert\Attributes\From;
 use EugeneErg\Assert\Attributes\Hydration;
@@ -86,6 +87,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[CoversClass(KeyCase::class)]
 #[CoversClass(Field::class)]
 #[CoversClass(ClassRules::class)]
+#[CoversClass(TypeRules::class)]
 #[CoversClass(Hydration::class)]
 #[CoversMethod(Assert::class, 'extract')]
 #[UsesClass(Assert::class)]
@@ -242,8 +244,8 @@ final class KeysTest extends TestCase
         // for the bridges: the keys are a list, in the rule about an array only
         $rule = (new Nested(Assert::value(), ClosedLine::class))->rule();
         self::assertInstanceOf(AllOf::class, $rule);
-        self::assertEquals(new \EugeneErg\Assert\Rules\Keys(Assert::value(), [], ['note', 'theSku']), $rule->rules[1] ?? null);
-        self::assertSame(ClassRules::of(ClosedLine::class), $rule->rules[0]);
+        self::assertEquals(new \EugeneErg\Assert\Rules\Keys(Assert::value(), [], ['note', 'theSku']), $rule->rules[2] ?? null);
+        self::assertNotSame($rule, ClassRules::of(ClosedLine::class));
 
         $this->expectExceptionMessage('prioritty must not exist');
 

@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Tests;
 
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Ids;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Member;
@@ -55,6 +56,7 @@ use EugeneErg\Assert\Compilation\Builtins;
  * @internal
  */
 #[CoversClass(ClassRules::class)]
+#[CoversClass(TypeRules::class)]
 #[CoversClass(EachKey::class)]
 #[CoversMethod(Assert::class, 'eachKey')]
 #[UsesClass(Assert::class)]

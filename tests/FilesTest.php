@@ -27,6 +27,7 @@ use SplFileInfo;
 use EugeneErg\Assert\Expressions\FileSize;
 use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
@@ -69,6 +70,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
 #[UsesClass(ClassRules::class)]
+#[UsesClass(TypeRules::class)]
 #[UsesClass(Hydration::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Compiler::class)]

@@ -45,7 +45,7 @@ final readonly class Each extends Constraint
         $element = Chain::of(Assert::value());
 
         foreach ($this->rules as $rule) {
-            $element = $element->rule(\is_string($rule) ? ClassRules::ofElement($rule) : $rule->rule(Assert::value()));
+            $element = $element->rule(\is_string($rule) ? TypeRules::ofElement($rule) : $rule->rule(Assert::value()));
         }
 
         return Assert::each($subject, $element);
