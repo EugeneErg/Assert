@@ -4,6 +4,8 @@ Composable, reusable validation rules for PHP 8.3+.
 
 **Documentation:** https://eugeneerg.github.io/assert-docs/: guides, every rule with its message, recipes.
 
+**Changes:** each version is described in its [release](https://github.com/EugeneErg/Assert/releases).
+
 - **Chains for the common case.** `Assert::key('email')->isString()->regex('/@/')`, with `optional()`, `nullable()`, `length()` and `count()`.
 - **One entry point for everything else.** `Assert::*` builds every rule. The first argument is the subject, and any argument can be a literal or a reference into the data.
 - **References between fields.** Compare `min` with `max`, or an item with a limit two levels up.
@@ -306,3 +308,7 @@ composer coverage
 ```
 
 The codebase is kept at 100% line coverage and 100% mutation score (MSI).
+
+## License
+
+[MIT](LICENSE)
