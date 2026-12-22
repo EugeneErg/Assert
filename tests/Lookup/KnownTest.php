@@ -21,6 +21,7 @@ use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Tests\Fixtures\Lookup\Basket;
 use EugeneErg\Assert\Tests\Fixtures\Lookup\Cart;
+use EugeneErg\Assert\Tests\Fixtures\Lookup\Identifier;
 use EugeneErg\Assert\Tests\Fixtures\Lookup\Item;
 use EugeneErg\Assert\Tests\Fixtures\Lookup\NoneRule;
 use EugeneErg\Assert\Tests\Fixtures\Lookup\Tables;
@@ -286,13 +287,7 @@ final class KnownTest extends TestCase
 
         yield 'a string it gives as a number' => ['5', [5], true];
 
-        yield 'an identifier it gives as an object' => ['a-1', [new class {
-            #[Override]
-            public function __toString(): string
-            {
-                return 'a-1';
-            }
-        }], true];
+        yield 'an identifier it gives as an object' => ['a-1', [new Identifier('a-1')], true];
 
         yield 'another string' => ['05', [5], false];
 
@@ -357,6 +352,22 @@ final class KnownTest extends TestCase
 
         self::assertSame(['[1] must be known', '[3] must be large'], self::messages($rule->violations([1, 2, 6, 7])));
         self::assertSame([[1, 2], [6, 7]], $this->asked);
+    }
+
+    /**
+     * Only a rule that asks leaves its code aside: here the code says no, and the rule then tells why.
+     */
+    public function testACallbackIsNoQuestion(): void
+    {
+        $calls = 0;
+        $rule = Assert::compile(Assert::callback(Assert::value(), static function () use (&$calls): bool {
+            ++$calls;
+
+            return false;
+        }));
+
+        self::assertCount(1, $rule->violations(1));
+        self::assertSame(2, $calls);
     }
 
     public function testTheQuestionsOfARuleAreFoundOnce(): void

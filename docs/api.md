@@ -31,10 +31,11 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | `Expression::evaluate()`, `Operand`, `Operands` | `Operand::measured()` is `@internal` |
 | `Ref`, `Literal`, `Length`, `ByteLength`, `Count`, `FileSize`; the combinators `AllOf`, `AnyOf`, `Not`, `Each`, `EachKey`, `When`, `Sequence`, `Keys`, `Known`, `Nested` (with `rule()` and `defaults()`) and their public properties | read by the bridges |
 | `Attributes\Constraint::rule()` | the one method an attribute of your own implements |
+| `Lookup\Rows` and its methods; `Lookup\Search`: its constructor and `rule()` | what an attribute that asks a database is made of |
 
 ## Internal
 
-`Compilation\*` (with `Builtins`), `Lookup\*`, `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\TypeRules`, `Attributes\Hydration`, `Attributes\Blueprint`, `Attributes\Target`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
+`Compilation\*` (with `Builtins`), `Lookup\*` but `Rows` and `Search`, `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\TypeRules`, `Attributes\Hydration`, `Attributes\Blueprint`, `Attributes\Target`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
 
 ## What a minor release may do
 

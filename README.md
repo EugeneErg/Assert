@@ -327,6 +327,8 @@ final readonly class ExistingUser extends Constraint
 }
 ```
 
+For a database, `Lookup\Search` does the comparing, over a `Lookup\Rows` of two queries; the adapters of [Laravel](https://github.com/EugeneErg/assert-laravel) and [Symfony](https://github.com/EugeneErg/assert-symfony) have `#[Exists]` and `#[Unique]` ready.
+
 The answer is true when it is given. Of two requests at the same moment both may find an email free: keep the unique index too.
 
 A question is asked at once, for each value, where the answer is needed right away: in the condition of `when()`, before other rules of a chain, inside a rule class of your own and in `Compiled::closure()`.
