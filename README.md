@@ -253,6 +253,24 @@ Assert::that($page)->nullable()->isInt()->greaterThan(0)->assert();
 
 Types (`isString()`, `type('int|string')`, `instanceOf()`), strict `equal()` and `in()` with literals, `notEmpty()`, and comparisons of integers with literal integers narrow. Rules about data passed to `assert($data)` narrow nothing: they are about the data, not about a variable.
 
+And it reports a list whose PHPDoc names a class that `#[Each]` does not (`assert.unnamedElements`). Assert reads attributes, not PHPDoc, so the elements would stay arrays where the code expects objects:
+
+```php
+/** @param list<Line> $lines */
+public function __construct(public array $lines) {}   // add #[A\Each(Line::class)]
+```
+
+Only classes data are read as are looked at: given to `Assert::hydrate()` or `Assert::attributes()`, marked by an attribute of Assert, or held by one of these. Name readers and attributes of your own in the config:
+
+```neon
+parameters:
+    assert:
+        readers:
+            - App\Http\Reader::read      # takes the class first, or named "class"
+        marks:
+            - App\Http\FromRequest
+```
+
 ## Compiling
 
 A rule used many times can be compiled: its check is written once as plain PHP code that reads the data directly.
