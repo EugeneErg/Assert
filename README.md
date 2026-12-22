@@ -2,7 +2,7 @@
 
 Composable, reusable validation rules for PHP 8.3+.
 
-**Documentation:** https://eugeneerg.github.io/assert-docs/: guides, every rule with its message, recipes.
+**Documentation:** https://eugeneerg.github.io/docs/assert/: guides, every rule with its message, recipes.
 
 **Changes:** each version is described in its [release](https://github.com/EugeneErg/Assert/releases).
 

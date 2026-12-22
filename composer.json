@@ -13,10 +13,10 @@
         "rules",
         "phpstan"
     ],
-    "homepage": "https://eugeneerg.github.io/assert-docs/",
+    "homepage": "https://eugeneerg.github.io/docs/assert/",
     "license": "MIT",
     "support": {
-        "docs": "https://eugeneerg.github.io/assert-docs/",
+        "docs": "https://eugeneerg.github.io/docs/assert/",
         "issues": "https://github.com/EugeneErg/Assert/issues",
         "source": "https://github.com/EugeneErg/Assert"
     },
