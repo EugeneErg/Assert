@@ -73,8 +73,23 @@ final class Hydration
             $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared),
             // a file is data as it is: an uploaded file of Symfony or PSR-7 is no class of PHP
             (new ReflectionClass($value))->isInternal() || Files::is($value) => $value,
-            default => self::properties($value),
+            default => self::apart($value),
         };
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     *
+     * @throws LogicException for an object that holds itself: arrays cannot
+     */
+    private static function apart(object $object): array
+    {
+        return Cycle::through(
+            'extract',
+            $object,
+            static fn(): array => self::properties($object),
+            static fn(): array => throw new LogicException(\sprintf('%s holds itself, by its properties or by theirs: no array can be made of it.', $object::class)),
+        );
     }
 
     /**

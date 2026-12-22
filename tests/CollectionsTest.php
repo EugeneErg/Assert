@@ -51,6 +51,7 @@ use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Attributes\Cycle;
 
 /**
  * Collections of eugeneerg/collections in properties: an array they are built from is checked element by element,
@@ -95,6 +96,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[UsesClass(Hot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Cycle::class)]
 final class CollectionsTest extends TestCase
 {
     private const array VALID = [
