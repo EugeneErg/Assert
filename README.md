@@ -287,7 +287,7 @@ $order->violations($data);          // the same violations as $rules
 
 The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks are called as they are; rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
 
-A class with attributes needs no call: `Assert::attributes()` and `Assert::hydrate()` compile it in the process after 40 checks, about what compiling costs. So a request with a few rows compiles nothing, a list of 1000 rows becomes objects about 4× faster, and a long-living worker compiles all it uses. There is nothing to set up, no files to write and none to clear.
+A long list needs no call: `each()` compiles the rule of its elements in the process after 40 checks, about what compiling costs, and a class with attributes is compiled the same way. So a request with a few rows compiles nothing, a list of 1000 rows is checked about 6× faster and becomes objects about 4× faster, and a long-living worker compiles the classes it uses. There is nothing to set up, no files to write and none to clear. A rule with a callback or a rule class of your own is never compiled by itself: your code is called once for each value.
 
 The code is pruned as it is written: a check made already on the same path is not made again, and a length, a count or a proven int needs no number guard before a comparison.
 
