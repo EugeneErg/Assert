@@ -1,0 +1,29 @@
+static function (mixed $v0, ?\EugeneErg\Assert\Context $c = null) use ($o): bool {
+if (!\is_array($v0) && !$v0 instanceof \EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedLine) {
+return false;
+}
+if (!(!\is_array($v0) || \array_diff_key($v0, ['note' => true, 'theSku' => true]) === [])) {
+return false;
+}
+$v1 = \is_array($v0) ? $v0 + ['note' => NULL] : $v0;
+$v2 = (\is_array($v1) ? ($v1['note'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'note'));
+if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('note', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'note'))))) {
+return false;
+}
+if ($v2 === null) {
+goto l4;
+}
+$v5 = (\is_array($v1) ? ($v1['note'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'note'));
+if (!(\is_string($v5))) {
+return false;
+}
+l4:
+$v6 = (\is_array($v1) ? ($v1['theSku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'theSku'));
+if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('theSku', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'theSku'))))) {
+return false;
+}
+if (!(\is_string($v6))) {
+return false;
+}
+return true;
+}

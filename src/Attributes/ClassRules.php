@@ -10,6 +10,7 @@ use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\Rules\Keys as KeysRule;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Expressions\Ref;
@@ -47,7 +48,7 @@ final class ClassRules
         'object' => 'object',
     ];
 
-    /** @var array<class-string, array{?Rule, array<array-key, mixed>}> */
+    /** @var array<class-string, array{?Rule, array<array-key, mixed>, ?KeysRule}> */
     private static array $classes = [];
 
     /** @var array<class-string, array<string, int|string>> the keys of the properties of each class */
@@ -79,9 +80,20 @@ final class ClassRules
     }
 
     /**
+     * The keys an array of the class may hold, when #[Keys(extra: false)] forbids others; null when it may hold any.
+     * Not for an object: it holds the properties it has, those of a child class too.
+     *
+     * @param class-string $class
+     */
+    public static function closed(string $class): ?KeysRule
+    {
+        return self::read($class)[2];
+    }
+
+    /**
      * @param class-string $class
      *
-     * @return array{?Rule, array<array-key, mixed>}
+     * @return array{?Rule, array<array-key, mixed>, ?KeysRule}
      */
     private static function read(string $class): array
     {
@@ -112,6 +124,10 @@ final class ClassRules
         $keys = [];
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic()) {
+                continue;
+            }
+
             $name = $property->getName();
             $key = $case?->of($name) ?? $name;
 
@@ -153,13 +169,13 @@ final class ClassRules
     /**
      * @param class-string $class
      *
-     * @return array{?Rule, array<array-key, mixed>}
+     * @return array{?Rule, array<array-key, mixed>, ?KeysRule}
      */
     private static function reflect(string $class): array
     {
         // eugeneerg/collections, when it is installed: the type of the elements is in a constant, not in a property
         if (class_exists(CollectionShape::class) && CollectionShape::isCollection($class)) {
-            return [self::collection($class), []];
+            return [self::collection($class), [], null];
         }
 
         $reflection = new ReflectionClass($class);
@@ -201,7 +217,14 @@ final class ClassRules
             array_pop(self::$reading);
         }
 
-        return [$rules === [] ? null : Assert::all(...$rules), $defaults];
+        $closed = null;
+
+        foreach ($reflection->getAttributes(Keys::class) as $attribute) {
+            // a key that is missing is told by the rule of its property
+            $closed = $attribute->newInstance()->extra ? null : Assert::keys(Assert::value(), optional: array_values($keys));
+        }
+
+        return [$rules === [] ? null : Assert::all(...$rules), $defaults, $closed];
     }
 
     private static function property(ReflectionProperty $property, int|string $key): Rule

@@ -396,7 +396,10 @@ final class Compiler
      */
     private function nested(Nested $nested, array $stack, bool $negated, string $fail): string
     {
-        if ($this->classes[$nested->class] ?? false) {
+        $closed = ClassRules::closed($nested->class);
+
+        // negated, one failure of the rules or of the keys is enough: the rule tells it
+        if (($this->classes[$nested->class] ?? false) || ($negated && $closed !== null)) {
             return $this->call($nested, $stack, $negated, $fail);
         }
 
@@ -405,6 +408,12 @@ final class Compiler
 
         // a wrong type fails negated too, as the rule tells it
         $code .= "if (!\\is_array({$node->value}) && !{$node->value} instanceof \\{$nested->class}) {\n{$fail}\n}\n";
+
+        if ($closed !== null) {
+            $allowed = $this->literal(array_fill_keys($closed->optional, true));
+            $code .= "if (!(!\\is_array({$node->value}) || \\array_diff_key({$node->value}, {$allowed}) === [])) {\n{$fail}\n}\n";
+        }
+
         $rule = ClassRules::of($nested->class);
 
         if ($rule === null) {

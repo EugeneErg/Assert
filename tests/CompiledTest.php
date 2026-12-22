@@ -49,6 +49,12 @@ use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Invoice;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Closed;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedBase;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedChild;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedEmpty;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedLine;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Pascal;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Shipment;
 use stdClass;
@@ -93,8 +99,11 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(ClassRules::class)]
-#[UsesClass(Nested::class)]
+#[CoversClass(Nested::class)]
 #[UsesClass(A\Constraint::class)]
+#[UsesClass(A\From::class)]
+#[UsesClass(A\KeyCase::class)]
+#[CoversClass(A\Keys::class)]
 #[UsesClass(A\Field::class)]
 #[UsesClass(A\Each::class)]
 #[UsesClass(A\Length::class)]
@@ -519,6 +528,59 @@ final class CompiledTest extends TestCase
         ];
     }
 
+    /**
+     * @param class-string $class
+     * @param list<string> $messages
+     */
+    #[DataProvider('provideOtherKeysOfAClassCases')]
+    public function testOtherKeysOfAClass(string $class, mixed $data, array $messages): void
+    {
+        $rule = Assert::attributes($class);
+
+        self::assertSame($messages, array_map(static fn(Violation $violation): string => $violation->message, $rule->violations($data)));
+        self::assertCompiledAgrees($rule, $data, $messages);
+    }
+
+    /**
+     * @return iterable<string, array{class-string, mixed, list<string>}>
+     */
+    public static function provideOtherKeysOfAClassCases(): iterable
+    {
+        yield 'its keys' => [Closed::class, ['order_id' => 'a', 'prio' => 'high', 'secret' => 5], []];
+
+        yield 'another key' => [Closed::class, ['order_id' => 'a', 'prioritty' => 'high'], ['prioritty must not exist']];
+
+        yield 'the name of a property that has a key' => [Closed::class, ['order_id' => 'a', 'priority' => 'high'], ['priority must not exist']];
+
+        yield 'a number' => [Closed::class, ['order_id' => 'a', 7 => null], ['[7] must not exist']];
+
+        yield 'after the violations of its keys' => [Closed::class, ['other' => 1], ['order_id must exist', 'other must not exist']];
+
+        yield 'a class inside that takes any' => [Closed::class, ['order_id' => 'a', 'open' => ['UserName' => 'b', 'other' => 1]], []];
+
+        yield 'a class inside that does not' => [
+            Closed::class,
+            ['order_id' => 'a', 'lines' => [['theSku' => 'b'], ['theSku' => 'c', 'made' => 1]]],
+            ['lines[1].made must not exist'],
+        ];
+
+        yield 'an object of a child class' => [ClosedBase::class, new ClosedChild('a', 'more'), []];
+
+        yield 'an object of a child class, broken' => [ClosedBase::class, new ClosedChild('', 'more'), ['length of name must be greater than or equal to 1']];
+
+        yield 'an array of a child class' => [ClosedBase::class, ['name' => 'a', 'more' => 'b'], ['more must not exist']];
+
+        yield 'a class without properties, nothing' => [ClosedEmpty::class, [], []];
+
+        yield 'a class without properties, its object' => [ClosedEmpty::class, new ClosedEmpty(), []];
+
+        yield 'a class without properties, a key' => [ClosedEmpty::class, ['a' => 1], ['a must not exist']];
+
+        yield 'a class that says nothing of them' => [Pascal::class, ['UserName' => 'a', 'other' => 1], []];
+
+        yield 'no array' => [Closed::class, 5, ['value must be of type array|' . Closed::class . ', int given']];
+    }
+
     public function testADefaultOfAClass(): void
     {
         // the limit missing is the default, 100
@@ -589,6 +651,8 @@ final class CompiledTest extends TestCase
         )];
 
         yield 'a class' => ['line', static fn(): Rule => Assert::attributes(Line::class)];
+
+        yield 'a class of no other keys' => ['closed', static fn(): Rule => Assert::attributes(ClosedLine::class)];
 
         yield 'bytes' => ['bytes', static fn(): Rule => Assert::that(Assert::value())->isString()->byteLength()->lessThanOrEqual(64)];
 
