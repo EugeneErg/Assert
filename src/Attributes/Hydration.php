@@ -19,11 +19,7 @@ use EugeneErg\Collections\Type\UnionType;
 use Exception;
 use LogicException;
 use ReflectionClass;
-use ReflectionNamedType;
-use ReflectionParameter;
 use ReflectionProperty;
-use ReflectionType;
-use ReflectionUnionType;
 use Traversable;
 use UnitEnum;
 
@@ -160,41 +156,21 @@ final class Hydration
      */
     private static function object(string $class, array $data): object
     {
-        $reflection = new ReflectionClass($class);
-        $keys = ClassRules::keys($class);
+        $blueprint = Blueprint::of($class);
         $arguments = [];
-        $taken = [];
-        $properties = [];
 
-        foreach ($reflection->getProperties() as $property) {
-            $properties[$property->getName()] = $property;
-        }
-
-        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
-            $name = $parameter->getName();
-            $key = $keys[$name] ?? $name;
-            $taken[] = $name;
-
-            if ($parameter->isVariadic()) {
-                throw new LogicException(\sprintf('%s::__construct() takes ...$%s: no key of the data stands for the rest of the arguments.', $class, $name));
-            }
-
-            if (\array_key_exists($key, $data)) {
-                // a promoted parameter: the attributes are the property's
-                $arguments[$name] = self::typed($data[$key], $parameter->getType(), $properties[$name] ?? $parameter, $class);
+        foreach ($blueprint->parameters as $name => $target) {
+            if (\array_key_exists($target->key, $data)) {
+                $arguments[$name] = self::typed($data[$target->key], $target);
             }
         }
 
         // named arguments: the keys of the constructor
         $object = new $class(...$arguments);
 
-        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            $name = $property->getName();
-            $key = $keys[$name] ?? $name;
-
-            // a readonly property is the constructor's to set
-            if (!\in_array($name, $taken, true) && !$property->isStatic() && !$property->isReadOnly() && \array_key_exists($key, $data)) {
-                $property->setValue($object, self::typed($data[$key], $property->getType(), $property, $class));
+        foreach ($blueprint->properties as [$property, $target]) {
+            if (\array_key_exists($target->key, $data)) {
+                $property->setValue($object, self::typed($data[$target->key], $target));
             }
         }
 
@@ -204,40 +180,12 @@ final class Hydration
     /**
      * A value for a type: an array becomes a class of the type, unless the type takes an array: then the elements
      * of #[Each(X::class)] become X.
-     *
-     * @param class-string $self the class built, for "self" and "static"
      */
-    private static function typed(mixed $value, ?ReflectionType $type, ReflectionParameter|ReflectionProperty $declared, string $self): mixed
+    private static function typed(mixed $value, Target $target): mixed
     {
-        $members = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
-        $array = false;
-        $classes = [];
-        foreach ($members as $member) {
-            $name = $member instanceof ReflectionNamedType ? $member->getName() : 'mixed';
-            $array = $array || $name === 'array' || $name === 'iterable';
-
-            if ($member instanceof ReflectionNamedType && !$member->isBuiltin()) {
-                /** @var class-string $class a class the type names */
-                $class = $name === 'self' ? ($declared->getDeclaringClass() ?? new ReflectionClass($self))->getName() : $name;
-                $classes[] = $class;
-            }
-        }
-
-        if (\is_array($value) && $array) {
-            foreach ($declared->getAttributes(Each::class) as $attribute) {
-                return self::elements($value, $attribute->newInstance()->rules);
-            }
-
-            return $value;
-        }
-
-        $format = null;
-
-        foreach ($declared->getAttributes(DateFormat::class) as $attribute) {
-            $format = $attribute->newInstance()->format;
-        }
-
-        return self::among($classes, $value, !$type instanceof ReflectionUnionType, $format);
+        return \is_array($value) && $target->array
+            ? self::elements($value, $target->elements)
+            : self::among($target->classes, $value, !$target->union, $target->format);
     }
 
     /**

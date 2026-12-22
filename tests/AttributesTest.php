@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Hot;
 use ArrayObject;
 use SplFileInfo;
 use Closure;
@@ -120,6 +121,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Violation::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
+#[UsesClass(Hot::class)]
 final class AttributesTest extends TestCase
 {
     use CompiledAssertions;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\TypeRules;
@@ -89,6 +90,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
 #[UsesClass(Rule::class)]
+#[UsesClass(Hot::class)]
 final class CollectionsTest extends TestCase
 {
     private const array VALID = [

@@ -398,7 +398,8 @@ final class Compiler
      */
     private function nested(Nested $nested, array $stack, bool $negated, string $fail): string
     {
-        if ($this->classes[$nested->class] ?? false) {
+        // an anonymous class has no name to write
+        if (($this->classes[$nested->class] ?? false) || str_contains($nested->class, "\0")) {
             return $this->call($nested, $stack, $negated, $fail);
         }
 

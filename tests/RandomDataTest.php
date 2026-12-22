@@ -8,6 +8,7 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Each;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\ValidationException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -52,6 +53,8 @@ final class RandomDataTest extends TestCase
 
         for ($run = $runs === false ? self::RUNS : (int) $runs; $run > 0; --$run) {
             $data = self::dataOf($class, $random, 0);
+            // the rule as it is, to compare the code with: a class checked often would be compiled itself
+            (new ReflectionProperty(Hot::class, 'rules'))->setValue(null, null);
             $valid = $rule->validate($data);
 
             self::assertSame($valid, $compiled($data), 'compiled: ' . var_export($data, true));

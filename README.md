@@ -159,6 +159,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - A collection of [eugeneerg/collections](https://github.com/EugeneErg/collections) (`public Users $members`, where `Users extends ImmutableList<User>`) is checked by the types it declares: each element of an array, and each key of a map. The types are as strict as the collection's: `1` is not a float there. A key of a class is not checked: data holds only what a key is made from.
 - A date (`DateTimeImmutable`, `DateTimeInterface`) comes as an object or a string of JSON Schema's `date-time` or `date`; with `#[Date]`, `#[DateTime]` or `#[DateFormat]` the attribute tells its format.
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
+- A class checked often, as for each row of a long list, is compiled by itself: see [Compiling](#compiling).
 
 Checked, then built: `Assert::hydrate()` makes the object of the data that passes the attributes. The constructor takes the keys by name; an array becomes the class of its property (of a union, the class whose attributes it passes), a value of a backed enum its case, a date string a date (in the format of `#[DateFormat]`), an array of a collection the collection, the elements of `#[Each(Line::class)]` lines. A public property outside the constructor is set after. An array is checked by all the constructor takes, a private or a plain parameter too, and by the type of the parameter where the property has another; a readonly property the constructor makes itself need not be told. So data that do not fit are a `ValidationException`, not an error of PHP from the constructor.
 
@@ -285,6 +286,8 @@ $order->violations($data);          // the same violations as $rules
 ```
 
 The code only answers whether the data pass; when they fail, the rule itself collects the violations, so messages never differ. Callbacks are called as they are; rule classes of your own still work: the code calls them as objects. Compiling takes longer than one check, so keep the compiled rule, as you keep the rule.
+
+A class with attributes needs no call: `Assert::attributes()` and `Assert::hydrate()` compile it in the process after 40 checks, about what compiling costs. So a request with a few rows compiles nothing, a list of 1000 rows becomes objects about 4× faster, and a long-living worker compiles all it uses. There is nothing to set up, no files to write and none to clear.
 
 The code is pruned as it is written: a check made already on the same path is not made again, and a length, a count or a proven int needs no number guard before a comparison.
 

@@ -21,6 +21,7 @@ The working plan. Done items move to the changelog of a release.
 
 - [x] Attributes on DTOs: one per rule, types and defaults of properties as rules, `Field` for another property, nested and self-holding classes; compiled in place.
 - [x] The OpenAPI bridge: a class to a schema with `$ref` components, and back to a class (`DtoPrinter`).
+- [x] A class checked often compiles itself, and `hydrate()` reads a class once: 1000 rows about 4× faster in a new process, 7× in a warm one. A file for opcache instead of `eval` was weighed and left out: it would save some 1.5 ms a process.
 - [x] Attributes compiled faster: ~1.4× a chain written by hand, was ~2.7× (a key read once, reads nothing uses and labels nothing jumps to dropped, an array not copied when the class has no defaults). What is left is the check that each property exists, which a chain does not make.
 
 ## HTTP and the document of routes (assert-http, the adapters, assert-open-api)
@@ -29,7 +30,7 @@ Done: the document of routes from Symfony and Laravel (`assert:openapi`, `--chec
 
 ## Later, if asked
 
-- Write the compiled code to a file for opcache instead of `eval`; collect violations in the compiled code too.
+- Collect violations in the compiled code too.
 
 ## Before 1.0
 
