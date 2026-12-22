@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert;
 
 use Closure;
+use EugeneErg\Assert\Lookup\Run;
 use Throwable;
 
 /**
@@ -72,6 +73,6 @@ abstract readonly class Rule
      */
     protected function violationsOf(mixed $data): array
     {
-        return $this->check(Context::root($data));
+        return Run::of($this, $data);
     }
 }

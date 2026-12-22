@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
@@ -82,6 +83,7 @@ use EugeneErg\Assert\Rules\When;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -146,6 +148,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Compiler::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class KeysTest extends TestCase
 {
     private const array CUSTOMER = [

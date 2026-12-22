@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Attributes;
 
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Collections\CollectionShape;
@@ -274,8 +275,22 @@ final class ClassRules
             $rules[] = $typeRule;
         }
 
+        // what asks elsewhere goes last, wherever its attribute stands: asked of a value that holds otherwise
+        $asking = [];
+
         foreach ($property?->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF) ?? [] as $attribute) {
-            $rules[] = $attribute->newInstance()->rule($subject);
+            $rule = $attribute->newInstance()->rule($subject);
+
+            if (Questions::in($rule)->asked()) {
+                $asking[] = $rule;
+            } else {
+                $rules[] = $rule;
+            }
+        }
+
+        if ($asking !== []) {
+            // of several each is asked: all of them are the last
+            $rules[] = Assert::all(...$asking);
         }
 
         // a missing key is told so, not that null has a wrong type; then null may pass the rest

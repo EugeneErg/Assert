@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\Rules;
 
+use EugeneErg\Assert\Lookup\Run;
 use ArrayObject;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -31,6 +33,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Violation::class)]
 #[UsesClass(Message::class)]
 #[UsesClass(Guards::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class KeysTest extends TestCase
 {
     use ViolationAssertions;

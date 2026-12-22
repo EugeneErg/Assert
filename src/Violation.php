@@ -67,7 +67,7 @@ final readonly class Violation
     }
 
     /**
-     * @param list<non-empty-list<self>> $alternatives
+     * @param list<list<self>> $alternatives
      */
     public static function anyOf(array $alternatives): self
     {

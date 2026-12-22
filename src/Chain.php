@@ -477,6 +477,17 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::callback($this->subject, $test, $expectation));
     }
 
+    /**
+     * {@see Assert::known()}: asked once about all the data when it is the last rule of the chain.
+     *
+     * @param Closure(non-empty-list<mixed>): iterable<mixed> $find
+     * @param array<string, mixed>                            $with
+     */
+    public function known(Closure $find, string $expectation = 'be known', array $with = []): self
+    {
+        return $this->rule(Assert::known($this->subject, $find, $expectation, $with));
+    }
+
     public function lessThan(mixed $limit): self
     {
         return $this->rule(Assert::lessThan($this->subject, $limit));

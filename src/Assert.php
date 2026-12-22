@@ -21,6 +21,7 @@ use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
+use EugeneErg\Assert\Rules\Known;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Compilation\Builtins;
@@ -448,6 +449,24 @@ final class Assert
             static fn(Operands $operands): bool => $test($operands->value('value')),
             $expectation,
         ), $test);
+    }
+
+    /**
+     * What the data cannot tell: the value is known elsewhere, in a database or at another service. The function is
+     * given the values and returns those it knows; not() asks for a value nobody has.
+     *
+     *     Assert::known(Assert::ref('userId'), static fn(array $ids): array => $users->existing($ids), 'be a user')
+     *     Assert::not(Assert::known(Assert::ref('email'), $taken, 'be taken'))
+     *
+     * It is asked once about all the values of the data, those of each row of a list among them, and only when the
+     * rest holds. With $with it is given arrays, ["value" => ..., "tenant" => ...], and returns some of them.
+     *
+     * @param Closure(non-empty-list<mixed>): iterable<mixed> $find
+     * @param array<string, mixed>                            $with what else tells the value, by names of your own
+     */
+    public static function known(mixed $subject, Closure $find, string $expectation = 'be known', array $with = []): Known
+    {
+        return new Known(self::expression($subject), $find, $expectation, array_map(self::expression(...), $with));
     }
 
     // Comparison

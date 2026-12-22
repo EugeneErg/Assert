@@ -6,6 +6,7 @@ namespace EugeneErg\Assert;
 
 use Closure;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Lookup\Questions;
 use Override;
 
 /**
@@ -19,9 +20,14 @@ final readonly class Compiled extends Rule
     /** @var Closure(mixed, ?Context=): bool */
     private Closure $passes;
 
+    /** whether the code asks a question of known(): the rule asks it once about all the data, the code of each value */
+    private bool $asks;
+
     public function __construct(public Rule $rule)
     {
-        $this->passes = Compiler::closure($rule);
+        [$code, $objects] = Compiler::compile($rule);
+        $this->passes = Compiler::evaluate($code, $objects);
+        $this->asks = array_filter($objects, static fn(mixed $object): bool => $object instanceof Rule && Questions::in($object)->asked()) !== [];
     }
 
     #[Override]
@@ -34,7 +40,7 @@ final readonly class Compiled extends Rule
     protected function violationsOf(mixed $data): array
     {
         // no context for data that pass: most of the cost of a check
-        return ($this->passes)($data) ? [] : $this->rule->violations($data);
+        return !$this->asks && ($this->passes)($data) ? [] : $this->rule->violations($data);
     }
 
     /**

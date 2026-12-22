@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes as A;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * Each attribute is the rule of the facade with the same arguments.
@@ -105,6 +107,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Sequence::class)]
 #[UsesClass(Types::class)]
 #[UsesClass(Violation::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class AttributeRulesTest extends TestCase
 {
     /**

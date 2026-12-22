@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Attributes\Blueprint;
 use EugeneErg\Assert\Attributes\Target;
@@ -65,6 +66,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * What a constructor takes is checked before it is called: by its types, public property or not.
@@ -112,6 +114,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class TakenTest extends TestCase
 {
     use CompiledAssertions;

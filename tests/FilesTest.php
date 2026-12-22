@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Attributes\Blueprint;
@@ -54,6 +55,7 @@ use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Compilation\Builtins;
+use EugeneErg\Assert\Lookup\Questions;
 
 /**
  * @internal
@@ -102,6 +104,8 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(Blueprint::class)]
 #[UsesClass(Target::class)]
 #[UsesClass(Runtime::class)]
+#[UsesClass(Run::class)]
+#[UsesClass(Questions::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;
