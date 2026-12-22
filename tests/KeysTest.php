@@ -19,6 +19,8 @@ use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
 use EugeneErg\Assert\Tests\Fixtures\Collections\ByMember;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Member;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Team;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Closed;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedLine;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Customer;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Event;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Pascal;
@@ -119,8 +121,9 @@ use EugeneErg\Assert\Compilation\Builtins;
 #[UsesClass(AnyOf::class)]
 #[UsesClass(\EugeneErg\Assert\Rules\Each::class)]
 #[UsesClass(EachKey::class)]
+#[UsesClass(\EugeneErg\Assert\Rules\Keys::class)]
 #[UsesClass(Logic::class)]
-#[UsesClass(Nested::class)]
+#[CoversClass(Nested::class)]
 #[UsesClass(Not::class)]
 #[UsesClass(Predicate::class)]
 #[UsesClass(Sequence::class)]
@@ -223,6 +226,28 @@ final class KeysTest extends TestCase
         self::assertSame(7, Assert::hydrate(Ticket::class, ['n' => 7, 'number' => 9])->number());
         self::assertSame(0, Assert::hydrate(Ticket::class, ['number' => 9])->number());
         self::assertSame(3, Assert::hydrate(Voucher::class, ['order_number' => 3, 'orderNumber' => 4])->orderNumber());
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testNoOtherKeys(): void
+    {
+        $closed = Assert::hydrate(Closed::class, ['order_id' => 'a', 'secret' => 5]);
+
+        self::assertSame(5, $closed->secret());
+        self::assertSame([], Assert::attributes(Closed::class)->violations(Assert::extract($closed)));
+        self::assertSame(['note' => 'note', 'theSku' => 'theSku'], ClassRules::keys(ClosedLine::class));
+
+        // for the bridges: the keys are a list, in the rule about an array only
+        $rule = (new Nested(Assert::value(), ClosedLine::class))->rule();
+        self::assertInstanceOf(AllOf::class, $rule);
+        self::assertEquals(new \EugeneErg\Assert\Rules\Keys(Assert::value(), [], ['note', 'theSku']), $rule->rules[1] ?? null);
+        self::assertSame(ClassRules::of(ClosedLine::class), $rule->rules[0]);
+
+        $this->expectExceptionMessage('prioritty must not exist');
+
+        Assert::hydrate(Closed::class, ['order_id' => 'a', 'prioritty' => 'high']);
     }
 
     /**

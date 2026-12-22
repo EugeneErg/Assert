@@ -167,6 +167,20 @@ $order = Assert::hydrate(Order::class, $data, static fn(array $violations) => ne
 
 Keys that are not the names of the properties: `#[From('user_name')]` on a property, or `#[Keys(KeyCase::Snake)]` on the class (`Kebab`, `Pascal` too); the checks, their messages, `hydrate()` and `extract()` all use the key. An enum with no values is written by the name of its case.
 
+A key of no property is let by, so an API you read may add fields. For data your own clients send, `extra: false` reports it, and a typo in an optional key does not pass unseen:
+
+```php
+#[A\Keys(extra: false)]                                   // or #[A\Keys(A\KeyCase::Snake, extra: false)]
+final readonly class CreateOrder
+{
+    public function __construct(public string $id, public ?string $priority = null) {}
+}
+
+Assert::hydrate(CreateOrder::class, ['id' => 'a', 'prioritty' => 'high']);   // prioritty must not exist
+```
+
+A class inside tells it for itself. An object given instead of an array is not checked for it.
+
 And back: `Assert::extract($order)` gives the data `hydrate()` takes: the properties at their keys, objects inside as their data, a case as its value (or name), a date in the format of its attribute (RFC 3339 by default), a collection as an array, a file as it is.
 
 ```php
