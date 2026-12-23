@@ -127,7 +127,8 @@ final class Assert
      * The object of a class from data that passes its attributes: checked first, then built through the
      * constructor. Within, an array becomes the class of its property, a value of a backed enum its case,
      * a date string a date, an array of a collection the collection, and the elements of #[Each(Line::class)]
-     * lines. An object of the class is checked and returned as it is.
+     * lines. An object of the class is checked and returned as it is. Nothing is set after the constructor: a public
+     * property it does not take is its own to fill, and what the data tell of it is checked and left.
      *
      *     $order = Assert::hydrate(Order::class, $request->toArray());
      *
@@ -166,8 +167,7 @@ final class Assert
     }
 
     /**
-     * What hydrate() takes from the data for an object of the class: the parameters of its constructor in order, then
-     * the public properties set after it.
+     * What hydrate() takes from the data for an object of the class: the parameters of its constructor in order.
      *
      * @param class-string $class
      *

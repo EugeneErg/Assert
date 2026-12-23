@@ -19,8 +19,6 @@ final class Service
     #[A\From('name-of')]
     public string $name = 'service';
 
-    public Books $shelf; // @phpstan-ignore property.uninitialized (hydrate() sets it)
-
     /**
      * @param array<array-key, mixed>                      $options
      * @param null|ArrayObject<int, int>                   $list

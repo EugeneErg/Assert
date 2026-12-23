@@ -62,7 +62,7 @@ final readonly class FieldsCollector implements Collector
     }
 
     /**
-     * The constructor takes a value by the name of the property, or the property is set after.
+     * The data tell its value: the constructor takes it by the name of the property, or anyone may set it.
      */
     private static function isFilled(ClassPropertyNode $node, ClassReflection $class): bool
     {

@@ -225,8 +225,8 @@ final class ClassRules
             $rule = self::field($class, $key, $property->getType(), $property);
             $object[] = $rule;
             $array[] = match (true) {
-                // the constructor makes it of the others: an array may tell it, and need not
-                $parameter === null => $property->isReadOnly() && $class->isInstantiable() ? self::field($class, $key, $property->getType(), $property, false) : $rule,
+                // the constructor fills it: an array may tell it, as one of extract() does, and need not
+                $parameter === null => $class->getConstructor() !== null && $class->isInstantiable() ? self::field($class, $key, $property->getType(), $property, false) : $rule,
                 (string) $parameter->getType() === (string) $property->getType() => $rule,
                 default => self::field($class, $key, $parameter->getType(), $property),
             };

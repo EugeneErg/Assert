@@ -83,7 +83,7 @@ final class RandomDataTest extends TestCase
                 $class = __NAMESPACE__ . "\\Fixtures\\{$directory}\\" . basename($file, '.php');
 
                 // these tell the programmer: a mistake in the attributes, no way to fill it, a reference to what holds it
-                if (class_exists($class) && self::isBuilt($class) && !\in_array($directory . '/' . basename($file, '.php'), ['Hydration/BrokenSnakes', 'Taken/Absent', 'Taken/Rest', 'Attributes/Payment'], true)) {
+                if (class_exists($class) && self::isBuilt($class) && !\in_array($directory . '/' . basename($file, '.php'), ['Hydration/BrokenSnakes', 'Hydration/Bare', 'Hydration/Loose', 'Hydration/Forgetful', 'Taken/Absent', 'Taken/Rest', 'Attributes/Payment'], true)) {
                     yield "{$directory}, " . basename($file, '.php') => [$class];
                 }
             }

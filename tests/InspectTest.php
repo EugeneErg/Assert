@@ -71,7 +71,7 @@ final class InspectTest extends TestCase
     #[DataProvider('provideAServiceCases')]
     public function testAService(array $data, array $violations, array $unchecked = []): void
     {
-        $data += ['repo' => new Promise(Repo::class), 'books' => new Promise(Books::class), 'data' => null, 'shelf' => new Promise(Books::class)];
+        $data += ['repo' => new Promise(Repo::class), 'books' => new Promise(Books::class), 'data' => null];
 
         self::assertInspected($violations, $unchecked, Assert::inspect(Service::class, $data));
         self::assertSame(0, Made::$count, 'nothing is made');
@@ -133,7 +133,7 @@ final class InspectTest extends TestCase
 
     public function testAMissingKey(): void
     {
-        self::assertInspected(['repo must exist', 'books must exist', 'data must exist', 'shelf must exist'], [], self::sorted(Assert::inspect(Service::class, [])));
+        self::assertInspected(['repo must exist', 'books must exist', 'data must exist'], [], self::sorted(Assert::inspect(Service::class, [])));
     }
 
     public function testNoArray(): void
@@ -668,7 +668,7 @@ final class InspectTest extends TestCase
     public function testDefaultsOfAnObject(): void
     {
         $repo = new Repo(new Config());
-        $service = Assert::hydrate(Service::class, ['repo' => $repo, 'books' => $repo, 'data' => null, 'shelf' => $repo]);
+        $service = Assert::hydrate(Service::class, ['repo' => $repo, 'books' => $repo, 'data' => null]);
 
         self::assertEquals([$repo, $repo, null, new Clock(), ['new \Clock', 1], null, null], $service->all());
         self::assertSame(ClassRules::defaults(Service::class)['clock'] ?? null, ClassRules::defaults(Service::class)['clock'] ?? 1, 'made once to be checked');
@@ -790,7 +790,7 @@ final class InspectTest extends TestCase
 
     private static function sorted(Inspection $inspection): Inspection
     {
-        $order = ['repo', 'books', 'data', 'shelf'];
+        $order = ['repo', 'books', 'data'];
         $violations = $inspection->violations;
         usort($violations, static fn(Violation $a, Violation $b): int => array_search($a->path[0] ?? null, $order, true) <=> array_search($b->path[0] ?? null, $order, true));
 

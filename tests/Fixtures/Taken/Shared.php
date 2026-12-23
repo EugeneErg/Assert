@@ -9,7 +9,5 @@ namespace EugeneErg\Assert\Tests\Fixtures\Taken;
  */
 final class Shared
 {
-    public int $after = 0;
-
     public function __construct(public string $name, public ?int $count = null) {}
 }
