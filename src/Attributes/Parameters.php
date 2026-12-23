@@ -53,6 +53,6 @@ final class Parameters
             }
         }
 
-        return new Parameter($name, $target->key, $target->classes, $intersections, $target->union, $type === null || $type->allowsNull(), $required);
+        return new Parameter($name, $target->key, $target->classes, $intersections, $target->union, $type === null || $type->allowsNull(), $required, true);
     }
 }
