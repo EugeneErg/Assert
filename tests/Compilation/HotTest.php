@@ -4,24 +4,32 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\Compilation;
 
+use ArrayIterator;
 use Closure;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\Between;
+use EugeneErg\Assert\Attributes\Each as EachRow;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
 use EugeneErg\Assert\Tests\Fixtures\CountedRule;
+use EugeneErg\Assert\Tests\Fixtures\Cycles\Row;
 use EugeneErg\Assert\Violation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Rules\Each;
+use IteratorAggregate;
+use LogicException;
+use Override;
+use Traversable;
 
 /**
  * A class checked again and again is checked by compiled code, and nobody can tell but by the time.
@@ -204,6 +212,117 @@ final class HotTest extends TestCase
         yield 'a class that holds itself' => [Assert::attributes(Category::class)];
 
         yield 'an object to compare with' => [Assert::greaterThan(Assert::value(), new DateTimeImmutable('2026-01-01'))];
+    }
+
+    /**
+     * The rule at the bottom is asked for its code, and counted, only above the bound.
+     */
+    public function testFarInsideWhatHasFailedThereIsOnlyTheRule(): void
+    {
+        foreach ([7 => 1, 8 => 0] as $levels => $counted) {
+            $rule = $bottom = Assert::isInt(Assert::value());
+            $data = 'a';
+
+            for ($level = 0; $level < $levels; ++$level) {
+                $rule = self::warm(Assert::each(Assert::value(), $rule));
+                $data = [$data];
+            }
+
+            // the second time as the first
+            self::assertCount(1, Hot::check($rule, Context::root($data)));
+            self::assertCount(1, Hot::check($rule, Context::root($data)));
+            self::assertSame(2 * $counted, self::checksOf($bottom));
+        }
+    }
+
+    public function testAfterAnExceptionInsideWhatHasFailed(): void
+    {
+        $bottom = Assert::isInt(Assert::value());
+        $rule = self::warm(Assert::each(Assert::value(), Assert::isInt(Assert::value())));
+
+        for ($check = 0; $check < 10; ++$check) {
+            // the code finds what is wrong, and then the rule meets the exception
+            $list = new class implements IteratorAggregate {
+                private int $times = 0;
+
+                /**
+                 * @return Traversable<int, string>
+                 */
+                #[Override]
+                public function getIterator(): Traversable
+                {
+                    return ++$this->times === 1 ? new ArrayIterator(['a']) : throw new LogicException('broken');
+                }
+            };
+
+            try {
+                Hot::check($rule, Context::root($list));
+                self::fail('The list throws.');
+            } catch (LogicException) {
+            }
+        }
+
+        self::assertSame([], Hot::check($bottom, Context::root(1)));
+        self::assertSame(1, self::checksOf($bottom));
+    }
+
+    public function testWhatPassesTheCodeIsNotCheckedByTheRule(): void
+    {
+        $bottom = Assert::isInt(Assert::value());
+        $rule = self::warm(Assert::each(Assert::value(), $bottom));
+
+        self::assertSame([], Hot::check($rule, Context::root([1])));
+        self::assertSame(0, self::checksOf($bottom));
+    }
+
+    /**
+     * The class between is checked twice, by the code of the outer rule and by the rule: what is inside it, once.
+     */
+    public function testWhileCodeAsksWhatFailsIsNotCheckedAgain(): void
+    {
+        $list = new class ([]) {
+            /**
+             * @param list<mixed> $rows
+             */
+            public function __construct(#[EachRow(Row::class)] public array $rows) {}
+        };
+        $between = Assert::attributes($list::class);
+        self::warm(self::rules($between));
+        $rule = self::warm(Assert::all($between, Assert::exists(Assert::value())));
+
+        $violations = Hot::check($rule, Context::root(['rows' => [['name' => '']]]));
+
+        self::assertSame(['rows[0].name must not be blank'], array_map(static fn(Violation $violation): string => $violation->message, $violations));
+        self::assertSame(1, self::checksOf(self::rules(Assert::attributes(Row::class))));
+    }
+
+    /**
+     * @template T of Rule
+     *
+     * @param T $rule
+     *
+     * @return T
+     */
+    private static function warm(Rule $rule): Rule
+    {
+        self::assertSame(0, self::checksOf($rule));
+
+        return $rule;
+    }
+
+    /**
+     * How many checks of the rule were counted: after it, the rule is compiled.
+     */
+    private static function checksOf(Rule $rule): int
+    {
+        $left = 0;
+
+        while (Hot::code($rule) === null) {
+            self::assertLessThan(Hot::CHECKS, $left, 'the rule is left as it is');
+            ++$left;
+        }
+
+        return Hot::CHECKS - $left;
     }
 
     private static function rules(Nested $nested): Rule

@@ -71,17 +71,12 @@ final readonly class Each extends Rule
         $index = 0;
 
         foreach ($elements as $key => $element) {
-            // the rest of a long list, by compiled code
-            $code = $negated ? null : Hot::code($this->rule);
             // inline, not self::key(): this loop runs for every element of every list
             $child = $node->element(\is_int($key) || \is_string($key) ? $key : $index, $element);
             ++$index;
 
-            if ($code !== null && $code($element, $child)) {
-                continue;
-            }
-
-            foreach ($this->rule->check($child, $negated) as $violation) {
+            // the rest of a long list, by compiled code
+            foreach ($negated ? $this->rule->check($child, true) : Hot::check($this->rule, $child) as $violation) {
                 $violations[] = $violation;
             }
         }

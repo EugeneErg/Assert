@@ -85,7 +85,8 @@ use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -147,13 +148,14 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Calls::class)]
 #[UsesClass(Compiler::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
 #[UsesClass(Promise::class)]
-#[UsesClass(Cycle::class)]
+#[UsesClass(Walk::class)]
 final class KeysTest extends TestCase
 {
     private const array CUSTOMER = [

@@ -68,7 +68,8 @@ use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Lookup\Questions;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * @internal
@@ -84,6 +85,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[CoversClass(A\Count::class)]
 #[CoversClass(A\NotBlank::class)]
 #[CoversClass(A\NotEmpty::class)]
+#[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'attributes')]
 #[CoversMethod(Context::class, 'with')]
 #[UsesClass(Alpha::class)]
@@ -127,7 +129,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(Hot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
-#[UsesClass(Cycle::class)]
+#[UsesClass(Walk::class)]
 final class AttributesTest extends TestCase
 {
     use CompiledAssertions;

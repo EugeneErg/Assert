@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Rules;
 
 use EugeneErg\Assert\Attributes\ClassRules;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
 use EugeneErg\Assert\Lookup\Run;
-use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Override;
@@ -62,29 +61,18 @@ final readonly class Nested extends Rule
         }
 
         if (!\is_array($value)) {
-            return Cycle::through(
+            return Walk::through(
                 $this->class,
                 $value,
+                $node,
+                $negated,
                 fn(): array => $this->violationsAt($node, ClassRules::of($this->class), $negated),
-                // it holds itself: what is wrong with it is told where it was met first
-                fn(): array => $this->again($node, $negated),
+                Run::isWaiting(...),
             );
         }
 
         // a missing key of an array has the default of its property, as the object would
         return $this->violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
-    }
-
-    /**
-     * An object met inside itself holds as far as it is checked there; "must not" has to be decided there too.
-     *
-     * @internal
-     *
-     * @return list<Violation>
-     */
-    public function again(Context $node, bool $negated): array
-    {
-        return $negated ? [Violation::of('attributes', $node->path, (new Message('hold itself'))->about($node->label(), true), ['value' => $node->value], true)] : [];
     }
 
     /**
@@ -101,8 +89,6 @@ final readonly class Nested extends Rule
 
         Run::enter($this, $rule);
 
-        $code = $negated ? null : Hot::code($rule);
-
-        return $code !== null && $code($node->value, $node) ? [] : $rule->check($node, $negated);
+        return $negated ? $rule->check($node, true) : Hot::check($rule, $node);
     }
 }

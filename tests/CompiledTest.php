@@ -65,7 +65,8 @@ use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * @internal
@@ -110,6 +111,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(A\From::class)]
 #[UsesClass(A\KeyCase::class)]
 #[CoversClass(A\Keys::class)]
+#[UsesClass(Calls::class)]
 #[UsesClass(A\Field::class)]
 #[UsesClass(A\Each::class)]
 #[UsesClass(A\Length::class)]
@@ -124,7 +126,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(Hot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
-#[UsesClass(Cycle::class)]
+#[UsesClass(Walk::class)]
 final class CompiledTest extends TestCase
 {
     use CompiledAssertions;

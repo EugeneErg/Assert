@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Lookup;
 
+use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Known;
@@ -56,7 +57,7 @@ final class Run
         $run->open($found);
 
         try {
-            $violations = $rule->check(Context::root($data));
+            $violations = Walk::apart(static fn(): array => $rule->check(Context::root($data)));
         } finally {
             self::$current = $outer;
         }
@@ -92,6 +93,18 @@ final class Run
         $waiting->add($violation, $rule);
 
         return true;
+    }
+
+    /**
+     * Whether a question is among the violations: what they say is not decided yet.
+     *
+     * @param list<Violation> $violations
+     */
+    public static function isWaiting(array $violations): bool
+    {
+        $waiting = self::$current?->waiting;
+
+        return $waiting !== null && $waiting->among($violations) !== [];
     }
 
     /**

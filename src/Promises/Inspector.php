@@ -7,7 +7,7 @@ namespace EugeneErg\Assert\Promises;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Constraint;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Compiled;
@@ -63,7 +63,7 @@ final class Inspector
      */
     public function inspect(string $class, mixed $data): Inspection
     {
-        $violations = $this->write(Assert::attributes($class))->check(Context::root($data));
+        $violations = Walk::apart(fn(): array => $this->write(Assert::attributes($class))->check(Context::root($data)));
         $unchecked = [];
 
         foreach ($this->waiting->among($violations) as $violation) {
@@ -233,7 +233,9 @@ final class Inspector
 
             $check = fn(): array => $this->write($rule)->check($node, $negated);
 
-            return \is_object($value) ? Cycle::through($nested->class, $value, $check, static fn(): array => $nested->again($node, $negated)) : $check();
+            return \is_object($value)
+                ? Walk::through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
+                : $check();
         });
     }
 

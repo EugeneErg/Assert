@@ -158,7 +158,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements: `#[A\Each(new A\Type('string'))]`) add to the rules of the facade. An attribute of your own extends `A\Constraint`.
 - A collection of [eugeneerg/collections](https://github.com/EugeneErg/collections) (`public Users $members`, where `Users extends ImmutableList<User>`) is checked by the types it declares: each element of an array, and each key of a map. The types are as strict as the collection's: `1` is not a float there. A key of a class is not checked: data holds only what a key is made from.
 - A date (`DateTimeImmutable`, `DateTimeInterface`) comes as an object or a string of JSON Schema's `date-time` or `date`; with `#[Date]`, `#[DateTime]` or `#[DateFormat]` the attribute tells its format.
-- An object that holds itself, a child that knows its parent, is checked once; `Assert::extract()` refuses one with a `LogicException`: no array can be made of it.
+- An object is checked once, however many properties hold it and even if it holds itself, a child that knows its parent. One that fails is told at each place, by its own fields; what fails inside it is told once and then named: `b.a must be valid: it is the same object as a.a`. `Assert::extract()` refuses an object that holds itself with a `LogicException`: no array can be made of it.
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
 - A class checked often, as for each row of a long list, is compiled by itself: see [Compiling](#compiling).
 

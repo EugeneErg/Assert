@@ -30,6 +30,7 @@ use stdClass;
 use EugeneErg\Assert\Tests\ViolationAssertions;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * @internal
@@ -39,6 +40,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[CoversClass(Each::class)]
 #[CoversClass(Logic::class)]
 #[CoversClass(Not::class)]
+#[UsesClass(Calls::class)]
 #[UsesClass(Context::class)]
 #[UsesClass(Guards::class)]
 #[UsesClass(Ref::class)]
