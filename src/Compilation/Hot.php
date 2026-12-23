@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Compilation;
 
 use Closure;
+use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Context;
+use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
-use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Predicate;
+use EugeneErg\Assert\Violation;
 use WeakMap;
 
 /**
@@ -30,6 +32,49 @@ final class Hot
 
     /** @var null|WeakMap<Rule, (Closure(mixed, ?Context=): bool)|false|int> the checks of each rule so far, its code, or false for one left as it is */
     private static ?WeakMap $rules = null;
+
+    /** at how many levels, one inside another, what code does not pass is checked by code further down */
+    private const int LEVELS = 8;
+
+    /** whether code runs now that needs no violations, only whether there are any */
+    private static bool $asking = false;
+
+    /** inside how many levels that did not pass their code the rules are checked now */
+    private static int $failed = 0;
+
+    /**
+     * The violations of the node: by the code of the rule, once there is one, and by the rule for what does not pass.
+     *
+     * Data may be deep, a tree in a request: checked by code and then by the rule at each level, what is at the bottom
+     * would be checked twice as many times at each next one. So while code only asks whether data pass, what fails
+     * the code inside is not checked again; and far enough inside what has failed there is only the rule.
+     *
+     * @return list<Violation>
+     */
+    public static function check(Rule $rule, Context $node): array
+    {
+        $code = self::$failed < self::LEVELS ? self::code($rule) : null;
+
+        if ($code === null) {
+            return $rule->check($node);
+        }
+
+        if ($code($node->value, $node)) {
+            return [];
+        }
+
+        if (self::$asking) {
+            return [Violation::of(Violation::INVALID, $node->path, (new Message('be valid'))->about($node->label()))];
+        }
+
+        ++self::$failed;
+
+        try {
+            return $rule->check($node);
+        } finally {
+            --self::$failed;
+        }
+    }
 
     /**
      * The code that tells whether data pass the rule; null while the rule is quicker to check as it is.
@@ -53,24 +98,48 @@ final class Hot
         }
 
         [$code, $objects] = Compiler::compile($rule);
-        $rules[$rule] = self::known($objects) ? Compiler::evaluate($code, $objects) : false;
+        $calls = Calls::of($objects);
 
-        return $rules[$rule] === false ? null : $rules[$rule];
+        if (!self::known($calls->objects)) {
+            $rules[$rule] = false;
+
+            return null;
+        }
+
+        $passes = Compiler::evaluate($code, $objects);
+
+        return $rules[$rule] = $calls->classes
+            ? static fn(mixed $value, ?Context $context = null): bool => self::ask(static fn(): bool => $passes($value, $context))
+            : $passes;
+    }
+
+    /**
+     * @param Closure(): bool $passes
+     */
+    private static function ask(Closure $passes): bool
+    {
+        $outer = self::$asking;
+        self::$asking = true;
+
+        try {
+            return Walk::quietly($passes);
+        } finally {
+            self::$asking = $outer;
+        }
     }
 
     /**
      * Whether what the code calls is all of this library: called twice, it answers the same.
      *
-     * @param array<int, mixed> $objects
+     * @param list<mixed> $objects
      */
     private static function known(array $objects): bool
     {
         foreach ($objects as $object) {
             $known = match (true) {
                 $object instanceof Predicate => Builtins::has($object) && Builtins::callbackOf($object) === null,
-                $object instanceof EachKey => self::known(Compiler::compile($object->rule)[1]),
-                // the rules inside a class that holds itself are those written already
-                $object instanceof Nested, $object instanceof Keys => true,
+                // the rule for the keys is among the objects too
+                $object instanceof EachKey, $object instanceof Keys => true,
                 default => !$object instanceof Rule && !$object instanceof Closure,
             };
 

@@ -22,6 +22,7 @@ use ReflectionClass;
 use ReflectionProperty;
 use Traversable;
 use UnitEnum;
+use WeakMap;
 
 /**
  * Builds an object of a class from data its attributes have passed: the constructor takes the keys by name,
@@ -55,71 +56,81 @@ final class Hydration
      */
     public static function extract(object $object): array
     {
-        $data = self::plain($object, null);
+        /** @var WeakMap<object, array<array-key, mixed>|false> $made */
+        $made = new WeakMap();
+        $data = self::plain($object, null, $made);
 
         return \is_array($data) ? $data : get_object_vars($object);
     }
 
     /**
-     * @param null|ReflectionProperty $declared the property the value is of, for the format of a date
+     * @param null|ReflectionProperty                        $declared the property the value is of, for the format of a date
+     * @param WeakMap<object, array<array-key, mixed>|false> $made     the data of the objects met, false until they are made
      */
-    private static function plain(mixed $value, ?ReflectionProperty $declared): mixed
+    private static function plain(mixed $value, ?ReflectionProperty $declared, WeakMap $made): mixed
     {
         return match (true) {
             $value instanceof UnitEnum => $value instanceof BackedEnum ? $value->value : $value->name,
             $value instanceof DateTimeInterface => $value->format(self::format($declared)),
-            \is_array($value) => array_map(static fn(mixed $element): mixed => self::plain($element, $declared), $value),
+            \is_array($value) => array_map(static fn(mixed $element): mixed => self::plain($element, $declared, $made), $value),
             !\is_object($value) => $value,
-            $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared),
+            $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared, $made),
             // a file is data as it is: an uploaded file of Symfony or PSR-7 is no class of PHP
             (new ReflectionClass($value))->isInternal() || Files::is($value) => $value,
-            default => self::apart($value),
+            default => self::apart($value, $made),
         };
     }
 
     /**
+     * @param WeakMap<object, array<array-key, mixed>|false> $made the data of the objects met, false until they are made
+     *
      * @return array<array-key, mixed>
      *
      * @throws LogicException for an object that holds itself: arrays cannot
      */
-    private static function apart(object $object): array
+    private static function apart(object $object, WeakMap $made): array
     {
-        return Cycle::through(
-            'extract',
-            $object,
-            static fn(): array => self::properties($object),
-            static fn(): array => throw new LogicException(\sprintf('%s holds itself, by its properties or by theirs: no array can be made of it.', $object::class)),
-        );
+        if (!isset($made[$object])) {
+            $made[$object] = false;
+            $made[$object] = self::properties($object, $made);
+        }
+
+        return $made[$object] !== false
+            ? $made[$object]
+            : throw new LogicException(\sprintf('%s holds itself, by its properties or by theirs: no array can be made of it.', $object::class));
     }
 
     /**
      * The elements of a collection at their keys; a key that is a case of an enum, at its value.
      *
-     * @param Traversable<mixed, mixed> $collection
+     * @param Traversable<mixed, mixed>                      $collection
+     * @param WeakMap<object, array<array-key, mixed>|false> $made       the data of the objects met, false until they are made
      *
      * @return array<array-key, mixed>
      */
-    private static function entries(Traversable $collection, ?ReflectionProperty $declared): array
+    private static function entries(Traversable $collection, ?ReflectionProperty $declared, WeakMap $made): array
     {
         $data = [];
 
         foreach ($collection as $key => $element) {
-            $plain = self::plain($key, null);
+            $plain = self::plain($key, null, $made);
 
             if (!\is_int($plain) && !\is_string($plain)) {
                 throw new LogicException(\sprintf('A key of %s is no key of an array: %s.', $collection::class, get_debug_type($key)));
             }
 
-            $data[$plain] = self::plain($element, $declared);
+            $data[$plain] = self::plain($element, $declared, $made);
         }
 
         return $data;
     }
 
     /**
+     * @param WeakMap<object, array<array-key, mixed>|false> $made the data of the objects met, false until they are made
+     *
      * @return array<array-key, mixed>
      */
-    private static function properties(object $object): array
+    private static function properties(object $object, WeakMap $made): array
     {
         $keys = ClassRules::keys($object::class);
         // the public properties set, as seen from outside
@@ -130,7 +141,7 @@ final class Hydration
             $name = $property->getName();
 
             if (\array_key_exists($name, $values)) {
-                $data[$keys[$name] ?? $name] = self::plain($values[$name], $property);
+                $data[$keys[$name] ?? $name] = self::plain($values[$name], $property, $made);
             }
         }
 

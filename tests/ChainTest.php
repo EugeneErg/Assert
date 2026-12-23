@@ -50,6 +50,7 @@ use stdClass;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * @internal
@@ -59,6 +60,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Chain::class)]
+#[UsesClass(Calls::class)]
 #[UsesClass(Checks::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]

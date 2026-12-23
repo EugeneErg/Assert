@@ -57,7 +57,8 @@ use EugeneErg\Assert\Types;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * @internal
@@ -68,6 +69,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[CoversClass(A\FileSize::class)]
 #[CoversClass(A\MimeType::class)]
 #[CoversClass(A\Extension::class)]
+#[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'fileSize')]
 #[CoversMethod(Assert::class, 'mimeType')]
 #[CoversMethod(Assert::class, 'extension')]
@@ -109,7 +111,7 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
 #[UsesClass(Promise::class)]
-#[UsesClass(Cycle::class)]
+#[UsesClass(Walk::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;

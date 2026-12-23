@@ -47,8 +47,14 @@ final class Compiler
 
     private int $counter = 0;
 
+    /** how many times the rules of classes are written in place: after it, a class is checked by its rule, compiled once for all when it is checked often */
+    private const int CLASSES = 20;
+
     /** @var array<class-string, bool> the classes whose rules are being written, to stop at one that holds itself */
     private array $classes = [];
+
+    /** how many have been written: a class met by several ways is written in each, and the ways multiply */
+    private int $written = 0;
 
     /** @var array<int, mixed> rules and values the code refers to as[n] */
     private array $objects = [];
@@ -72,12 +78,31 @@ final class Compiler
     public static function compile(Rule $rule): array
     {
         $compiler = new self();
-        $body = self::prune($compiler->check($rule, [new Slot('$v0', self::CONTEXT, '($c === null || $c->defined)')], false, 'return false;'));
+        $body = self::prune($compiler->root($rule));
 
         return [
             "static function (mixed \$v0, ?\\EugeneErg\\Assert\\Context \$c = null) use (\$o): bool {\n{$body}return true;\n}",
             $compiler->objects,
         ];
+    }
+
+    /**
+     * The objects the code of the rule would use with no class written in place: the classes are among them.
+     *
+     * @return array<int, mixed>
+     */
+    public static function called(Rule $rule): array
+    {
+        $compiler = new self();
+        $compiler->written = self::CLASSES;
+        $compiler->root($rule);
+
+        return $compiler->objects;
+    }
+
+    private function root(Rule $rule): string
+    {
+        return $this->check($rule, [new Slot('$v0', self::CONTEXT, '($c === null || $c->defined)')], false, 'return false;');
     }
 
     /**
@@ -401,7 +426,7 @@ final class Compiler
     private function nested(Nested $nested, array $stack, bool $negated, string $fail): string
     {
         // an anonymous class has no name to write
-        if (($this->classes[$nested->class] ?? false) || str_contains($nested->class, "\0")) {
+        if (($this->classes[$nested->class] ?? false) || $this->written >= self::CLASSES || str_contains($nested->class, "\0")) {
             return $this->call($nested, $stack, $negated, $fail);
         }
 
@@ -426,6 +451,7 @@ final class Compiler
         }
 
         $this->classes[$nested->class] = true;
+        ++$this->written;
         $code .= $rule === null ? '' : $this->check($rule, $base, $negated, $fail);
         unset($this->classes[$nested->class]);
 

@@ -68,7 +68,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
-use EugeneErg\Assert\Attributes\Cycle;
+use EugeneErg\Assert\Attributes\Walk;
+use EugeneErg\Assert\Compilation\Calls;
 
 /**
  * What a constructor takes is checked before it is called: by its types, public property or not.
@@ -116,10 +117,11 @@ use EugeneErg\Assert\Attributes\Cycle;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Calls::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
 #[UsesClass(Promise::class)]
-#[UsesClass(Cycle::class)]
+#[UsesClass(Walk::class)]
 final class TakenTest extends TestCase
 {
     use CompiledAssertions;
