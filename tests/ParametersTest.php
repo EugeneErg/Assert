@@ -7,9 +7,13 @@ namespace EugeneErg\Assert\Tests;
 use ArrayObject;
 use Countable;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Attributes\Blueprint;
 use EugeneErg\Assert\Attributes\Parameters;
+use EugeneErg\Assert\Attributes\Target;
 use EugeneErg\Assert\Parameter;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Snakes;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Bare;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Loose;
 use EugeneErg\Assert\Tests\Fixtures\Services\Any;
 use EugeneErg\Assert\Tests\Fixtures\Services\Books;
 use EugeneErg\Assert\Tests\Fixtures\Services\Clock;
@@ -31,6 +35,8 @@ use EugeneErg\Assert\Attributes\ClassRules;
  * @internal
  */
 #[CoversClass(Parameters::class)]
+#[CoversClass(Blueprint::class)]
+#[CoversClass(Target::class)]
 #[CoversClass(Parameter::class)]
 #[CoversMethod(Assert::class, 'parameters')]
 #[UsesNamespace('EugeneErg\Assert')]
@@ -41,17 +47,14 @@ final class ParametersTest extends TestCase
         Made::$count = 0;
 
         self::assertEquals([
-            new Parameter('repo', 'repo', [Repo::class], [], union: false, nullable: false, required: true, constructor: true),
-            new Parameter('books', 'books', [Books::class], [], union: false, nullable: false, required: true, constructor: true),
-            new Parameter('either', 'data', [Config::class, Repo::class], [], union: true, nullable: true, required: true, constructor: true),
-            new Parameter('clock', 'clock', [Clock::class], [], union: false, nullable: false, required: false, constructor: true),
-            new Parameter('options', 'options', [], [], union: false, nullable: false, required: false, constructor: true),
-            new Parameter('list', 'list', [ArrayObject::class], [], union: false, nullable: true, required: false, constructor: true),
-            new Parameter('both', 'both', [Clock::class], [[Countable::class, Traversable::class]], union: true, nullable: true, required: false, constructor: true),
-            new Parameter('any', 'any', [], [], union: false, nullable: true, required: false, constructor: true),
-            new Parameter('watch', 'watch', [Clock::class], [], union: false, nullable: true, required: false, constructor: false),
-            new Parameter('name', 'name-of', [], [], union: false, nullable: false, required: false, constructor: false),
-            new Parameter('shelf', 'shelf', [Books::class], [], union: false, nullable: false, required: true, constructor: false),
+            new Parameter('repo', 'repo', [Repo::class], [], union: false, nullable: false, required: true),
+            new Parameter('books', 'books', [Books::class], [], union: false, nullable: false, required: true),
+            new Parameter('either', 'data', [Config::class, Repo::class], [], union: true, nullable: true, required: true),
+            new Parameter('clock', 'clock', [Clock::class], [], union: false, nullable: false, required: false),
+            new Parameter('options', 'options', [], [], union: false, nullable: false, required: false),
+            new Parameter('list', 'list', [ArrayObject::class], [], union: false, nullable: true, required: false),
+            new Parameter('both', 'both', [Clock::class], [[Countable::class, Traversable::class]], union: true, nullable: true, required: false),
+            new Parameter('any', 'any', [], [], union: false, nullable: true, required: false),
         ], Assert::parameters(Service::class));
         self::assertSame(0, Made::$count, 'a default that makes an object is told, not made');
         self::assertSame([[Countable::class, Traversable::class]], Assert::parameters(Service::class)[6]->intersections ?? null);
@@ -67,19 +70,31 @@ final class ParametersTest extends TestCase
         };
 
         self::assertEquals(
-            new Parameter('both', 'both', [], [[Countable::class, Traversable::class]], union: false, nullable: false, required: true, constructor: true),
+            new Parameter('both', 'both', [], [[Countable::class, Traversable::class]], union: false, nullable: false, required: true),
             Assert::parameters($class::class)[0] ?? null,
         );
     }
 
     public function testNoType(): void
     {
-        $class = new class {
-            /** @var mixed */
-            public $free;
+        $class = new class (1) {
+            // @phpstan-ignore missingType.parameter
+            public function __construct(public mixed $any, public $free = null) {}
         };
 
-        self::assertEquals([new Parameter('free', 'free', [], [], union: false, nullable: true, required: false, constructor: false)], Assert::parameters($class::class));
+        self::assertEquals(new Parameter('free', 'free', [], [], union: false, nullable: true, required: false), Assert::parameters($class::class)[1] ?? null);
+    }
+
+    public function testNoConstructor(): void
+    {
+        self::assertSame([], Assert::parameters(Bare::class));
+    }
+
+    public function testNoConstructorForAPropertyThatNeedsAValue(): void
+    {
+        $this->expectExceptionObject(new LogicException(Loose::class . '::$count gets no value: an object is made of what its constructor takes. Take it there, or give it a default.'));
+
+        Assert::parameters(Loose::class);
     }
 
     /**

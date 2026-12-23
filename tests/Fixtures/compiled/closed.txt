@@ -6,22 +6,22 @@ return false;
 } else {
 $v1 = \is_array($v0) ? $v0 + ['note' => NULL] : $v0;
 $v2 = (\is_array($v1) ? ($v1['note'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'note'));
-if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('note', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'note'))))) {
-return false;
+if (!(($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('note', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'note')))) {
+goto l3;
 }
 if ($v2 === null) {
-goto l4;
+goto l3;
 }
-$v5 = (\is_array($v1) ? ($v1['note'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'note'));
-if (!(\is_string($v5))) {
+$v4 = (\is_array($v1) ? ($v1['note'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'note'));
+if (!(\is_string($v4))) {
 return false;
 }
-l4:
-$v6 = (\is_array($v1) ? ($v1['theSku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'theSku'));
+l3:
+$v5 = (\is_array($v1) ? ($v1['theSku'] ?? null) : \EugeneErg\Assert\Compilation\Runtime::read($v1, 'theSku'));
 if (!((($c === null || $c->defined) && (\is_array($v1) ? \array_key_exists('theSku', $v1) : \EugeneErg\Assert\Compilation\Runtime::has($v1, 'theSku'))))) {
 return false;
 }
-if (!(\is_string($v6))) {
+if (!(\is_string($v5))) {
 return false;
 }
 if (!(\is_array($v1) ? \array_diff_key([], $v1) === [] && \array_diff_key($v1, ['note' => true, 'theSku' => true]) === [] : $o[1]->check(($c ??= \EugeneErg\Assert\Context::root($v0))->with($v1)) === [])) {

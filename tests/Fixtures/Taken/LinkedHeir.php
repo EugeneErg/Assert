@@ -9,6 +9,5 @@ namespace EugeneErg\Assert\Tests\Fixtures\Taken;
  */
 final class LinkedHeir extends LinkedBase
 {
-    // @phpstan-ignore property.uninitialized
-    public string $own;
+    public string $own = '';
 }

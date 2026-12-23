@@ -231,8 +231,8 @@ final class TakenTest extends TestCase
         self::assertInstanceOf(LinkedChild::class, $child->sibling);
         self::assertEquals(new Linked('b'), Assert::hydrate(LinkedTwin::class, ['name' => 'a', 'next' => ['name' => 'b']])->next);
         self::assertSame(
-            ['own must exist', 'next must be of type ' . LinkedBase::class . ', array given'],
-            array_map(static fn(Violation $violation): string => $violation->message, Assert::attributes(LinkedHeir::class)->violations(['name' => 'a', 'next' => ['name' => 'b', 'own' => 'c']])),
+            ['next must be of type ' . LinkedBase::class . ', array given'],
+            array_map(static fn(Violation $violation): string => $violation->message, Assert::attributes(LinkedHeir::class)->violations(['name' => 'a', 'next' => ['name' => 'b']])),
         );
     }
 

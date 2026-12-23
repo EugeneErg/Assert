@@ -9,8 +9,8 @@ use ReflectionClass;
 use ReflectionProperty;
 
 /**
- * How an object of a class is built from an array: what its constructor takes, and the public properties set after.
- * Read once for each class.
+ * How an object of a class is built from an array: what its constructor takes, and nothing else. Read once for
+ * each class.
  *
  * @internal
  */
@@ -20,18 +20,20 @@ final class Blueprint
     private static array $classes = [];
 
     /**
-     * @param array<string, Target>                   $parameters of the constructor, by name
-     * @param list<array{ReflectionProperty, Target}> $properties set after it
+     * @param array<string, Target>                $parameters of the constructor, by name
+     * @param array<array-key, ReflectionProperty> $others     the public properties of a class with no constructor, by their keys in the data
+     * @param list<ReflectionProperty>             $unset      those only the constructor may give a value to
      */
     private function __construct(
         public readonly array $parameters,
-        public readonly array $properties,
+        public readonly array $others,
+        public readonly array $unset,
     ) {}
 
     /**
      * @param class-string $class
      *
-     * @throws LogicException when the constructor takes any number of arguments
+     * @throws LogicException when the constructor takes any number of arguments, or there is none and a property needs a value
      */
     public static function of(string $class): self
     {
@@ -64,17 +66,34 @@ final class Blueprint
             $parameters[$name] = Target::of($keys[$name] ?? $name, $parameter->getType(), $declared[$name] ?? $parameter, $class);
         }
 
-        $properties = [];
+        $constructor = $reflection->getConstructor() !== null;
+        $others = [];
+        $unset = [];
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             $name = $property->getName();
 
-            // a readonly property is the constructor's to set
-            if (!isset($parameters[$name]) && !$property->isStatic() && !$property->isReadOnly()) {
-                $properties[] = [$property, Target::of($keys[$name] ?? $name, $property->getType(), $property, $class)];
+            if (isset($parameters[$name]) || $property->isStatic()) {
+                continue;
+            }
+
+            if ($property->hasType() && !$property->hasDefaultValue()) {
+                $unset[] = $constructor ? $property : throw self::untaken($property);
+            }
+
+            if (!$constructor) {
+                $others[$keys[$name] ?? $name] = $property;
             }
         }
 
-        return new self($parameters, $properties);
+        return new self($parameters, $others, $unset);
+    }
+
+    /**
+     * What the programmer is told of a property nothing gives a value to.
+     */
+    public static function untaken(ReflectionProperty $property): LogicException
+    {
+        return new LogicException(\sprintf('%s::$%s gets no value: an object is made of what its constructor takes. Take it there, or give it a default.', $property->class, $property->getName()));
     }
 }

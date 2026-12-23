@@ -162,7 +162,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - These are ordinary rules: they compile, and PHPStan narrows `assert($data)` to `array|Order`.
 - A class checked often, as for each row of a long list, is compiled by itself: see [Compiling](#compiling).
 
-Checked, then built: `Assert::hydrate()` makes the object of the data that passes the attributes. The constructor takes the keys by name; an array becomes the class of its property (of a union, the class whose attributes it passes), a value of a backed enum its case, a date string a date (in the format of `#[DateFormat]`), an array of a collection the collection, the elements of `#[Each(Line::class)]` lines. A public property outside the constructor is set after. An array is checked by all the constructor takes, a private or a plain parameter too, and by the type of the parameter where the property has another; a readonly property the constructor makes itself need not be told. So data that do not fit are a `ValidationException`, not an error of PHP from the constructor.
+Checked, then built: `Assert::hydrate()` makes the object of the data that passes the attributes. The constructor takes the keys by name; an array becomes the class of its property (of a union, the class whose attributes it passes), a value of a backed enum its case, a date string a date (in the format of `#[DateFormat]`), an array of a collection the collection, the elements of `#[Each(Line::class)]` lines. Nothing is set after the constructor: a public property it does not take is its own to fill, need not be told, and stays as the constructor made it when the data tell it, so `admin: true` in a request makes nobody an admin. A property left with no value, and data for a class with no constructor, are a `LogicException`: a mistake in the class. An array is checked by all the constructor takes, a private or a plain parameter too, and by the type of the parameter where the property has another. So data that do not fit are a `ValidationException`, not an error of PHP from the constructor.
 
 ```php
 $order = Assert::hydrate(Order::class, $request->toArray());   // Order, or ValidationException
@@ -311,7 +311,7 @@ foreach (Assert::parameters(Service::class) as $parameter) {
 }
 ```
 
-`Assert::parameters()` gives a `Parameter` for each parameter of the constructor and for each public property set after it (`constructor: false`), with `name`, `key`, `classes`, `intersections` (`A&B`), `union`, `nullable` and `required`. It is read once, by what `hydrate()` itself builds with.
+`Assert::parameters()` gives a `Parameter` for each parameter of the constructor, with `name`, `key`, `classes`, `intersections` (`A&B`), `union`, `nullable` and `required`. It is read once, by what `hydrate()` itself builds with.
 
 A `Promise` stands in the data for an object that is not made yet, and `Assert::inspect()` checks such data:
 

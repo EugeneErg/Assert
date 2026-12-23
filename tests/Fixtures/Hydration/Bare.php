@@ -7,7 +7,7 @@ namespace EugeneErg\Assert\Tests\Fixtures\Hydration;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 
 /**
- * No constructor: the properties are set.
+ * No constructor: the properties are its own to fill.
  */
 final class Bare
 {

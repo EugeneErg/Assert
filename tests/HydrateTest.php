@@ -26,7 +26,9 @@ use EugeneErg\Assert\Tests\Fixtures\Collections\Members;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Role;
 use EugeneErg\Assert\Tests\Fixtures\Collections\Team;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Bare;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Counter;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Event;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Forgetful;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Shout;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Upload;
 use EugeneErg\Assert\ValidationException;
@@ -82,6 +84,7 @@ use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Files;
 
 /**
  * Data that passes the attributes of a class becomes an object of it.
@@ -90,6 +93,7 @@ use EugeneErg\Assert\Compilation\Calls;
  */
 #[CoversClass(Hydration::class)]
 #[CoversMethod(Assert::class, 'hydrate')]
+#[UsesClass(Files::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
 #[CoversClass(ClassRules::class)]
@@ -163,16 +167,34 @@ final class HydrateTest extends TestCase
     }
 
     /**
+     * What the constructor has decided the data do not change: a request that says admin makes nobody one.
+     *
      * @throws ValidationException
      */
-    public function testAPropertyOutsideTheConstructorIsSetFromItsKey(): void
+    public function testWhatTheConstructorDoesNotTakeIsItsOwnToFill(): void
     {
-        $user = new class {
-            #[From('user_name')]
-            public string $name = '';
-        };
+        foreach ([[], ['admin' => true, 'next' => 7, 'note' => 'data']] as $more) {
+            $counter = Assert::hydrate(Counter::class, ['count' => 1, ...$more]);
 
-        self::assertSame('Ann', Assert::hydrate($user::class, ['user_name' => 'Ann', 'name' => 'Bob'])->name);
+            self::assertSame([false, 2, 'none'], [$counter->admin, $counter->next, $counter->note]);
+        }
+
+        $counter = new Counter(1);
+        self::assertEquals($counter, Assert::hydrate(Counter::class, Assert::extract($counter)));
+        self::assertSame(
+            ['admin must be of type bool, string given', 'next must be greater than 0'],
+            array_map(static fn(Violation $violation): string => $violation->message, Assert::attributes(Counter::class)->violations(['count' => 1, 'admin' => 'yes', 'next' => 0])),
+        );
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function testAConstructorThatLeavesAPropertyWithNoValue(): void
+    {
+        $this->expectExceptionObject(new LogicException(Forgetful::class . '::$forgotten gets no value: an object is made of what its constructor takes. Take it there, or give it a default.'));
+
+        Assert::hydrate(Forgetful::class, []);
     }
 
     /**
@@ -248,7 +270,7 @@ final class HydrateTest extends TestCase
         self::assertSame([1, 2], $event->numbers);
         self::assertSame([['sku' => 'A']], $event->plain);
         self::assertEquals(new DateTime('2026-01-02'), $event->mutable);
-        self::assertSame('n', $event->note);
+        self::assertSame('', $event->note);
         self::assertSame('ABC', $event->code);
         self::assertEquals(new Line('L', 1), $event->label);
         self::assertSame(['sku' => 'E', 'qty' => 1], $event->either);
@@ -274,17 +296,31 @@ final class HydrateTest extends TestCase
      */
     public function testNoConstructor(): void
     {
-        $bare = Assert::hydrate(Bare::class, ['count' => 2, 'line' => ['sku' => 'A', 'qty' => 1], 'shared' => 5, 'any' => ['x']]);
+        $bare = Assert::hydrate(Bare::class, ['shared' => 5]);
 
-        self::assertSame(2, $bare->count);
-        self::assertEquals(new Line('A', 1), $bare->line);
+        self::assertSame(0, $bare->count);
         self::assertSame(0, Bare::$shared);
-        self::assertSame(['x'], $bare->any);
+
+        $this->expectExceptionObject(new LogicException(Bare::class . '::$any is in the data, and there is no constructor to take it.'));
+        Assert::hydrate(Bare::class, ['any' => null]);
     }
 
     /**
      * @throws ValidationException
      */
+    public function testNoConstructorByTheKeyOfTheProperty(): void
+    {
+        $user = new class {
+            #[From('user_name')]
+            public string $name = '';
+        };
+
+        self::assertSame('', Assert::hydrate($user::class, ['name' => 'Bob'])->name);
+
+        $this->expectException(LogicException::class);
+        Assert::hydrate($user::class, ['user_name' => 'Ann']);
+    }
+
     /**
      * @throws ValidationException
      */

@@ -23,7 +23,7 @@ final class Parameters
      *
      * @return list<Parameter>
      *
-     * @throws LogicException when the constructor takes any number of arguments
+     * @throws LogicException when the constructor takes any number of arguments, or there is none and a property needs a value
      */
     public static function of(string $class): array
     {
@@ -34,18 +34,14 @@ final class Parameters
             $target = $blueprint->parameters[$parameter->getName()] ?? null;
 
             if ($target !== null) {
-                $parameters[] = self::parameter($parameter->getName(), $target, $parameter->getType(), !$parameter->isDefaultValueAvailable(), true);
+                $parameters[] = self::parameter($parameter->getName(), $target, $parameter->getType(), !$parameter->isDefaultValueAvailable());
             }
-        }
-
-        foreach ($blueprint->properties as [$property, $target]) {
-            $parameters[] = self::parameter($property->getName(), $target, $property->getType(), !$property->hasDefaultValue(), false);
         }
 
         return $parameters;
     }
 
-    private static function parameter(string $name, Target $target, ?ReflectionType $type, bool $required, bool $constructor): Parameter
+    private static function parameter(string $name, Target $target, ?ReflectionType $type, bool $required): Parameter
     {
         $intersections = [];
 
@@ -57,6 +53,6 @@ final class Parameters
             }
         }
 
-        return new Parameter($name, $target->key, $target->classes, $intersections, $target->union, $type === null || $type->allowsNull(), $required, $constructor);
+        return new Parameter($name, $target->key, $target->classes, $intersections, $target->union, $type === null || $type->allowsNull(), $required);
     }
 }

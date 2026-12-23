@@ -26,7 +26,7 @@ use WeakMap;
 
 /**
  * Builds an object of a class from data its attributes have passed: the constructor takes the keys by name,
- * a public property outside it is set after. Within the data, an array becomes the class of its property,
+ * and nothing is set after it. Within the data, an array becomes the class of its property,
  * a value of a backed enum its case, a date string a date, an array of a collection the collection,
  * and the elements of #[Each(Line::class)] lines.
  *
@@ -183,6 +183,12 @@ final class Hydration
     private static function object(string $class, array $data): object
     {
         $blueprint = Blueprint::of($class);
+
+        foreach (array_intersect_key($blueprint->others, $data) as $property) {
+            // the value would be lost, and nobody told
+            throw new LogicException(\sprintf('%s::$%s is in the data, and there is no constructor to take it.', $class, $property->getName()));
+        }
+
         $arguments = [];
 
         foreach ($blueprint->parameters as $name => $target) {
@@ -194,9 +200,9 @@ final class Hydration
         // named arguments: the keys of the constructor
         $object = new $class(...$arguments);
 
-        foreach ($blueprint->properties as [$property, $target]) {
-            if (\array_key_exists($target->key, $data)) {
-                $property->setValue($object, self::typed($data[$target->key], $target));
+        foreach ($blueprint->unset as $property) {
+            if (!$property->isInitialized($object)) { // @phpstan-ignore missingType.checkedException (it is a property of the class)
+                throw Blueprint::untaken($property);
             }
         }
 
