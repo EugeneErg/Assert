@@ -27,5 +27,7 @@ final readonly class Parameter
         public bool $union,
         public bool $nullable,
         public bool $required,
+        /** @deprecated always true since 1.5: nothing is set after the constructor */
+        public bool $constructor = true,
     ) {}
 }
