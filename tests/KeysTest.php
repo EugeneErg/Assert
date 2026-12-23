@@ -32,6 +32,7 @@ use EugeneErg\Assert\Tests\Fixtures\Hydration\ClosedLine;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Customer;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Event;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Pascal;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Renamed;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Server;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Ticket;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Voucher;
@@ -87,6 +88,13 @@ use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\GreaterThan;
+use EugeneErg\Assert\Compiled;
+use EugeneErg\Assert\Inspection;
+use EugeneErg\Assert\Lookup\Waiting;
+use EugeneErg\Assert\Promises\Hidden;
+use EugeneErg\Assert\Promises\Inspector;
+use EugeneErg\Assert\Promises\Step;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -101,6 +109,13 @@ use EugeneErg\Assert\Compilation\Calls;
 #[CoversClass(TypeRules::class)]
 #[CoversClass(Hydration::class)]
 #[CoversMethod(Assert::class, 'extract')]
+#[UsesClass(Step::class)]
+#[UsesClass(Inspector::class)]
+#[UsesClass(Hidden::class)]
+#[UsesClass(Waiting::class)]
+#[UsesClass(Inspection::class)]
+#[UsesClass(Compiled::class)]
+#[UsesClass(GreaterThan::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Builtins::class)]
 #[UsesClass(Constraint::class)]
@@ -334,6 +349,93 @@ final class KeysTest extends TestCase
         self::assertSame([1, 2], $data['ids'] ?? null);
         self::assertSame([['name' => 'Ann']], Assert::extract($team->members));
         self::assertSame(['2026-12-12T00:00:00+00:00'], $team->dates === null ? null : Assert::extract($team->dates));
+    }
+
+    /**
+     * The keys are of the data: an object has its properties by their names, and is told of by them.
+     *
+     * @throws ValidationException
+     */
+    public function testAnObjectIsReadByTheNamesOfItsProperties(): void
+    {
+        $good = new Renamed(5, 1, 2);
+        $bad = new Renamed(50, 3, 2);
+        $messages = ['limit must be less than or equal to 9', 'maxQty must be greater than minQty'];
+        $rule = Assert::attributes(Renamed::class);
+
+        foreach ([$rule, Assert::compile($rule)] as $checked) {
+            self::assertSame([], $checked->violations($good));
+            self::assertSame($messages, self::messages($checked->violations($bad)));
+            self::assertSame(['LIMIT must be less than or equal to 9', 'max_qty must be greater than min_qty'], self::messages($checked->violations(['LIMIT' => 50, 'min_qty' => 3, 'max_qty' => 2])));
+        }
+
+        self::assertSame($good, Assert::hydrate(Renamed::class, $good));
+        self::assertSame([], Assert::inspect(Renamed::class, $good)->violations);
+        self::assertSame($messages, self::messages(Assert::inspect(Renamed::class, $bad)->violations));
+    }
+
+    /**
+     * By its property or by a parameter that is none.
+     */
+    public function testAnObjectInTheData(): void
+    {
+        $holder = new class (new Renamed(5, 1, 2), new Renamed(5, 1, 2)) {
+            public function __construct(#[From('first')] public Renamed $one, private Renamed $two) {}
+
+            public function two(): Renamed
+            {
+                return $this->two;
+            }
+        };
+        $rule = Assert::attributes($holder::class);
+
+        self::assertSame([], $rule->violations($holder));
+        self::assertSame([], $rule->violations(['first' => $holder->one, 'two' => $holder->two()]));
+        self::assertSame(['first.limit must be less than or equal to 9'], self::messages($rule->violations(['first' => new Renamed(10, 1, 2), 'two' => $holder->two()])));
+    }
+
+    /**
+     * The format of an attribute is of a string: a date that is made has none.
+     */
+    public function testADateThatIsMade(): void
+    {
+        $date = new DateTimeImmutable('2026-12-23');
+        $dated = new class ($date, $date, $date, '2026-12-23') {
+            public function __construct(
+                #[Date]
+                public DateTimeImmutable $day,
+                #[DateTime]
+                public ?DateTimeImmutable $time,
+                #[DateFormat('d.m.Y')]
+                public DateTimeImmutable|string $either,
+                #[Date]
+                public string $text,
+            ) {}
+        };
+        $rule = Assert::attributes($dated::class);
+
+        self::assertSame([], $rule->violations($dated));
+        self::assertSame([], $rule->violations(['day' => $date, 'time' => null, 'either' => '23.12.2026', 'text' => '2026-12-23']));
+        self::assertSame(
+            ['day must be a date (YYYY-MM-DD)', 'time must be a date and time (RFC 3339)', 'either must be a date in the format d.m.Y', 'text must be of type string, DateTimeImmutable given'],
+            self::messages($rule->violations(['day' => 'x', 'time' => 'x', 'either' => 'x', 'text' => $date])),
+        );
+    }
+
+    /**
+     * Only the format of a date is of a string alone, and only where the type has a date.
+     */
+    public function testADateThatIsMadeWhereAStringShouldBe(): void
+    {
+        $date = new DateTimeImmutable('2026-12-23');
+        $class = new class ($date, $date) {
+            public function __construct(#[Date] public mixed $any, #[Type('int')] public DateTimeImmutable $counted) {}
+        };
+
+        self::assertSame(
+            ['any must be of type string, DateTimeImmutable given', 'counted must be of type int, DateTimeImmutable given'],
+            self::messages(Assert::attributes($class::class)->violations($class)),
+        );
     }
 
     public function testAFieldNamesAKeyWhileItsClassIsRead(): void

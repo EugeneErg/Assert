@@ -9,6 +9,7 @@ use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Each;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Hot;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Counter;
 use EugeneErg\Assert\ValidationException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,6 +64,9 @@ final class RandomDataTest extends TestCase
                 $object = Assert::hydrate($class, $data);
                 self::assertTrue($valid);
                 self::assertInstanceOf($class, $object);
+                // what is built of data that pass passes by itself; the constructor of Counter makes a value of its own
+                self::assertSame([], $class === Counter::class ? [] : $rule->violations($object), var_export($data, true));
+                self::assertSame($rule->validate($object), $compiled($object));
             } catch (ValidationException) {
                 self::assertFalse($valid);
             } catch (Throwable $error) {
