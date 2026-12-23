@@ -145,6 +145,16 @@ final class TypeRules
     }
 
     /**
+     * Whether a value of the type may be a date that is made already.
+     */
+    public static function isOfDate(?ReflectionType $type): bool
+    {
+        $types = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
+
+        return array_filter($types, static fn(?ReflectionType $member): bool => $member instanceof ReflectionNamedType && is_a($member->getName(), DateTimeInterface::class, true)) !== [];
+    }
+
+    /**
      * A date comes as an object or a string of JSON Schema's date-time or date, unless an attribute tells its format.
      *
      * @param class-string $class

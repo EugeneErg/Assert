@@ -169,7 +169,7 @@ $order = Assert::hydrate(Order::class, $request->toArray());   // Order, or Vali
 $order = Assert::hydrate(Order::class, $data, static fn(array $violations) => new OrderRejected($violations));
 ```
 
-Keys that are not the names of the properties: `#[From('user_name')]` on a property, or `#[Keys(KeyCase::Snake)]` on the class (`Kebab`, `Pascal` too); the checks, their messages, `hydrate()` and `extract()` all use the key. An enum with no values is written by the name of its case.
+Keys that are not the names of the properties: `#[From('user_name')]` on a property, or `#[Keys(KeyCase::Snake)]` on the class (`Kebab`, `Pascal` too); the checks, their messages, `hydrate()` and `extract()` all use the key. An object that is made already is checked by the names of its properties, and a date in it needs no format. An enum with no values is written by the name of its case.
 
 A key of no property is let by, so an API you read may add fields. For data your own clients send, `extra: false` reports it, and a typo in an optional key does not pass unseen:
 

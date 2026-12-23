@@ -9,6 +9,7 @@ use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Sequence;
 use EugeneErg\Collections\CollectionShape;
+use DateTimeInterface;
 use EugeneErg\Collections\Type\Type;
 use ReflectionAttribute;
 use ReflectionClass;
@@ -25,6 +26,9 @@ use ReflectionType;
  */
 final class ClassRules
 {
+    /** the attributes that tell the format of a date */
+    private const array DATES = [DateFormat::class, Date::class, DateTime::class];
+
     /** @var array<class-string, array{?Rule, ?Rule}> */
     private static array $classes = [];
 
@@ -61,7 +65,8 @@ final class ClassRules
 
     /**
      * The rules of an array an object of the class is made from; null when there are none. The same as those of
-     * an object, unless the constructor takes what no public property shows, or #[Keys(extra: false)] forbids others.
+     * an object, unless the constructor takes what no public property shows, #[Keys(extra: false)] forbids others, or a property
+     * stands in the data at another key: an object has it by its name.
      *
      * @param class-string $class
      */
@@ -162,13 +167,11 @@ final class ClassRules
 
         $reflection = new ReflectionClass($class);
         $keys = self::keys($class);
-        // a Field of an attribute names a property: it reads the key of it
-        self::$reading[] = $keys;
+        [$object, $array] = self::fields($reflection, $keys);
 
-        try {
-            [$object, $array] = self::fields($reflection, $keys);
-        } finally {
-            array_pop(self::$reading);
+        if (array_filter($keys, static fn(int|string $key, string $name): bool => $key !== $name, ARRAY_FILTER_USE_BOTH) !== []) {
+            // the keys are of the data: an object has its properties by their names
+            [$object] = self::fields($reflection, []);
         }
 
         foreach ($reflection->getAttributes(Keys::class) as $attribute) {
@@ -195,11 +198,29 @@ final class ClassRules
      * The rules of the fields of an object and of an array.
      *
      * @param ReflectionClass<object>   $class
-     * @param array<string, int|string> $keys
+     * @param array<string, int|string> $keys  what is read for a property, by its name; the name itself when it is not there
      *
      * @return array{list<Rule>, list<Rule>}
      */
     private static function fields(ReflectionClass $class, array $keys): array
+    {
+        // a Field of an attribute names a property: it reads the key of it
+        self::$reading[] = $keys;
+
+        try {
+            return self::rules($class, $keys);
+        } finally {
+            array_pop(self::$reading);
+        }
+    }
+
+    /**
+     * @param ReflectionClass<object>   $class
+     * @param array<string, int|string> $keys
+     *
+     * @return array{list<Rule>, list<Rule>}
+     */
+    private static function rules(ReflectionClass $class, array $keys): array
     {
         $parameters = [];
 
@@ -305,7 +326,7 @@ final class ClassRules
         $subject = Assert::ref($key);
         $rules = [];
         // a date in a format of its own: the attribute checks the string, the type only that it is one
-        $dated = array_filter([DateFormat::class, Date::class, DateTime::class], static fn(string $attribute): bool => ($property?->getAttributes($attribute) ?? []) !== []) !== [];
+        $dated = array_filter(self::DATES, static fn(string $attribute): bool => ($property?->getAttributes($attribute) ?? []) !== []) !== [];
         $typeRule = $type === null ? null : TypeRules::ofType($type, $subject, ($declared->getDeclaringClass() ?? $class)->getName(), $dated);
 
         if ($typeRule !== null) {
@@ -317,6 +338,11 @@ final class ClassRules
 
         foreach ($property?->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF) ?? [] as $attribute) {
             $rule = $attribute->newInstance()->rule($subject);
+
+            if (\in_array($attribute->getName(), self::DATES, true) && TypeRules::isOfDate($type)) {
+                // the format is of a string: a date that is made already has none. As the rule of the type says it, for the bridges
+                $rule = Assert::when(Assert::isObject($subject), Assert::instanceOf($subject, DateTimeInterface::class), $rule);
+            }
 
             if (Questions::in($rule)->asked()) {
                 $asking[] = $rule;
