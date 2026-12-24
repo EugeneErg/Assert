@@ -208,12 +208,10 @@ final class Hydration
     private static function value(string $class, mixed $data, ?string $format = null): mixed
     {
         // an array is for the constructor, unless nobody but the method may call it; an object is one already
-        if ($data !== null && !\is_object($data) && (!\is_array($data) || !TypeRules::isBuilt($class))) {
-            $reading = Reading::of($class);
+        $reading = $data === null || \is_object($data) ? null : Reading::of($class);
 
-            if ($reading !== null) {
-                return $reading->make($data);
-            }
+        if ($reading !== null && (!\is_array($data) || !TypeRules::isBuilt($class))) {
+            return $reading->make($data);
         }
 
         return match (true) {
@@ -269,9 +267,12 @@ final class Hydration
             return $value === null || \is_object($value) ? $value : $target->reading->make($value);
         }
 
-        return \is_array($value) && $target->array
-            ? self::elements($value, $target->elements)
-            : self::among($target->classes, $value, !$target->union, $target->format);
+        if (\is_array($value) && $target->array) {
+            return self::elements($value, $target->elements);
+        }
+
+        // most values are what they are
+        return $target->classes === [] ? $value : self::among($target->classes, $value, !$target->union, $target->format);
     }
 
     /**

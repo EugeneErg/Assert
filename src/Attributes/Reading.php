@@ -24,7 +24,7 @@ use Throwable;
  */
 final class Reading
 {
-    /** @var array<class-string, null|self> */
+    /** @var array<string, null|self> */
     private static array $classes = [];
 
     /** whether its rules are read now: a parameter may be of a class that is read by this very method */
@@ -48,18 +48,16 @@ final class Reading
      */
     public static function of(string $class): ?self
     {
-        if (!class_exists($class)) {
-            return null;
-        }
-
         if (!\array_key_exists($class, self::$classes)) {
             $found = [];
 
-            foreach ((new ReflectionClass($class))->getMethods() as $method) {
-                foreach ($method->getAttributes(FromData::class) as $attribute) {
-                    // the method of a parent makes the parent, unless it says "static"
-                    if ($method->class === $class || (string) $method->getReturnType() === 'static') {
-                        $found[] = self::through($method, $class, $attribute->newInstance()->refuses);
+            if (class_exists($class)) {
+                foreach ((new ReflectionClass($class))->getMethods() as $method) {
+                    foreach ($method->getAttributes(FromData::class) as $attribute) {
+                        // the method of a parent makes the parent, unless it says "static"
+                        if ($method->class === $class || (string) $method->getReturnType() === 'static') {
+                            $found[] = self::through($method, $class, $attribute->newInstance()->refuses);
+                        }
                     }
                 }
             }

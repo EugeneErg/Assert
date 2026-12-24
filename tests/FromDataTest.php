@@ -8,6 +8,7 @@ use ArrayObject;
 use Closure;
 use DateTimeImmutable;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Attributes\Blueprint;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\DateFormat;
 use EugeneErg\Assert\Attributes\FromData;
@@ -50,6 +51,7 @@ use RuntimeException;
 #[CoversClass(TypeRules::class)]
 #[CoversClass(ClassRules::class)]
 #[CoversClass(Target::class)]
+#[CoversClass(Blueprint::class)]
 #[UsesNamespace('EugeneErg\Assert')]
 final class FromDataTest extends TestCase
 {
@@ -256,7 +258,7 @@ final class FromDataTest extends TestCase
         $class = new class ('2026', '2026', '2026-01-01') {
             public string $shown;
 
-            #[DateFormat('d.m.Y')]
+            #[DateFormat('d/m/Y')]
             private DateTimeImmutable|string $date;
 
             #[Length(max: 3)]
@@ -276,10 +278,10 @@ final class FromDataTest extends TestCase
         };
 
         self::assertSame(
-            ['length of shown must be less than or equal to 2', 'length of kept must be less than or equal to 3', 'date must be a date in the format d.m.Y'],
+            ['length of shown must be less than or equal to 2', 'length of kept must be less than or equal to 3', 'date must be a date in the format d/m/Y'],
             self::messages(Assert::attributes($class::class)->violations(['shown' => 'abcd', 'kept' => 'abcd', 'date' => '2026-12-24'])),
         );
-        self::assertSame('abc 2026-12-24', Assert::hydrate($class::class, ['shown' => 'ab', 'kept' => 'abc', 'date' => '24.12.2026'])->told());
+        self::assertSame('abc 2026-12-24', Assert::hydrate($class::class, ['shown' => 'ab', 'kept' => 'abc', 'date' => '24/12/2026'])->told());
         // an object keeps the rules of its properties
         self::assertSame([], Assert::attributes($class::class)->violations($class));
     }

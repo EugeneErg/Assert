@@ -250,7 +250,6 @@ final class ClassRules
                 // the constructor fills it: an array may tell it, as one of extract() does, and need not
                 $parameter === null => $class->getConstructor() !== null && $class->isInstantiable() ? self::field($class, $key, $property->getType(), $property, false) : $rule,
                 $parameter->isPromoted() => $rule,
-                (string) $parameter->getType() === (string) $property->getType() && $parameter->getAttributes() === [] => $rule,
                 default => self::field($class, $key, $parameter->getType(), self::declared($parameter, $property)),
             };
         }
@@ -343,6 +342,9 @@ final class ClassRules
         $typeRule = $type === null ? null : TypeRules::ofType($type, $subject, ($declared->getDeclaringClass() ?? new ReflectionClass($self))->getName(), $dated);
         $reading = Reading::on($declared);
 
+        // what an object there has to be, when the property reads a value of its own
+        $object = null;
+
         if ($reading !== null) {
             $object = $typeRule ?? Assert::instanceOf($subject, $reading->class);
             $rules[] = Assert::when(Assert::isObject($subject), $object, $reading->rule($subject));
@@ -363,9 +365,9 @@ final class ClassRules
             if (\in_array($attribute->getName(), self::DATES, true) && TypeRules::isOfDate($type)) {
                 // the format is of a string: a date that is made already has none. As the rule of the type says it, for the bridges
                 $rule = Assert::when(Assert::isObject($subject), Assert::instanceOf($subject, DateTimeInterface::class), $rule);
-            } elseif ($reading !== null) {
-                // about the value in the data: what is read already is no such value
-                $rule = Assert::when(Assert::isObject($subject), Assert::isObject($subject), $rule);
+            } elseif ($object !== null) {
+                // about the value in the data: what is made already is no such value
+                $rule = Assert::when(Assert::isObject($subject), $object, $rule);
             }
 
             if (Questions::in($rule)->asked()) {
