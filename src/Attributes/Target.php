@@ -26,6 +26,7 @@ final readonly class Target
      * @param bool                          $union    of several types: which class the value is for is not known
      * @param list<class-string|Constraint> $elements the rules of #[Each]: what the elements of an array become
      * @param ?string                       $format   of a date, from #[DateFormat]
+     * @param ?Reading                      $reading  the method of #[FromData] on the property
      */
     private function __construct(
         public int|string $key,
@@ -34,6 +35,7 @@ final readonly class Target
         public bool $union,
         public array $elements,
         public ?string $format,
+        public ?Reading $reading,
     ) {}
 
     /**
@@ -67,6 +69,6 @@ final readonly class Target
             $format = $attribute->newInstance()->format;
         }
 
-        return new self($key, $array, $classes, $type instanceof ReflectionUnionType, $elements, $format);
+        return new self($key, $array, $classes, $type instanceof ReflectionUnionType, $elements, $format, Reading::on($declared));
     }
 }

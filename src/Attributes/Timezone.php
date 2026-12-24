@@ -13,7 +13,7 @@ use Override;
 /**
  * A time zone: {@see Assert::timezone()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Timezone extends Constraint
 {
     #[Override]

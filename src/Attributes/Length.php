@@ -14,7 +14,7 @@ use Override;
 /**
  * The number of characters of a string, at least $min and at most $max: #[Length(1, 36)], #[Length(max: 255)].
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class Length extends Constraint
 {
     /**

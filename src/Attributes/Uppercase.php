@@ -13,7 +13,7 @@ use Override;
 /**
  * No lowercase letters: {@see Assert::uppercase()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Uppercase extends Constraint
 {
     #[Override]

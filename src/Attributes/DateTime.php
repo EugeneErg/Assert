@@ -13,7 +13,7 @@ use Override;
 /**
  * A date and time of RFC 3339: {@see Assert::dateTime()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class DateTime extends Constraint
 {
     #[Override]

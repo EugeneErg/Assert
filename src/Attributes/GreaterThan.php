@@ -13,7 +13,7 @@ use Override;
 /**
  * Greater than the limit, a value or a {@see Field}: {@see Assert::greaterThan()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class GreaterThan extends Constraint
 {
     public function __construct(

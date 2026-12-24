@@ -148,7 +148,7 @@ final class Assert
             throw new LogicException(\sprintf('A promise is no object %s can be made with: put the object itself in the data, or check them with Assert::inspect().', $class));
         }
 
-        self::attributes($class)->assert($data, $message);
+        Hydration::rule($class)->assert($data, $message);
 
         return Hydration::build($class, $data);
     }

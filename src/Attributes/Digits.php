@@ -13,7 +13,7 @@ use Override;
 /**
  * The digits 0-9 only: {@see Assert::digits()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Digits extends Constraint
 {
     #[Override]

@@ -13,7 +13,7 @@ use Override;
 /**
  * Less than 0: {@see Assert::negative()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Negative extends Constraint
 {
     #[Override]

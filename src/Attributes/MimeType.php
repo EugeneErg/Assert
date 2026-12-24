@@ -13,7 +13,7 @@ use Override;
 /**
  * The media type of a file by its content, one of the list: #[MimeType('image/*', 'application/pdf')]; {@see Assert::mimeType()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class MimeType extends Constraint
 {
     /** @var non-empty-list<string> */

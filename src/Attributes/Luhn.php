@@ -13,7 +13,7 @@ use Override;
 /**
  * Digits with a check digit of Luhn: {@see Assert::luhn()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Luhn extends Constraint
 {
     #[Override]

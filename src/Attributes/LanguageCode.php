@@ -13,7 +13,7 @@ use Override;
 /**
  * A language of ISO 639-1: {@see Assert::languageCode()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class LanguageCode extends Constraint
 {
     #[Override]

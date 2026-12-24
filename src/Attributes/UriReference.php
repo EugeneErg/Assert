@@ -13,7 +13,7 @@ use Override;
 /**
  * A URI or a relative reference: {@see Assert::uriReference()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class UriReference extends Constraint
 {
     #[Override]

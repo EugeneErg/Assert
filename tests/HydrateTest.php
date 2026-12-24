@@ -85,6 +85,8 @@ use EugeneErg\Assert\Promise;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
 use EugeneErg\Assert\Files;
+use EugeneErg\Assert\Attributes\Reading;
+use EugeneErg\Assert\Attributes\Writing;
 
 /**
  * Data that passes the attributes of a class becomes an object of it.
@@ -143,6 +145,8 @@ use EugeneErg\Assert\Files;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Reading::class)]
+#[UsesClass(Writing::class)]
 #[UsesClass(Calls::class)]
 #[UsesClass(Compiler::class)]
 #[UsesClass(Runtime::class)]

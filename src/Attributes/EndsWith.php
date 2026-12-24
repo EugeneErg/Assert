@@ -13,7 +13,7 @@ use Override;
 /**
  * Ends with the suffix, a string or a {@see Field}: {@see Assert::endsWith()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class EndsWith extends Constraint
 {
     public function __construct(

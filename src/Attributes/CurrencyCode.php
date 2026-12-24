@@ -13,7 +13,7 @@ use Override;
 /**
  * A currency of ISO 4217: {@see Assert::currencyCode()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class CurrencyCode extends Constraint
 {
     #[Override]

@@ -13,7 +13,7 @@ use Override;
 /**
  * A country of ISO 3166-1 alpha-2: {@see Assert::countryCode()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class CountryCode extends Constraint
 {
     #[Override]

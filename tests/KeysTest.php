@@ -95,6 +95,8 @@ use EugeneErg\Assert\Lookup\Waiting;
 use EugeneErg\Assert\Promises\Hidden;
 use EugeneErg\Assert\Promises\Inspector;
 use EugeneErg\Assert\Promises\Step;
+use EugeneErg\Assert\Attributes\Reading;
+use EugeneErg\Assert\Attributes\Writing;
 
 /**
  * Keys of the data that are not the names of the properties, and objects back to their data.
@@ -163,6 +165,8 @@ use EugeneErg\Assert\Promises\Step;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Reading::class)]
+#[UsesClass(Writing::class)]
 #[UsesClass(Calls::class)]
 #[UsesClass(Compiler::class)]
 #[UsesClass(Runtime::class)]

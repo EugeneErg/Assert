@@ -70,6 +70,7 @@ use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\Reading;
 
 /**
  * @internal
@@ -85,6 +86,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[CoversClass(A\Count::class)]
 #[CoversClass(A\NotBlank::class)]
 #[CoversClass(A\NotEmpty::class)]
+#[UsesClass(Reading::class)]
 #[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'attributes')]
 #[CoversMethod(Context::class, 'with')]

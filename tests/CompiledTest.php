@@ -67,6 +67,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\Reading;
 
 /**
  * @internal
@@ -111,6 +112,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[UsesClass(A\From::class)]
 #[UsesClass(A\KeyCase::class)]
 #[CoversClass(A\Keys::class)]
+#[UsesClass(Reading::class)]
 #[UsesClass(Calls::class)]
 #[UsesClass(A\Field::class)]
 #[UsesClass(A\Each::class)]

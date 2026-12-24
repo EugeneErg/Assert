@@ -63,7 +63,7 @@ final class Blueprint
             }
 
             // a promoted parameter: the attributes are the property's
-            $parameters[$name] = Target::of($keys[$name] ?? $name, $parameter->getType(), $declared[$name] ?? $parameter, $class);
+            $parameters[$name] = Target::of($keys[$name] ?? $name, $parameter->getType(), ClassRules::declared($parameter, $declared[$name] ?? null), $class);
         }
 
         $constructor = $reflection->getConstructor() !== null;

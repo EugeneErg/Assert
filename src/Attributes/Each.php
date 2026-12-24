@@ -17,7 +17,7 @@ use Override;
  * Rules about each element of an array: a class whose attributes check it, #[Each(Line::class)], an enum or a date,
  * or attributes, #[Each(new Email(), new Length(max: 255))], checked in order.
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class Each extends Constraint
 {
     /** @var non-empty-list<class-string|Constraint> */

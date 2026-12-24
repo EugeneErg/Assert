@@ -13,7 +13,7 @@ use Override;
 /**
  * The extension of the name of a file, one of the list: #[Extension('jpg', 'png')]; {@see Assert::extension()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class Extension extends Constraint
 {
     /** @var non-empty-list<string> */

@@ -14,7 +14,7 @@ use Override;
 /**
  * The size of a file in bytes, at least $min and at most $max: #[FileSize(max: 5_000_000)]; {@see Assert::fileSize()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class FileSize extends Constraint
 {
     /**

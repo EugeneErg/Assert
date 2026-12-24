@@ -13,7 +13,7 @@ use Override;
 /**
  * A JSON Pointer: {@see Assert::jsonPointer()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class JsonPointer extends Constraint
 {
     #[Override]
