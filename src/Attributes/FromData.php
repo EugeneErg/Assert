@@ -56,6 +56,8 @@ final readonly class FromData extends Constraint
      * @param class-string|ReflectionParameter|ReflectionProperty|self $of a class whose method has the attribute, a
      *                                                                     property with it, or the attribute of an element
      *
+     * @return ($of is self ? ReflectionParameter : null|ReflectionParameter)
+     *
      * @throws LogicException when the method cannot be called with one value, or there is none
      */
     public static function takes(ReflectionParameter|ReflectionProperty|self|string $of): ?ReflectionParameter

@@ -337,7 +337,7 @@ final class FromDataTest extends TestCase
     public function testWhatAMethodTakes(): void
     {
         self::assertSame('text', FromData::takes(Money::class)?->getName());
-        self::assertSame('code', FromData::takes(new FromData(Code::class, 'fromString'))?->getName());
+        self::assertSame('code', FromData::takes(new FromData(Code::class, 'fromString'))->getName());
         self::assertSame('code', FromData::takes(new ReflectionProperty(Book::class, 'code'))?->getName());
         self::assertSame('code', FromData::takes(new ReflectionParameter([Book::class, '__construct'], 'code'))?->getName());
         // the class of the property is asked by itself
