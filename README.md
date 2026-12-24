@@ -169,6 +169,37 @@ $order = Assert::hydrate(Order::class, $request->toArray());   // Order, or Vali
 $order = Assert::hydrate(Order::class, $data, static fn(array $violations) => new OrderRejected($violations));
 ```
 
+One value of the data may stand for an object: `"12.50 EUR"` for a `Money`. `#[FromData]` on a static method of the class says how it is made, `#[ToData]` how it is written back:
+
+```php
+final readonly class Money
+{
+    private function __construct(public int $cents, public string $currency) {}
+
+    #[A\FromData(refuses: UnknownCurrency::class)]
+    public static function parse(#[A\Regex('/^\d+\.\d\d [A-Z]{3}$/')] string $text): self { /* ... */ }
+
+    #[A\ToData]
+    public function text(): string { /* ... */ }
+}
+
+final readonly class Book
+{
+    public function __construct(
+        public Money $price,                                                              // "12.50 EUR"
+        #[A\FromData(Uuid::class, 'fromString'), A\ToData('toString')] public UuidInterface $id,  // a class that is not yours
+        #[A\Each(Money::class)] public array $discounts = [],
+    ) {}
+}
+```
+
+- The type and the attributes of the parameter are the rules of the value. The method takes one value; what it takes besides has to have defaults.
+- An array is for the constructor, when it is public, and any other value for the method. Where the constructor is private or the class abstract, the method takes arrays too: that is how one of several classes is chosen by what is in the data.
+- On a property the attribute wins over that of the class, and the other attributes of the property are about the value in the data. For elements: `#[A\Each(new A\FromData(Uuid::class, 'fromString'))]`.
+- An exception of the method is a mistake of the code and passes through, but for those `refuses` names: they are a violation, `price must be valid`. The method is then called twice, to check and to build, so it has to change nothing.
+- `null` is never given to the method: where it may stand, it stays `null`.
+- `extract()` of an object read by a method and with no `#[ToData]` is a `LogicException`, unless the method takes an array: the data could not be read back.
+
 Keys that are not the names of the properties: `#[From('user_name')]` on a property, or `#[Keys(KeyCase::Snake)]` on the class (`Kebab`, `Pascal` too); the checks, their messages, `hydrate()` and `extract()` all use the key. An object that is made already is checked by the names of its properties, and a date in it needs no format. An enum with no values is written by the name of its case.
 
 A key of no property is let by, so an API you read may add fields. For data your own clients send, `extra: false` reports it, and a typo in an optional key does not pass unseen:

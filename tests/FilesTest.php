@@ -59,6 +59,8 @@ use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\Reading;
+use EugeneErg\Assert\Attributes\Writing;
 
 /**
  * @internal
@@ -69,6 +71,8 @@ use EugeneErg\Assert\Compilation\Calls;
 #[CoversClass(A\FileSize::class)]
 #[CoversClass(A\MimeType::class)]
 #[CoversClass(A\Extension::class)]
+#[UsesClass(Reading::class)]
+#[UsesClass(Writing::class)]
 #[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'fileSize')]
 #[CoversMethod(Assert::class, 'mimeType')]

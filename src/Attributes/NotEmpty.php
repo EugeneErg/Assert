@@ -13,7 +13,7 @@ use Override;
 /**
  * Not empty as PHP's empty() sees it. Assert::not(Assert::empty($x)).
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class NotEmpty extends Constraint
 {
     #[Override]

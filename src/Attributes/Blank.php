@@ -13,7 +13,7 @@ use Override;
 /**
  * Empty or white space only: {@see Assert::blank()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Blank extends Constraint
 {
     #[Override]

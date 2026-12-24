@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Attributes;
 
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Sequence;
@@ -248,15 +249,15 @@ final class ClassRules
             $array[] = match (true) {
                 // the constructor fills it: an array may tell it, as one of extract() does, and need not
                 $parameter === null => $class->getConstructor() !== null && $class->isInstantiable() ? self::field($class, $key, $property->getType(), $property, false) : $rule,
-                (string) $parameter->getType() === (string) $property->getType() => $rule,
-                default => self::field($class, $key, $parameter->getType(), $property),
+                $parameter->isPromoted() => $rule,
+                default => self::field($class, $key, $parameter->getType(), self::declared($parameter, $property)),
             };
         }
 
         // what the constructor takes and no public property shows
         foreach ($parameters as $name => $parameter) {
             $key = $keys[$name] ?? $name;
-            $array[] = self::field($class, $key, $parameter->getType(), $properties[$name] ?? $parameter);
+            $array[] = self::field($class, $key, $parameter->getType(), self::declared($parameter, $properties[$name] ?? null));
         }
 
         return [$object, $array];
@@ -317,31 +318,56 @@ final class ClassRules
     }
 
     /**
-     * @param ReflectionClass<object>                $class
-     * @param ReflectionParameter|ReflectionProperty $declared the property has the attributes; a parameter that is none has not
+     * What has the attributes about a value of the constructor: its parameter, or the property of the same name when
+     * the parameter has none.
      */
-    private static function field(ReflectionClass $class, int|string $key, ?ReflectionType $type, ReflectionParameter|ReflectionProperty $declared, bool $required = true): Rule
+    public static function declared(ReflectionParameter $parameter, ?ReflectionProperty $property): ReflectionParameter|ReflectionProperty
     {
-        $property = $declared instanceof ReflectionProperty ? $declared : null;
-        $subject = Assert::ref($key);
+        // of a promoted one they are the property's: an attribute may be for properties only
+        return $property === null || (!$parameter->isPromoted() && $parameter->getAttributes() !== []) ? $parameter : $property;
+    }
+
+    /**
+     * The rules a parameter of a method, or a property, has about its value: of its type, then of its attributes.
+     *
+     * @param class-string $self the class read, for "self" of a parameter with no class
+     *
+     * @return list<Rule>
+     */
+    public static function about(ReflectionParameter|ReflectionProperty $declared, Ref $subject, ?ReflectionType $type, string $self): array
+    {
         $rules = [];
         // a date in a format of its own: the attribute checks the string, the type only that it is one
-        $dated = array_filter(self::DATES, static fn(string $attribute): bool => ($property?->getAttributes($attribute) ?? []) !== []) !== [];
-        $typeRule = $type === null ? null : TypeRules::ofType($type, $subject, ($declared->getDeclaringClass() ?? $class)->getName(), $dated);
+        $dated = array_filter(self::DATES, static fn(string $attribute): bool => $declared->getAttributes($attribute) !== []) !== [];
+        $typeRule = $type === null ? null : TypeRules::ofType($type, $subject, ($declared->getDeclaringClass() ?? new ReflectionClass($self))->getName(), $dated);
+        $reading = Reading::on($declared);
 
-        if ($typeRule !== null) {
+        // what an object there has to be, when the property reads a value of its own
+        $object = null;
+
+        if ($reading !== null) {
+            $object = $typeRule ?? Assert::instanceOf($subject, $reading->class);
+            $rules[] = Assert::when(Assert::isObject($subject), $object, $reading->rule($subject));
+        } elseif ($typeRule !== null) {
             $rules[] = $typeRule;
         }
 
         // what asks elsewhere goes last, wherever its attribute stands: asked of a value that holds otherwise
         $asking = [];
 
-        foreach ($property?->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF) ?? [] as $attribute) {
+        foreach ($declared->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+            if ($attribute->getName() === FromData::class) {
+                continue;
+            }
+
             $rule = $attribute->newInstance()->rule($subject);
 
             if (\in_array($attribute->getName(), self::DATES, true) && TypeRules::isOfDate($type)) {
                 // the format is of a string: a date that is made already has none. As the rule of the type says it, for the bridges
                 $rule = Assert::when(Assert::isObject($subject), Assert::instanceOf($subject, DateTimeInterface::class), $rule);
+            } elseif ($object !== null) {
+                // about the value in the data: what is made already is no such value
+                $rule = Assert::when(Assert::isObject($subject), $object, $rule);
             }
 
             if (Questions::in($rule)->asked()) {
@@ -356,8 +382,18 @@ final class ClassRules
             $rules[] = Assert::all(...$asking);
         }
 
+        return $rules;
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     */
+    private static function field(ReflectionClass $class, int|string $key, ?ReflectionType $type, ReflectionParameter|ReflectionProperty $declared, bool $required = true): Rule
+    {
+        $rules = self::about($declared, Assert::ref($key), $type, $class->getName());
+
         // a missing key is told so, not that null has a wrong type; then null may pass the rest
-        $exists = Assert::exists($subject);
+        $exists = Assert::exists(Assert::ref($key));
 
         if ($rules === [] && $required) {
             return $exists;

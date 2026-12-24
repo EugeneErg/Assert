@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Files;
+use EugeneErg\Assert\Rule;
 use EugeneErg\Collections\CollectionShape;
 use EugeneErg\Collections\Exception\CollectionException;
 use EugeneErg\Collections\Hydrator;
@@ -19,6 +20,7 @@ use EugeneErg\Collections\Type\UnionType;
 use Exception;
 use LogicException;
 use ReflectionClass;
+use ReflectionParameter;
 use ReflectionProperty;
 use Traversable;
 use UnitEnum;
@@ -48,6 +50,24 @@ final class Hydration
     }
 
     /**
+     * What data have to pass to become an object of the class.
+     *
+     * @param class-string $class
+     */
+    public static function rule(string $class): Rule
+    {
+        return Reading::of($class) === null ? Assert::attributes($class) : TypeRules::ofElement($class);
+    }
+
+    /**
+     * A value of the data for a parameter of a method.
+     */
+    public static function argument(mixed $value, ReflectionParameter $parameter): mixed
+    {
+        return self::typed($value, Target::of($parameter->getName(), $parameter->getType(), $parameter, self::class));
+    }
+
+    /**
      * The data of an object, as Assert::hydrate() takes them: its public properties at their keys, an object of
      * a class of yours as its data, a case of an enum as its value (or the name of one with no values), a date in
      * the format of its attribute (RFC 3339 by default), a collection as an array.
@@ -69,6 +89,16 @@ final class Hydration
      */
     private static function plain(mixed $value, ?ReflectionProperty $declared, WeakMap $made): mixed
     {
+        $method = \is_object($value) ? Writing::of($value, $declared) : null;
+
+        if ($method !== null) {
+            return self::plain($value->{$method}(), null, $made); // @phpstan-ignore method.dynamicName
+        }
+
+        if (\is_object($value) && self::isLost($value, $declared)) {
+            throw new LogicException(\sprintf('%s is read by a method of #[FromData], and an array is not what it takes: tell by #[ToData] which method writes it.', $value::class));
+        }
+
         return match (true) {
             $value instanceof UnitEnum => $value instanceof BackedEnum ? $value->value : $value->name,
             $value instanceof DateTimeInterface => $value->format(self::format($declared)),
@@ -98,6 +128,17 @@ final class Hydration
         return $made[$object] !== false
             ? $made[$object]
             : throw new LogicException(\sprintf('%s holds itself, by its properties or by theirs: no array can be made of it.', $object::class));
+    }
+
+    /**
+     * Whether the object, written as an array, could not be read back.
+     */
+    private static function isLost(object $object, ?ReflectionProperty $declared): bool
+    {
+        $class = $object::class;
+        $reading = ($declared === null ? null : Reading::on($declared)) ?? (TypeRules::isBuilt($class) ? null : Reading::of($class));
+
+        return $reading !== null && !$reading->takesArrays();
     }
 
     /**
@@ -166,6 +207,13 @@ final class Hydration
      */
     private static function value(string $class, mixed $data, ?string $format = null): mixed
     {
+        // an array is for the constructor, unless nobody but the method may call it; an object is one already
+        $reading = $data === null || \is_object($data) ? null : Reading::of($class);
+
+        if ($reading !== null && (!\is_array($data) || !TypeRules::isBuilt($class))) {
+            return $reading->make($data);
+        }
+
         return match (true) {
             enum_exists($class) => self::case($class, $data),
             // a class of PHP: a date from its string; the rest as it is
@@ -215,9 +263,16 @@ final class Hydration
      */
     private static function typed(mixed $value, Target $target): mixed
     {
-        return \is_array($value) && $target->array
-            ? self::elements($value, $target->elements)
-            : self::among($target->classes, $value, !$target->union, $target->format);
+        if ($target->reading !== null) {
+            return $value === null || \is_object($value) ? $value : $target->reading->make($value);
+        }
+
+        if (\is_array($value) && $target->array) {
+            return self::elements($value, $target->elements);
+        }
+
+        // most values are what they are
+        return $target->classes === [] ? $value : self::among($target->classes, $value, !$target->union, $target->format);
     }
 
     /**
@@ -272,6 +327,12 @@ final class Hydration
         foreach ($rules as $rule) {
             if (\is_string($rule)) {
                 return array_map(static fn(mixed $element): mixed => self::value($rule, $element), $value);
+            }
+
+            if ($rule instanceof FromData) {
+                $reading = Reading::by($rule);
+
+                return array_map(static fn(mixed $element): mixed => \is_object($element) ? $element : $reading->make($element), $value);
             }
 
             if ($rule instanceof Each) {

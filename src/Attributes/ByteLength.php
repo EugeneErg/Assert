@@ -14,7 +14,7 @@ use Override;
 /**
  * The number of bytes of a string, at least $min and at most $max: #[ByteLength(1, 64)]; "й" is two.
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class ByteLength extends Constraint
 {
     /**

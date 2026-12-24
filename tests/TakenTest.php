@@ -70,6 +70,7 @@ use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Promise;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\Reading;
 
 /**
  * What a constructor takes is checked before it is called: by its types, public property or not.
@@ -117,6 +118,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[UsesClass(Hot::class)]
 #[CoversClass(Blueprint::class)]
 #[CoversClass(Target::class)]
+#[UsesClass(Reading::class)]
 #[UsesClass(Calls::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]

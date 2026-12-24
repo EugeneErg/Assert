@@ -18,7 +18,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | Codes of violations: the names of the facade's methods (`known` for `known()`, `type` for `is*` and `instanceOf()`, those of the comparisons for `positive()` and `negative()`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
 | Message templates in English, their placeholders (`{subject}`, `{expected}`, `{given}`...) | wording fixes are not breaking; a placeholder removed is |
 | `Message`, `MessageFormatter`, `TemplateFormatter`, `DictionaryFormatter` | |
-| `Attributes\*` but `ClassRules`, `TypeRules`, `Hydration`, `Blueprint`, `Target` and `Parameters`: every attribute, its constructor and the rule it gives; `Field`, `Keys`, `KeyCase`, `From` | how types and defaults of properties become rules, and how `hydrate()` and `extract()` map keys, is promised as the README describes it |
+| `Attributes\*` but `ClassRules`, `TypeRules`, `Hydration`, `Blueprint`, `Target`, `Reading`, `Writing`, `Walk` and `Parameters`: every attribute, its constructor and the rule it gives; `Field`, `Keys`, `KeyCase`, `From`, `FromData` (with `takes()`, for those who make the data), `ToData` | how types and defaults of properties become rules, and how `hydrate()` and `extract()` map keys, is promised as the README describes it |
 | `FileNames::add()`, `FileNames::reset()` | how an adapter tells the name a file was sent with; `of()` is `@internal` |
 | `extension.neon` and what it narrows | narrowing more in a minor release is not breaking |
 
@@ -36,7 +36,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 
 ## Internal
 
-`Compilation\*` (with `Builtins`), `Promises\*`, `Lookup\*` but `Rows` and `Search`, `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\TypeRules`, `Attributes\Hydration`, `Attributes\Blueprint`, `Attributes\Target`, `Attributes\Parameters`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
+`Compilation\*` (with `Builtins`), `Promises\*`, `Lookup\*` but `Rows` and `Search`, `PHPStan\*`, `Guards`, `Types`, `Format`, `Checks`, `Codes`, `Files`, `Attributes\ClassRules`, `Attributes\TypeRules`, `Attributes\Hydration`, `Attributes\Blueprint`, `Attributes\Target`, `Attributes\Reading`, `Attributes\Writing`, `Attributes\Walk`, `Attributes\Parameters`, `Rules\Logic`, `Expressions\InvalidOperand`: free to change.
 
 ## What a minor release may do
 

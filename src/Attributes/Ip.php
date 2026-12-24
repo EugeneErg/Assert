@@ -13,7 +13,7 @@ use Override;
 /**
  * An IP address: {@see Assert::ip()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Ip extends Constraint
 {
     /**

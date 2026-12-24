@@ -13,7 +13,7 @@ use Override;
 /**
  * A duration of ISO 8601: {@see Assert::duration()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Duration extends Constraint
 {
     #[Override]

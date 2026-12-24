@@ -14,7 +14,7 @@ use Override;
 /**
  * The number of elements of an array, at least $min and at most $max: #[Count(1, 36)], #[Count(max: 255)].
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class Count extends Constraint
 {
     /**

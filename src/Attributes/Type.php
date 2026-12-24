@@ -14,7 +14,7 @@ use Override;
  * A type as {@see Assert::type()} names it: "string", "int|float", a class. The type of a property says it for the
  * property itself; this says it where no property does: #[Each(new Type('string'), new Email())].
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Type extends Constraint
 {
     public function __construct(public string $type) {}

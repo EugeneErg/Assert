@@ -13,7 +13,7 @@ use Override;
 /**
  * Matches the pattern of PCRE, with its delimiters: {@see Assert::regex()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Regex extends Constraint
 {
     public function __construct(

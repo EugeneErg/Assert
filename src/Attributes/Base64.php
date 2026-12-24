@@ -13,7 +13,7 @@ use Override;
 /**
  * Base64: {@see Assert::base64()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Base64 extends Constraint
 {
     #[Override]

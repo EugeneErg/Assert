@@ -13,7 +13,7 @@ use Override;
 /**
  * Contains the string, or a {@see Field}: {@see Assert::contains()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Contains extends Constraint
 {
     public function __construct(

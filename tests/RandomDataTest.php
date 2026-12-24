@@ -80,7 +80,7 @@ final class RandomDataTest extends TestCase
      */
     public static function provideOnlyValidationFailsCases(): iterable
     {
-        foreach (['Attributes', 'Hydration', 'Taken'] as $directory) {
+        foreach (['Attributes', 'Hydration', 'Reading', 'Taken'] as $directory) {
             $files = glob(__DIR__ . "/Fixtures/{$directory}/*.php");
 
             foreach ($files === false ? [] : $files as $file) {

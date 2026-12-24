@@ -13,7 +13,7 @@ use Override;
 /**
  * A slug: {@see Assert::slug()}.
  */
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER | Attribute::IS_REPEATABLE)]
 final readonly class Slug extends Constraint
 {
     #[Override]

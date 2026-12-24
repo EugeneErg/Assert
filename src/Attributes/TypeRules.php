@@ -124,8 +124,10 @@ final class TypeRules
     public static function ofElement(string $class): Rule
     {
         $subject = Assert::value();
+        $reading = Reading::of($class);
 
         return match (true) {
+            $reading !== null => self::read($subject, $class, $reading),
             enum_exists($class) => self::enum($subject, $class),
             is_a($class, DateTimeInterface::class, true) => self::date($subject, $class),
             default => new Nested($subject, $class),
@@ -134,14 +136,29 @@ final class TypeRules
 
     public static function ofClass(Ref $subject, string $class, bool $dated = false): ?Rule
     {
+        $reading = Reading::of($class);
+
         return match (true) {
             !class_exists($class) && !interface_exists($class) => null,
+            $reading !== null => self::read($subject, $class, $reading),
             enum_exists($class) => self::enum($subject, $class),
             is_a($class, DateTimeInterface::class, true) => self::date($subject, $class, $dated),
             // a class of PHP (SplFileInfo) or one nothing is built of (an interface) comes as the object itself
-            !self::buildable($class) => Assert::instanceOf($subject, $class),
+            !self::isBuilt($class) => Assert::instanceOf($subject, $class),
             default => new Nested($subject, $class),
         };
+    }
+
+    /**
+     * A class with a method of #[FromData]: an array is for its constructor, if it is open, any other value for the method.
+     *
+     * @param class-string $class
+     */
+    private static function read(Ref $subject, string $class, Reading $reading): Rule
+    {
+        return self::isBuilt($class)
+            ? Assert::when(Assert::type($subject, 'array|object'), new Nested($subject, $class), $reading->rule($subject))
+            : Assert::when(Assert::isObject($subject), Assert::instanceOf($subject, $class), $reading->rule($subject));
     }
 
     /**
@@ -173,7 +190,7 @@ final class TypeRules
      *
      * @param class-string $class
      */
-    private static function buildable(string $class): bool
+    public static function isBuilt(string $class): bool
     {
         $reflection = new ReflectionClass($class);
 

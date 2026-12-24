@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Promises;
 
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Attributes\Constraint;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Chain;
@@ -63,7 +64,7 @@ final class Inspector
      */
     public function inspect(string $class, mixed $data): Inspection
     {
-        $violations = Walk::apart(fn(): array => $this->write(Assert::attributes($class))->check(Context::root($data)));
+        $violations = Walk::apart(fn(): array => $this->write(Hydration::rule($class))->check(Context::root($data)));
         $unchecked = [];
 
         foreach ($this->waiting->among($violations) as $violation) {

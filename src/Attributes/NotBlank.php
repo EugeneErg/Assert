@@ -13,7 +13,7 @@ use Override;
 /**
  * A string with text: not empty and not only white space. Assert::not(Assert::blank($x)).
  */
-#[Attribute(Attribute::TARGET_PROPERTY)]
+#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class NotBlank extends Constraint
 {
     #[Override]

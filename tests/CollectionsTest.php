@@ -53,6 +53,7 @@ use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Lookup\Questions;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
+use EugeneErg\Assert\Attributes\Reading;
 
 /**
  * Collections of eugeneerg/collections in properties: an array they are built from is checked element by element,
@@ -63,6 +64,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[CoversClass(ClassRules::class)]
 #[CoversClass(TypeRules::class)]
 #[CoversClass(EachKey::class)]
+#[UsesClass(Reading::class)]
 #[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'eachKey')]
 #[UsesClass(Assert::class)]
