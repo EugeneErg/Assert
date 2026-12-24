@@ -19,6 +19,7 @@ use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
 use EugeneErg\Assert\Attributes\Hydration;
+use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Attributes\Parameters;
 use EugeneErg\Assert\Promises\Inspector;
 use LogicException;
@@ -168,9 +169,10 @@ final class Assert
             throw new LogicException(\sprintf('A promise is no object %s can be made with: put the object itself in the data, or check them with Assert::inspect().', $class));
         }
 
-        Hydration::rule($class)->assert($data, $message);
-
-        return Hydration::build($class, $data);
+        return Once::over(
+            static fn() => Hydration::rule($class)->assert($data, $message),
+            static fn(): object => Hydration::build($class, $data),
+        );
     }
 
     /**

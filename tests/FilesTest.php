@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Hot;
@@ -123,6 +124,7 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(Questions::class)]
 #[UsesClass(Promise::class)]
 #[UsesClass(Walk::class)]
+#[UsesClass(Once::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;

@@ -27,6 +27,7 @@ use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
 use EugeneErg\Assert\Rules\Known;
+use EugeneErg\Assert\Rules\Makes;
 use EugeneErg\Assert\Rules\Nested;
 use EugeneErg\Assert\Rules\Not;
 use EugeneErg\Assert\Rules\Predicate;
@@ -92,6 +93,7 @@ final class Inspector
             $rule instanceof Each => $this->unlessHidden($rule->subject, $rule->some ? Violation::SOME : 'each', new Each($rule->subject, $this->write($rule->rule), $rule->some)),
             $rule instanceof EachKey => $this->unlessHidden($rule->subject, 'eachKey', new EachKey($rule->subject, $this->write($rule->rule))),
             $rule instanceof Keys => $this->unlessHidden($rule->subject, 'keys', $rule),
+            $rule instanceof Makes => $this->makes($rule),
             $rule instanceof Nested => $this->nested($rule),
             $rule instanceof Known => $this->known($rule),
             $rule instanceof Predicate => $this->predicate($rule),
@@ -190,6 +192,16 @@ final class Inspector
     {
         return new Step(fn(Context $context, bool $negated): array => Hidden::isRead($subject, $context)
             ? [$this->unknown(self::path($subject, $context), $code)]
+            : $rule->check($context, $negated));
+    }
+
+    /**
+     * The code reads what is inside the value too, and could make nothing of a promise.
+     */
+    private function makes(Makes $rule): Rule
+    {
+        return new Step(fn(Context $context, bool $negated): array => Hidden::isRead($rule->subject, $context) || Promise::isIn($context->resolve($rule->subject)->value)
+            ? [$this->unknown(self::path($rule->subject, $context), 'callback')]
             : $rule->check($context, $negated));
     }
 
