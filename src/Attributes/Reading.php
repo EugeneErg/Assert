@@ -37,7 +37,7 @@ final class Reading
     private function __construct(
         public readonly string $class,
         private readonly ReflectionMethod $method,
-        private readonly ReflectionParameter $parameter,
+        public readonly ReflectionParameter $parameter,
         private readonly array $refuses,
     ) {}
 

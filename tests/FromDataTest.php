@@ -38,6 +38,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use ReflectionException;
+use ReflectionParameter;
+use ReflectionProperty;
 use RuntimeException;
 
 /**
@@ -324,6 +327,22 @@ final class FromDataTest extends TestCase
         };
 
         self::assertSame(['length of text must be greater than or equal to 2'], self::messages(Assert::attributes($class::class)->violations(['text' => 'a'])));
+    }
+
+    /**
+     * Those who make the data of text ask what type it has to be.
+     *
+     * @throws ReflectionException
+     */
+    public function testWhatAMethodTakes(): void
+    {
+        self::assertSame('text', FromData::takes(Money::class)?->getName());
+        self::assertSame('code', FromData::takes(new FromData(Code::class, 'fromString'))?->getName());
+        self::assertSame('code', FromData::takes(new ReflectionProperty(Book::class, 'code'))?->getName());
+        self::assertSame('code', FromData::takes(new ReflectionParameter([Book::class, '__construct'], 'code'))?->getName());
+        // the class of the property is asked by itself
+        self::assertNull(FromData::takes(new ReflectionProperty(Book::class, 'price')));
+        self::assertNull(FromData::takes(Book::class));
     }
 
     /**

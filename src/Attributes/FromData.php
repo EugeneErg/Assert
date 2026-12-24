@@ -11,6 +11,8 @@ use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rule;
 use LogicException;
 use Override;
+use ReflectionParameter;
+use ReflectionProperty;
 use Throwable;
 
 /**
@@ -44,6 +46,25 @@ final readonly class FromData extends Constraint
     public function __construct(public ?string $class = null, public ?string $method = null, array|string $refuses = [])
     {
         $this->refuses = (array) $refuses;
+    }
+
+    /**
+     * The parameter that takes the value of the data; null for a class or a property
+     * with no such method of its own. For those who make the data, as a request does of its text: the type of the
+     * parameter is the type of the value.
+     *
+     * @param class-string|ReflectionParameter|ReflectionProperty|self $of a class whose method has the attribute, a
+     *                                                                     property with it, or the attribute of an element
+     *
+     * @throws LogicException when the method cannot be called with one value, or there is none
+     */
+    public static function takes(ReflectionParameter|ReflectionProperty|self|string $of): ?ReflectionParameter
+    {
+        return match (true) {
+            \is_string($of) => Reading::of($of),
+            $of instanceof self => Reading::by($of),
+            default => Reading::on($of),
+        }?->parameter;
     }
 
     /**
