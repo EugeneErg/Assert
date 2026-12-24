@@ -66,3 +66,56 @@ Numbers vary with the machine; run the script to compare on yours.
 | 10 000 | 39 ms | 222 ms | 309 ms | 640 ms |
 
 `hydrate.php` needs no other library. It makes an object with N lines in a new process each time, as a request does: `php benchmarks/hydrate.php`. The class of a line is compiled after `Hot::CHECKS` checks; the script shows where that pays off.
+
+## How the time grows
+
+`growth.php` checks deep and long data: they come from anyone, so a check should take no longer than they are large. Each case runs in a process of its own and is stopped after 20 seconds. Time is the median of one check.
+
+```bash
+php growth.php           # a few minutes
+```
+
+Only Assert and Valinor read a class that holds itself. For the others the script writes a rule for each level, that of the level below shared, so data deeper than the rule are not looked into. The libraries are asked for all the errors.
+
+### A tree of one class, by levels
+
+| | 10 | 100 | 400 | 10, invalid | 100, invalid | 400, invalid |
+|---|---:|---:|---:|---:|---:|---:|
+| eugene-erg/assert | 0.33 ms | 0.82 ms | 7.5 ms | 0.47 ms | 9.1 ms | 36 ms |
+| eugene-erg/assert, `hydrate()` | 0.67 ms | 1.7 ms | 11 ms | 0.59 ms | 10 ms | 65 ms |
+| cuyz/valinor | 0.55 ms | 10 ms | 131 ms | 0.33 ms | 12 ms | 157 ms |
+| symfony/validator | 0.28 ms | 3.0 ms | 8.4 ms | 0.41 ms | 1.8 ms | 11 ms |
+| illuminate/validation | 2.1 ms | 54 ms | 712 ms | 1.3 ms | 32 ms | 424 ms |
+| respect/validation | 0.04 ms | 0.52 ms | 2.3 ms | 0.78 ms | 16 ms | 249 ms |
+
+### A tree of filters, each of one of three classes, by levels
+
+| | 5 | 10 | 15 | 20 | 400 |
+|---|---:|---:|---:|---:|---:|
+| eugene-erg/assert | 0.37 ms | 0.64 ms | 1.0 ms | 0.39 ms | 11 ms |
+| eugene-erg/assert, `hydrate()` | 0.64 ms | 1.7 ms | 2.5 ms | 3.2 ms | 91 ms |
+| symfony/validator, `AtLeastOneOf` | 0.80 ms | 4.2 ms | 36 ms | 201 ms | > 20 s |
+| illuminate/validation, `Rule::anyOf()` | 3.1 ms | 18 ms | 161 ms | 733 ms | > 20 s |
+| respect/validation, `anyOf()` | 4.9 ms | 229 ms | 11 429 ms | > 20 s | |
+
+With a mistake at the bottom:
+
+| | 5 | 10 | 15 | 20 | 400 |
+|---|---:|---:|---:|---:|---:|
+| eugene-erg/assert | 0.73 ms | 3.4 ms | 4.0 ms | 6.4 ms | 194 ms |
+| eugene-erg/assert, `hydrate()` | 0.79 ms | 2.9 ms | 7.4 ms | 6.7 ms | 313 ms |
+| symfony/validator | 2.8 ms | 58 ms | 2 501 ms | > 20 s | |
+| illuminate/validation | 15 ms | 609 ms | 16 867 ms | > 20 s | |
+| respect/validation | 14 ms | 594 ms | > 2 GB | | |
+
+### Rows with no duplicates, by their number
+
+| | 1 000 | 4 000 | 16 000 |
+|---|---:|---:|---:|
+| eugene-erg/assert, `unique()` | 2.2 ms | 5.8 ms | 27 ms |
+| symfony/validator, `Unique` | 17 ms | 252 ms | 4 134 ms |
+| illuminate/validation, `distinct` of the ids | 41 ms | 236 ms | 548 ms |
+| respect/validation, `unique()` | 7.4 ms | 271 ms | 3 779 ms |
+
+- **A union inside a union** makes the others check what is inside once for each way to reach it, which at least doubles at each level or two. Assert keeps what a class has said of a place of the data; before 1.9 it grew the same way.
+- **A mistake deep in a tree of one class** Symfony tells about 3× faster than Assert.
