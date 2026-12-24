@@ -38,7 +38,7 @@ return (new Config())
     ->setFinder(
         (new Finder())
             // extended by another: what "self" of a parent is
-            ->notPath(['Fixtures/Taken/Linked.php', 'Fixtures/Services/Repo.php', 'Fixtures/Cycles/Person.php', 'Fixtures/Reading/Base.php', 'Fixtures/Reading/Tag.php'])
+            ->notPath(['Fixtures/Taken/Linked.php', 'Fixtures/Services/Repo.php', 'Fixtures/Cycles/Person.php', 'Fixtures/Reading/Base.php', 'Fixtures/Reading/Tag.php', 'Fixtures/Taken/Wagon.php'])
             ->in([__DIR__ . '/src', __DIR__ . '/tests'])
             ->append([__FILE__]),
     )

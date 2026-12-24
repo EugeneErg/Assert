@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Tests\Fixtures\Taken\LastWagon;
+use EugeneErg\Assert\Tests\Fixtures\Taken\Wagon;
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Promises\Hidden;
 use EugeneErg\Assert\Findings;
@@ -450,5 +452,19 @@ final class HydrateTest extends TestCase
         $this->expectExceptionObject(new LogicException('"2026-12-31" is not a date the rules let pass.'));
 
         Hydration::build(Event::class, [...self::EVENT, 'day' => '2026-12-31']);
+    }
+
+    /**
+     * A child takes what its parent does: "self" is the parent.
+     *
+     * @throws ValidationException
+     */
+    public function testTheSelfOfATrait(): void
+    {
+        $wagon = Assert::hydrate(LastWagon::class, ['name' => 'last', 'next' => ['name' => 'first']]);
+
+        self::assertInstanceOf(LastWagon::class, $wagon);
+        self::assertSame(Wagon::class, $wagon->next === null ? null : $wagon->next::class);
+        self::assertSame([], Assert::attributes(LastWagon::class)->violations(['name' => 'last', 'next' => new Wagon('first')]));
     }
 }
