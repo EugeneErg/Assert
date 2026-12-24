@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Promises\Hidden;
+use EugeneErg\Assert\Attributes\Inward;
+use EugeneErg\Assert\Findings;
 use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -125,6 +128,9 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(Promise::class)]
 #[UsesClass(Walk::class)]
 #[UsesClass(Once::class)]
+#[UsesClass(Findings::class)]
+#[UsesClass(Inward::class)]
+#[UsesClass(Hidden::class)]
 final class FilesTest extends TestCase
 {
     use CompiledAssertions;

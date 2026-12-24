@@ -698,6 +698,15 @@ final class ChecksTest extends TestCase
 
         yield 'objects' => [[$object, $object], false];
 
+        // no closure can be written as text
+        $closure = static fn(): int => 1;
+
+        yield 'objects in arrays' => [[['a' => [$closure]], ['a' => [$closure]]], false];
+
+        yield 'objects in arrays differ' => [[[$object], [new stdClass()], [$closure]], true];
+
+        yield 'minus zero in arrays' => [[['a' => 0.0], ['a' => -0.0]], false];
+
         yield 'equal objects differ' => [[new stdClass(), new stdClass()], true];
 
         yield 'an array and a scalar' => [[[1], 1], true];

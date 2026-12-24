@@ -356,11 +356,14 @@ final class Checks
             }
 
             if (\is_object($item) || \is_array($item)) {
-                if (\in_array($item, $others, true)) {
+                // compared only with those that look the same: long lists of rows take no longer than they are
+                $look = str_replace('d:-0;', 'd:0;', serialize(self::look($item)));
+
+                if (\in_array($item, $others[$look] ?? [], true)) {
                     return false;
                 }
 
-                $others[] = $item;
+                $others[$look][] = $item;
 
                 continue;
             }
@@ -376,6 +379,18 @@ final class Checks
         }
 
         return true;
+    }
+
+    /**
+     * The value with a number for each object in it: identical (===) ones look the same.
+     */
+    private static function look(mixed $item): mixed
+    {
+        return match (true) {
+            \is_array($item) => array_map(self::look(...), $item),
+            \is_object($item) => spl_object_id($item),
+            default => $item,
+        };
     }
 
     /**

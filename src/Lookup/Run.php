@@ -40,9 +40,20 @@ final class Run
      */
     public static function of(Rule $rule, mixed $data): array
     {
+        return self::at($rule, Context::root($data));
+    }
+
+    /**
+     * The violations of a value of greater data. The answers to the questions are of this run: what has been found and
+     * waited for them is forgotten.
+     *
+     * @return list<Violation>
+     */
+    public static function at(Rule $rule, Context $node): array
+    {
         $found = Questions::in($rule)->rules;
 
-        return $found === [] ? $rule->check(Context::root($data)) : self::asking($rule, $data, $found);
+        return $found === [] ? $rule->check($node) : self::asking($rule, $node, $found);
     }
 
     /**
@@ -50,16 +61,17 @@ final class Run
      *
      * @return list<Violation>
      */
-    private static function asking(Rule $rule, mixed $data, array $found): array
+    private static function asking(Rule $rule, Context $node, array $found): array
     {
         $outer = self::$current;
         $run = self::$current = new self();
         $run->open($found);
 
         try {
-            $violations = Walk::apart(static fn(): array => $rule->check(Context::root($data)));
+            $violations = Walk::apart(static fn(): array => $rule->check($node));
         } finally {
             self::$current = $outer;
+            $node->findings->settle();
         }
 
         return $run->waiting === null ? $violations : self::settle($violations, $run->waiting);

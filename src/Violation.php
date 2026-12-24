@@ -18,6 +18,9 @@ final readonly class Violation
     /** An operand cannot be checked by the rule at all: wrong type, unknown class, broken pattern. Never negated. */
     public const string INVALID = 'invalid';
 
+    /** @internal the parameter of one that is not decided yet: it is never told */
+    public const string OPEN = "\0open";
+
     /** The message with {name} placeholders: what a translation translates. */
     public string $template;
 
@@ -80,6 +83,16 @@ final readonly class Violation
         );
 
         return new self(self::ANY, [], implode(' or ', $messages), alternatives: $alternatives);
+    }
+
+    /**
+     * Whether it may be taken back: it is a question of known(), or not decided yet, or something in it is.
+     *
+     * @internal
+     */
+    public function isOpen(): bool
+    {
+        return $this->code === 'known' || isset($this->parameters[self::OPEN]) || array_filter(array_merge(...$this->alternatives), static fn(self $violation): bool => $violation->isOpen()) !== [];
     }
 
     /**
