@@ -7,7 +7,10 @@ namespace EugeneErg\Assert\Attributes;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rule;
+use EugeneErg\Assert\Rules\Makes;
 use EugeneErg\Assert\Rules\Sequence;
+use EugeneErg\Assert\ValidationException;
+use EugeneErg\Assert\Violation;
 use LogicException;
 use ReflectionClass;
 use ReflectionException;
@@ -30,6 +33,9 @@ final class Reading
     /** whether its rules are read now: a parameter may be of a class that is read by this very method */
     private bool $open = false;
 
+    /** of the method and of what it refuses by: a property has a reading of its own of the same method */
+    private readonly string $name;
+
     /**
      * @param class-string                  $class   of what it makes, as far as the method says
      * @param list<class-string<Throwable>> $refuses
@@ -39,7 +45,9 @@ final class Reading
         private readonly ReflectionMethod $method,
         public readonly ReflectionParameter $parameter,
         private readonly array $refuses,
-    ) {}
+    ) {
+        $this->name = implode(' ', [$class, $method->class, $method->getName(), ...$refuses]);
+    }
 
     /**
      * The method of the class that has the attribute.
@@ -126,7 +134,7 @@ final class Reading
         $rules = $rules === [] ? [Assert::not(Assert::isNull($subject))] : $rules;
 
         if ($this->refuses !== []) {
-            $rules[] = Assert::callback($subject, $this->isRead(...), 'be valid');
+            $rules[] = new Makes($subject, $this->refusal(...));
         }
 
         return \count($rules) === 1 ? $rules[0] : new Sequence(...$rules);
@@ -145,27 +153,42 @@ final class Reading
      */
     public function make(mixed $value): mixed
     {
-        return $this->method->invoke(null, Hydration::argument($value, $this->parameter));
+        return Once::make($this->name, $value, fn(): mixed => $this->call($value));
     }
 
     /**
+     * Why the method refuses the value: the violations of what it checks itself, none when it does not say; null
+     * when it takes the value.
+     *
+     * @return null|list<Violation>
+     *
      * @throws Throwable what the method throws and does not refuse by
      */
-    private function isRead(mixed $value): bool
+    private function refusal(mixed $value): ?array
     {
-        try {
-            $this->make($value);
-        } catch (Throwable $exception) {
-            foreach ($this->refuses as $class) {
-                if ($exception instanceof $class) {
-                    return false;
+        return Once::refusal($this->name, $value, function () use ($value): array {
+            try {
+                return [$this->call($value), null];
+            } catch (ValidationException $exception) {
+                return [null, $exception->violations];
+            } catch (Throwable $exception) {
+                foreach ($this->refuses as $class) {
+                    if ($exception instanceof $class) {
+                        return [null, []];
+                    }
                 }
+
+                throw $exception;
             }
+        });
+    }
 
-            throw $exception;
-        }
-
-        return true;
+    /**
+     * @throws Throwable what the method throws
+     */
+    private function call(mixed $value): mixed
+    {
+        return $this->method->invoke(null, Hydration::argument($value, $this->parameter));
     }
 
     /**

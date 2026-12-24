@@ -81,4 +81,49 @@ final readonly class Violation
 
         return new self(self::ANY, [], implode(' or ', $messages), alternatives: $alternatives);
     }
+
+    /**
+     * The same about a value that lies at $path of greater data: "address must exist" becomes "order.address must exist".
+     *
+     * @internal
+     *
+     * @param list<int|string> $path
+     */
+    public function within(array $path): self
+    {
+        if ($path === []) {
+            return $this;
+        }
+
+        if ($this->alternatives !== []) {
+            return self::anyOf(array_map(
+                static fn(array $violations): array => array_map(static fn(self $violation): self => $violation->within($path), $violations),
+                $this->alternatives,
+            ));
+        }
+
+        $arguments = [];
+
+        foreach ($this->arguments as $name => $text) {
+            $inside = $name === 'subject' ? $this->path : $this->paths[$name] ?? [];
+            $label = Context::labelOf($inside);
+
+            // "address" or "length of address"; what names no value of the data stays
+            $arguments[$name] = $text === $label || str_ends_with($text, ' of ' . $label)
+                ? substr($text, 0, -\strlen($label)) . Context::labelOf([...$path, ...$inside])
+                : $text;
+        }
+
+        return new self(
+            $this->code,
+            [...$path, ...$this->path],
+            Message::render($this->template, $arguments),
+            $this->parameters,
+            $this->negated,
+            [],
+            $this->template,
+            $arguments,
+            array_map(static fn(array $inside): array => [...$path, ...$inside], $this->paths),
+        );
+    }
 }

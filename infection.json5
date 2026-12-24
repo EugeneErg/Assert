@@ -12,9 +12,9 @@
     "mutators": {
         "@default": true,
         // shortcuts for speed that lead to the same result as the general way: ancestor(0) is the node itself,
-        // and the nodes read arrays as the loop does
+        // and the nodes read arrays as the loop does; a step more round the queue of answers meets one it has met
         "DecrementInteger": {
-            "ignoreSourceCodeByRegex": [".*\\$this->level === 0 \\? \\$context : .*"]
+            "ignoreSourceCodeByRegex": [".*\\$this->level === 0 \\? \\$context : .*", ".*\\$left !== 0; --\\$left.*"]
         },
         "LogicalNot": {
             "ignoreSourceCodeByRegex": [".*if \\(!\\\\is_array\\(\\$value\\)\\) \\{.*"]

@@ -30,7 +30,8 @@ use Throwable;
  *
  * The type and the attributes of its first parameter are the rules of the value. An exception it throws is a mistake
  * of the code and passes through, but for those named in $refuses: that is how it says the data are wrong. It is called
- * then twice, to check and to build, so it has to change nothing.
+ * then to check the data, so it has to change nothing; the object is built of what it has made. What it checks inside
+ * the value itself, as hydrate() of a class it has chosen does, is told at its place in all the data.
  */
 #[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class FromData extends Constraint
