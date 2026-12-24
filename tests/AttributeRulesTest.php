@@ -71,6 +71,9 @@ use EugeneErg\Assert\Lookup\Questions;
 #[CoversClass(A\LessThanOrEqual::class)]
 #[CoversClass(A\Lowercase::class)]
 #[CoversClass(A\Luhn::class)]
+#[CoversClass(A\Bic::class)]
+#[CoversClass(A\Cidr::class)]
+#[CoversClass(A\Encoding::class)]
 #[CoversClass(A\MacAddress::class)]
 #[CoversClass(A\MultipleOf::class)]
 #[CoversClass(A\Negative::class)]
@@ -188,6 +191,16 @@ final class AttributeRulesTest extends TestCase
         yield 'new A\Ulid() on \'a\'' => [static fn(): A\Constraint => new A\Ulid(), static fn(Ref $v): Rule => Assert::ulid($v), 'a'];
 
         yield 'new A\MacAddress() on \'a\'' => [static fn(): A\Constraint => new A\MacAddress(), static fn(Ref $v): Rule => Assert::macAddress($v), 'a'];
+
+        yield 'new A\Bic() on \'a\'' => [static fn(): A\Constraint => new A\Bic(), static fn(Ref $v): Rule => Assert::bic($v), 'a'];
+
+        yield 'new A\Cidr() on \'a\'' => [static fn(): A\Constraint => new A\Cidr(), static fn(Ref $v): Rule => Assert::cidr($v), 'a'];
+
+        yield 'new A\Cidr(6) on \'10.0.0.0/8\'' => [static fn(): A\Constraint => new A\Cidr(6), static fn(Ref $v): Rule => Assert::cidr($v, 6), '10.0.0.0/8'];
+
+        yield 'new A\Encoding() on a byte' => [static fn(): A\Constraint => new A\Encoding(), static fn(Ref $v): Rule => Assert::encoding($v), "\xFF"];
+
+        yield 'new A\Encoding(\'ASCII\') on \'ё\'' => [static fn(): A\Constraint => new A\Encoding('ASCII'), static fn(Ref $v): Rule => Assert::encoding($v, 'ASCII'), 'ё'];
 
         yield 'new A\Timezone() on \'Mars\'' => [static fn(): A\Constraint => new A\Timezone(), static fn(Ref $v): Rule => Assert::timezone($v), 'Mars'];
 

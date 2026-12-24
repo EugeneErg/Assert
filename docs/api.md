@@ -31,7 +31,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | `Context`: `root()`, `child()`, `element()`, `resolve()`, `keys()`, `label()`, properties `value`, `path`, `parent`, `defined` | `ancestor()`, `labelOf()` and `with()` are `@internal` |
 | `Predicate`: its constructor and public properties | a predicate of your own may reuse codes; the compiler treats it as unknown |
 | `Expression::evaluate()`, `Operand`, `Operands` | `Operand::measured()` is `@internal` |
-| `Ref`, `Literal`, `Length`, `ByteLength`, `Count`, `FileSize`; the combinators `AllOf`, `AnyOf`, `Not`, `Each`, `EachKey`, `When`, `Sequence`, `Keys`, `Known`, `Nested` (with `rule()` and `defaults()`) and their public properties | read by the bridges |
+| `Ref`, `Literal`, `Length`, `ByteLength`, `Count`, `FileSize`, `ImageSide`; the combinators `AllOf`, `AnyOf`, `Not`, `Each`, `EachKey`, `When`, `Sequence`, `Keys`, `Known`, `Nested` (with `rule()` and `defaults()`) and their public properties | read by the bridges |
 | `Attributes\Constraint::rule()` | the one method an attribute of your own implements |
 | `Lookup\Rows` and its methods; `Lookup\Search`: its constructor and `rule()` | what an attribute that asks a database is made of |
 

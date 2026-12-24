@@ -650,6 +650,7 @@ final class Compiler
         return match ($type) {
             'int', 'float', 'string', 'bool', 'array', 'object', 'callable', 'scalar' => "\\is_{$type}({$value})",
             'iterable', 'numeric' => "is_{$type}({$value})",
+            'list' => "(\\is_array({$value}) && array_is_list({$value}))",
             'null' => "{$value} === null",
             'mixed' => 'true',
             default => self::TYPES . "::matches({$value}, " . var_export($type, true) . ')',

@@ -24,6 +24,7 @@ use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierAwareExtension;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\Accessory\AccessoryArrayListType;
 use PHPStan\Type\Accessory\AccessoryLowercaseStringType;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
@@ -171,7 +172,7 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
 
         foreach ($steps as [$name, $arguments]) {
             // after length(), byteLength(), fileSize() or count() the rules are about the measure, not the value
-            if ($name === 'length' || $name === 'byteLength' || $name === 'fileSize' || $name === 'count') {
+            if ($name === 'length' || $name === 'byteLength' || $name === 'fileSize' || $name === 'imageWidth' || $name === 'imageHeight' || $name === 'count') {
                 break;
             }
 
@@ -190,9 +191,9 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
         $strict = !isset($arguments[1]) || $scope->getType($arguments[1])->isTrue()->yes();
 
         $narrowed = match ($name) {
-            'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat', 'blank', 'startsWith', 'endsWith', 'contains' => new StringType(),
-            'email', 'uuid', 'url', 'ip', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone',
-            'alpha', 'alphanumeric', 'slug', 'hexColor', 'semver', 'countryCode', 'currencyCode', 'languageCode', 'iban', 'isbn' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
+            'isString', 'uriReference', 'jsonPointer', 'base64', 'dateFormat', 'blank', 'encoding', 'startsWith', 'endsWith', 'contains' => new StringType(),
+            'email', 'uuid', 'url', 'ip', 'cidr', 'hostname', 'uri', 'date', 'dateTime', 'time', 'duration', 'json', 'ulid', 'macAddress', 'timezone',
+            'alpha', 'alphanumeric', 'slug', 'hexColor', 'semver', 'countryCode', 'currencyCode', 'languageCode', 'iban', 'bic', 'isbn' => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
             'digits', 'luhn' => new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
             'lowercase' => new IntersectionType([new StringType(), new AccessoryLowercaseStringType()]),
             'uppercase' => new IntersectionType([new StringType(), new AccessoryUppercaseStringType()]),
@@ -205,6 +206,7 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
             'isBool' => new BooleanType(),
             'isNull' => new NullType(),
             'isArray' => self::type('array'),
+            'isList' => self::type('list'),
             'isObject' => new ObjectWithoutClassType(),
             'isIterable' => self::type('iterable'),
             'isCallable' => new CallableType(),
@@ -307,6 +309,7 @@ final class RuleTypeSpecifyingExtension implements MethodTypeSpecifyingExtension
             'bool' => new BooleanType(),
             'null' => new NullType(),
             'array' => new ArrayType(new MixedType(), new MixedType()),
+            'list' => TypeCombinator::intersect(new ArrayType(new IntegerType(), new MixedType()), new AccessoryArrayListType()),
             'object' => new ObjectWithoutClassType(),
             'iterable' => new IterableType(new MixedType(), new MixedType()),
             'callable' => new CallableType(),

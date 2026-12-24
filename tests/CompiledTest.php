@@ -305,6 +305,8 @@ final class CompiledTest extends TestCase
             Assert::isBool($value()),
             Assert::isNull($value()),
             Assert::isArray($value()),
+            Assert::isList($value()),
+            Assert::type($value(), 'list|int'),
             Assert::isObject($value()),
             Assert::isIterable($value()),
             Assert::isCallable($value()),
@@ -362,6 +364,10 @@ final class CompiledTest extends TestCase
             Assert::base64($value()),
             Assert::ulid($value()),
             Assert::macAddress($value()),
+            Assert::bic($value()),
+            Assert::cidr($value()),
+            Assert::cidr($value(), 6),
+            Assert::encoding($value(), 'ASCII'),
             Assert::timezone($value()),
         )];
 
@@ -755,6 +761,7 @@ final class CompiledTest extends TestCase
             Assert::isFloat(Assert::value()),
             Assert::isObject(Assert::value()),
             Assert::type(Assert::value(), 'scalar'),
+            Assert::isList(Assert::value()),
         )];
     }
 

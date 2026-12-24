@@ -80,6 +80,34 @@ final class Files
     }
 
     /**
+     * The width and the height of an image in pixels; null of a file that is none PHP can read, or cannot be read.
+     *
+     * @return null|array{int, int}
+     */
+    public static function image(SplFileInfo|UploadedFileInterface $file): ?array
+    {
+        if ($file instanceof SplFileInfo) {
+            // PHP tells by a warning too that there is no file, or none it can read
+            $size = @getimagesize($file->getPathname());
+
+            return $size === false ? null : [$size[0], $size[1]];
+        }
+
+        try {
+            $stream = $file->getStream();
+            $stream->rewind();
+            $content = $stream->getContents();
+            $stream->rewind();
+        } catch (RuntimeException) {
+            return null;
+        }
+
+        $size = @getimagesizefromstring($content);
+
+        return $size === false ? null : [$size[0], $size[1]];
+    }
+
+    /**
      * Whether a media type is one of the list: "image/*" takes every image; case does not matter.
      *
      * @param list<string> $types

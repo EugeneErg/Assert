@@ -23,9 +23,9 @@
         "CastString": {
             "ignoreSourceCodeByRegex": [".*\\(string\\) preg_replace_callback\\(.*"]
         },
-        // the groups of a time are numeric strings: PHP counts with them the same, the casts are for the analyser
+        // the groups of a time and the bits of a network are numeric strings: PHP counts with them the same, the casts are for the analyser
         "CastInt": {
-            "ignoreSourceCodeByRegex": [".*\\(int\\) \\$parts\\['(offsetHour|hour)'\\].*"]
+            "ignoreSourceCodeByRegex": [".*\\(int\\) \\$parts\\['(offsetHour|hour)'\\].*", ".*\\(int\\) \\$bits <= .*"]
         },
         // scalars are told apart by keys, for speed; the general way, ===, gives the same answer
         "LogicalOrAllSubExprNegation": {

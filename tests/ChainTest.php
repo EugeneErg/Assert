@@ -225,6 +225,16 @@ final class ChainTest extends TestCase
 
         yield 'ulid' => [static fn(): Rule => Assert::key('x')->ulid(), ['x' => 'a'], ['x must be a ULID']];
 
+        yield 'bic' => [static fn(): Rule => Assert::key('x')->bic(), ['x' => 'a'], ['x must be a BIC']];
+
+        yield 'cidr' => [static fn(): Rule => Assert::key('x')->cidr(4), ['x' => '::/0'], ['x must be a range of IPv4 addresses (CIDR)']];
+
+        yield 'encoding' => [static fn(): Rule => Assert::key('x')->encoding('ASCII'), ['x' => 'ё'], ['x must be text in ASCII']];
+
+        yield 'encoding: UTF-8' => [static fn(): Rule => Assert::key('x')->encoding(), ['x' => "\xFF"], ['x must be text in UTF-8']];
+
+        yield 'isList' => [static fn(): Rule => Assert::key('x')->isList(), ['x' => ['a' => 1]], ['x must be of type list, array given']];
+
         yield 'macAddress' => [static fn(): Rule => Assert::key('x')->macAddress(), ['x' => 'a'], ['x must be a MAC address']];
 
         yield 'timezone' => [static fn(): Rule => Assert::key('x')->timezone(), ['x' => 'a'], ['x must be a time zone']];

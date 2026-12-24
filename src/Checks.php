@@ -25,6 +25,7 @@ final class Checks
         'url' => ['schemes'],
         'dateFormat' => ['format'],
         'ip' => ['version'],
+        'cidr' => ['version'],
         'hostname' => [],
         'uri' => [],
         'uriReference' => [],
@@ -44,6 +45,7 @@ final class Checks
         'lowercase' => [],
         'uppercase' => [],
         'blank' => [],
+        'encoding' => ['encoding'],
         'slug' => [],
         'hexColor' => [],
         'semver' => [],
@@ -51,6 +53,7 @@ final class Checks
         'currencyCode' => [],
         'languageCode' => [],
         'iban' => [],
+        'bic' => [],
         'luhn' => [],
         'isbn' => ['type'],
     ];
@@ -101,6 +104,20 @@ final class Checks
         }
 
         return filter_var($value, FILTER_VALIDATE_IP, $version === 4 ? FILTER_FLAG_IPV4 : FILTER_FLAG_IPV6) !== false;
+    }
+
+    /**
+     * An address and how many of its first bits are of the network: "10.0.0.0/8", "2001:db8::/32".
+     */
+    public static function cidr(string $value, ?int $version): bool
+    {
+        if (preg_match('~^([^/]+)/(0|[1-9][0-9]{0,2})$~D', $value, $parts) !== 1) {
+            return false;
+        }
+
+        [, $address, $bits] = $parts;
+
+        return self::ip($address, $version) && (int) $bits <= (str_contains($address, ':') ? 128 : 32);
     }
 
     /**
@@ -406,6 +423,21 @@ final class Checks
         }
 
         return $remainder === 1;
+    }
+
+    /**
+     * A BIC of ISO 9362 in capital letters: a bank, its country and place, and a branch or none.
+     */
+    public static function bic(string $value): bool
+    {
+        // Kosovo has banks and no code of ISO
+        return preg_match('/^[A-Z0-9]{4}([A-Z]{2})[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/D', $value, $parts) === 1
+            && ($parts[1] === 'XK' || self::countryCode($parts[1]));
+    }
+
+    public static function encoding(string $value, string $encoding): bool
+    {
+        return mb_check_encoding($value, $encoding);
     }
 
     /**

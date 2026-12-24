@@ -30,6 +30,7 @@ use Override;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
 use EugeneErg\Assert\Expressions\FileSize;
+use EugeneErg\Assert\Expressions\ImageSide;
 use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\TypeRules;
@@ -69,12 +70,18 @@ use EugeneErg\Assert\Attributes\Writing;
 #[CoversClass(FileNames::class)]
 #[CoversClass(FileSize::class)]
 #[CoversClass(A\FileSize::class)]
+#[CoversClass(ImageSide::class)]
+#[CoversClass(A\ImageSize::class)]
 #[CoversClass(A\MimeType::class)]
 #[CoversClass(A\Extension::class)]
 #[UsesClass(Reading::class)]
 #[UsesClass(Writing::class)]
 #[UsesClass(Calls::class)]
 #[CoversMethod(Assert::class, 'fileSize')]
+#[CoversMethod(Assert::class, 'imageWidth')]
+#[CoversMethod(Assert::class, 'imageHeight')]
+#[CoversMethod(Chain::class, 'imageWidth')]
+#[CoversMethod(Chain::class, 'imageHeight')]
 #[CoversMethod(Assert::class, 'mimeType')]
 #[CoversMethod(Assert::class, 'extension')]
 #[CoversMethod(Chain::class, 'fileSize')]
@@ -122,6 +129,8 @@ final class FilesTest extends TestCase
 
     private const string PIXEL = __DIR__ . '/Fixtures/Files/pixel.png';
 
+    private const string WIDE = __DIR__ . '/Fixtures/Files/wide.gif';
+
     private const string NOTE = __DIR__ . '/Fixtures/Files/note.TXT';
 
     #[Override]
@@ -143,6 +152,7 @@ final class FilesTest extends TestCase
      * @param list<string>    $expected
      */
     #[DataProvider('provideSizes')]
+    #[DataProvider('provideImages')]
     #[DataProvider('provideTypes')]
     #[DataProvider('provideExtensions')]
     public function testMessages(Closure $rule, mixed $data, array $expected): void
@@ -176,6 +186,63 @@ final class FilesTest extends TestCase
         yield 'size: an upload of no size' => [static fn(): Rule => Assert::lessThan(Assert::fileSize($v), 5), new Upload(null, null, 'a'), ['value must be a file of a known size']];
 
         yield 'size: in a chain' => [static fn(): Rule => Assert::key('f')->fileSize()->greaterThan(0), ['f' => $pixel], []];
+    }
+
+    /**
+     * @return iterable<string, array{Closure(): Rule, mixed, list<string>}>
+     */
+    public static function provideImages(): iterable
+    {
+        $v = Assert::value();
+        $wide = new SplFileInfo(self::WIDE);
+        $gif = (string) file_get_contents(self::WIDE);
+        $width = static fn(): Rule => Assert::equal(Assert::imageWidth($v), 3);
+
+        yield 'width' => [$width, $wide, []];
+
+        yield 'height' => [static fn(): Rule => Assert::equal(Assert::imageHeight($v), 2), $wide, []];
+
+        yield 'width: fails' => [static fn(): Rule => Assert::lessThan(Assert::imageWidth($v), 3), $wide, ['width of value must be less than 3']];
+
+        yield 'height: fails' => [static fn(): Rule => Assert::lessThan(Assert::imageHeight($v), 2), $wide, ['height of value must be less than 2']];
+
+        yield 'width: of a text' => [$width, new SplFileInfo(self::NOTE), ['value must be an image']];
+
+        yield 'width: no file there' => [$width, new SplFileInfo(__DIR__ . '/none'), ['value must be an image']];
+
+        yield 'width: a folder' => [$width, new SplFileInfo(__DIR__), ['value must be an image']];
+
+        yield 'width: not a file' => [$width, 'a.png', ['value must be a file, string given']];
+
+        yield 'width: an upload' => [$width, new Upload(new Stream($gif), null, 'a.txt'), []];
+
+        yield 'height: an upload' => [static fn(): Rule => Assert::equal(Assert::imageHeight($v), 2), new Upload(new Stream($gif), null, 'a.txt'), []];
+
+        yield 'width: an upload of a text' => [$width, new Upload(new Stream('text'), null, 'a.png'), ['value must be an image']];
+
+        yield 'width: an upload moved' => [$width, new Upload(null, null, 'a.png'), ['value must be an image']];
+
+        yield 'width: in a chain' => [static fn(): Rule => Assert::key('f')->imageWidth()->lessThan(3), ['f' => $wide], ['width of f must be less than 3']];
+
+        yield 'height: in a chain' => [static fn(): Rule => Assert::key('f')->imageHeight()->lessThan(2), ['f' => $wide], ['height of f must be less than 2']];
+
+        yield 'image: no limit of the height' => [static fn(): Rule => (new A\ImageSize(minWidth: 4))->rule($v), $wide, ['width of value must be greater than or equal to 4']];
+
+        yield 'image: no limit of the width' => [static fn(): Rule => (new A\ImageSize(minHeight: 3))->rule($v), $wide, ['height of value must be greater than or equal to 3']];
+
+        yield 'image: the most' => [static fn(): Rule => (new A\ImageSize(maxWidth: 2, maxHeight: 1))->rule($v), $wide, ['width of value must be less than or equal to 2', 'height of value must be less than or equal to 1']];
+
+        yield 'image: the least' => [static fn(): Rule => (new A\ImageSize(4, 5, 3, 5))->rule($v), $wide, ['width of value must be greater than or equal to 4 and less than or equal to 5', 'height of value must be greater than or equal to 3 and less than or equal to 5']];
+
+        yield 'image: of no height' => [static fn(): Rule => (new A\ImageSize(minWidth: 3))->rule($v), new Upload(new Stream(substr_replace($gif, "\0", 8, 1)), null, 'a'), ['height of value must be greater than or equal to 1']];
+
+        yield 'image: within' => [static fn(): Rule => (new A\ImageSize(3, 3, 2, 2))->rule($v), $wide, []];
+
+        yield 'image: only the most, holds' => [static fn(): Rule => (new A\ImageSize(maxWidth: 3))->rule($v), $wide, []];
+
+        yield 'image: only the most of the height, holds' => [static fn(): Rule => (new A\ImageSize(maxHeight: 2))->rule($v), $wide, []];
+
+        yield 'image: of one pixel' => [static fn(): Rule => (new A\ImageSize(maxHeight: 1))->rule($v), new SplFileInfo(self::PIXEL), []];
     }
 
     /**
@@ -249,6 +316,25 @@ final class FilesTest extends TestCase
         yield 'extension: not a file' => [static fn(): Rule => Assert::extension($v, ['png']), 'a.png', ['value must be a file, string given']];
 
         yield 'extension: in a chain' => [static fn(): Rule => Assert::key('f')->extension(['png']), ['f' => $pixel], []];
+    }
+
+    public function testAnImageOfNoLimits(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('ImageSize needs a limit of the width or of the height.');
+        new A\ImageSize();
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    public function testAnUploadedImageIsReadFromItsStart(): void
+    {
+        $stream = new Stream((string) file_get_contents(self::WIDE));
+        $stream->seek(3);
+
+        self::assertTrue(Assert::equal(Assert::imageWidth(Assert::value()), 3)->validate(new Upload($stream, null, 'a')));
+        self::assertSame(0, $stream->tell());
     }
 
     /**

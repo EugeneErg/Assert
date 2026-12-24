@@ -10,6 +10,7 @@ use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\FileSize;
+use EugeneErg\Assert\Expressions\ImageSide;
 use EugeneErg\Assert\Expressions\Length;
 use EugeneErg\Assert\Expressions\Literal;
 use EugeneErg\Assert\Expressions\Ref;
@@ -101,7 +102,7 @@ final class Hidden
      */
     public static function ref(Expression $expression): ?Ref
     {
-        while ($expression instanceof Length || $expression instanceof ByteLength || $expression instanceof Count || $expression instanceof FileSize) {
+        while ($expression instanceof Length || $expression instanceof ByteLength || $expression instanceof Count || $expression instanceof FileSize || $expression instanceof ImageSide) {
             $expression = $expression->of;
         }
 

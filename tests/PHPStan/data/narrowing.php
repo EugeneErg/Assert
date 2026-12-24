@@ -281,6 +281,34 @@ function everyFormat(mixed $a, mixed $b): void
         assertType('non-empty-string', $a);
     }
 
+    if (Assert::that($a)->bic()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->cidr()->validate()) {
+        assertType('non-empty-string', $a);
+    }
+
+    if (Assert::that($a)->encoding()->validate()) {
+        assertType('string', $a);
+    }
+
+    if (Assert::that($a)->isList()->validate()) {
+        assertType('list', $a);
+    }
+
+    if (Assert::that($a)->type('list|int')->validate()) {
+        assertType('int|list', $a);
+    }
+
+    if (Assert::that($a)->imageWidth()->greaterThan(1)->validate()) {
+        assertType('mixed', $a);
+    }
+
+    if (Assert::that($a)->imageHeight()->greaterThan(1)->validate()) {
+        assertType('mixed', $a);
+    }
+
     if (Assert::that($a)->macAddress()->validate()) {
         assertType('non-empty-string', $a);
     }

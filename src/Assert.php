@@ -9,6 +9,7 @@ use Psr\Http\Message\UploadedFileInterface;
 use SplFileInfo;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\FileSize;
+use EugeneErg\Assert\Expressions\ImageSide;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
@@ -21,6 +22,8 @@ use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Attributes\Parameters;
 use EugeneErg\Assert\Promises\Inspector;
 use LogicException;
+use ValueError;
+use InvalidArgumentException;
 use EugeneErg\Assert\Rules\Each;
 use EugeneErg\Assert\Rules\EachKey;
 use EugeneErg\Assert\Rules\Keys;
@@ -97,6 +100,23 @@ final class Assert
     public static function fileSize(mixed $of): FileSize
     {
         return new FileSize(self::expression($of));
+    }
+
+    /**
+     * Width of an image in pixels, by its content: a file as fileSize() takes it, of a format getimagesize() reads
+     * (not SVG, which has no size of its own).
+     */
+    public static function imageWidth(mixed $of): ImageSide
+    {
+        return new ImageSide(self::expression($of), 'width');
+    }
+
+    /**
+     * Height of an image in pixels, as {@see imageWidth()}.
+     */
+    public static function imageHeight(mixed $of): ImageSide
+    {
+        return new ImageSide(self::expression($of), 'height');
     }
 
     /**
@@ -356,6 +376,14 @@ final class Assert
     public static function isArray(mixed $subject): Predicate
     {
         return self::type($subject, 'array');
+    }
+
+    /**
+     * An array with the keys 0, 1, 2 and on, as an array of JSON is read; [] is one, an object of JSON is not.
+     */
+    public static function isList(mixed $subject): Predicate
+    {
+        return self::type($subject, 'list');
     }
 
     public static function isObject(mixed $subject): Predicate
@@ -638,6 +666,22 @@ final class Assert
     }
 
     /**
+     * A range of addresses: "10.0.0.0/8", "2001:db8::/32". Bits after those of the network are let by: "10.0.0.1/8".
+     *
+     * @param null|4|6 $version of the addresses, null for either
+     */
+    public static function cidr(mixed $subject, ?int $version = null): Predicate
+    {
+        $expectation = match ($version) {
+            4 => 'be a range of IPv4 addresses (CIDR)',
+            6 => 'be a range of IPv6 addresses (CIDR)',
+            default => 'be a range of IP addresses (CIDR)',
+        };
+
+        return self::format('cidr', $subject, static fn(string $value): bool => Checks::cidr($value, $version), $expectation, ['version' => $version]);
+    }
+
+    /**
      * A host name of RFC 1123: "example.com", "localhost". The contents of punycode labels ("xn--...") are not decoded.
      */
     public static function hostname(mixed $subject): Predicate
@@ -792,6 +836,27 @@ final class Assert
     }
 
     /**
+     * Text whose bytes are right in the encoding, as mbstring names it: "UTF-8", "ASCII", "Windows-1251". JSON is in
+     * UTF-8 always; a form or a file may be in anything.
+     *
+     * @throws InvalidArgumentException for an encoding mbstring does not know
+     */
+    public static function encoding(mixed $subject, string $encoding = 'UTF-8'): Predicate
+    {
+        try {
+            $known = mb_check_encoding('', $encoding);
+        } catch (ValueError) {
+            $known = false;
+        }
+
+        if (!$known) {
+            throw new InvalidArgumentException(\sprintf('Unknown encoding "%s".', $encoding));
+        }
+
+        return self::format('encoding', $subject, static fn(string $value): bool => Checks::encoding($value, $encoding), 'be text in {encoding}', ['encoding' => $encoding], ['encoding' => $encoding]);
+    }
+
+    /**
      * Lowercase ASCII letters and digits in words joined by single hyphens: "hello-world-2".
      */
     public static function slug(mixed $subject): Predicate
@@ -865,6 +930,14 @@ final class Assert
     public static function iban(mixed $subject): Predicate
     {
         return self::format('iban', $subject, Checks::iban(...), 'be an IBAN');
+    }
+
+    /**
+     * A BIC (SWIFT code) of ISO 9362: "DEUTDEFF", "DEUTDEFF500". Whether the bank is there only the register tells.
+     */
+    public static function bic(mixed $subject): Predicate
+    {
+        return self::format('bic', $subject, Checks::bic(...), 'be a BIC');
     }
 
     /**

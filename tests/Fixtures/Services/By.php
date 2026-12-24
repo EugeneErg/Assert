@@ -57,6 +57,7 @@ final readonly class By extends Constraint
             'bytes' => Assert::that($ref)->byteLength()->lessThan(5),
             'count' => Assert::that($ref)->count()->lessThan(5),
             'size' => Assert::that($ref)->fileSize()->lessThan(5),
+            'width' => Assert::that($ref)->imageWidth()->lessThan(5),
             'mixed' => Assert::type($ref, 'mixed'),
             'not in order, holds' => Assert::not(Assert::that($ref)->isObject()->isString()),
             'a literal' => Assert::that(1)->nullable()->isInt(),

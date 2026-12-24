@@ -380,6 +380,14 @@ final class InspectTest extends TestCase
             public mixed $value = null;
         }, [], ['value: lessThan']];
 
+        yield 'width' => [new class {
+            /** @var list<int> */
+            public array $list = [];
+
+            #[By('width')]
+            public mixed $value = null;
+        }, [], ['value: lessThan']];
+
         yield 'mixed' => [new class {
             /** @var list<int> */
             public array $list = [];
