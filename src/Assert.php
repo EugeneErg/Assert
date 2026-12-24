@@ -154,6 +154,23 @@ final class Assert
     }
 
     /**
+     * Tells the observer of every check from now on: of violations(), validate(), assert() and hydrate(), by whatever
+     * code they are called. A check made within another is a part of it. The {@see Compiled::closure()} of a compiled
+     * rule is not observed: it is the check with nothing around it. Null stops it.
+     *
+     *     $before = Assert::observe($log);
+     *
+     * @return null|Observer the one set before, to be set back or told too
+     */
+    public static function observe(?Observer $observer): ?Observer
+    {
+        $before = Watch::$observer;
+        Watch::$observer = $observer;
+
+        return $before;
+    }
+
+    /**
      * What is wrong with the data hydrate() would be given, when some objects are not made yet: a {@see Promise} stands
      * for each. No object is made, a default "new Clock()" neither, and no question of known() is asked.
      *

@@ -14,6 +14,7 @@ What 1.x promises not to break, and what it does not. Anything marked `@internal
 | `Compiled` (`Assert::compile()`), `closure()`, its property `rule` | the generated code itself is not promised: it changes as the compiler learns |
 | `Violation`: its constructor, `of()`, `anyOf()`, properties, constants `ANY`, `SOME`, `INVALID` | the subject lies at `path`; `paths` holds the other arguments that name a value |
 | `ValidationException` and its `violations` | |
+| `Assert::observe()`, `Observer`, and the public properties of `Check` | a minor release may add a property to `Check`: it is made by the library. `Watch` is `@internal` |
 | `Parameter` (`Assert::parameters()`), `Inspection` and `Unchecked` (`Assert::inspect()`): their public properties, `Unchecked::label()`; `Promise`: its constructor and `class` | made by the library: a minor release may add a property. More rules may become checked, and leave `unchecked`; `Promise::isIn()` is `@internal` |
 | Codes of violations: the names of the facade's methods (`known` for `known()`, `type` for `is*` and `instanceOf()`, those of the comparisons for `positive()` and `negative()`), `exists`, `any`, `some`, `invalid` | translations and dictionaries key on them |
 | Message templates in English, their placeholders (`{subject}`, `{expected}`, `{given}`...) | wording fixes are not breaking; a placeholder removed is |

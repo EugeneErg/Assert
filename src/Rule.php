@@ -30,12 +30,12 @@ abstract readonly class Rule
      */
     final public function violations(mixed $data = null): array
     {
-        return $this->violationsOf($data);
+        return Watch::$observer === null ? $this->violationsOf($data) : Watch::over(Watch::$observer, $this, $data, $this->violationsOf(...));
     }
 
     final public function validate(mixed $data = null): bool
     {
-        return $this->violationsOf($data) === [];
+        return (Watch::$observer === null ? $this->violationsOf($data) : Watch::over(Watch::$observer, $this, $data, $this->violationsOf(...))) === [];
     }
 
     /**
