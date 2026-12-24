@@ -165,6 +165,56 @@ final class ChecksTest extends TestCase
 
         yield 'ulid: no newline at the end' => [Checks::ulid(...), "01ARZ3NDEKTSV4RRFFQ69G5FAV\n", false];
 
+        yield 'bic: two forms' => [Checks::bic(...), 'DEUTDEFF', true];
+
+        yield 'bic: a branch' => [Checks::bic(...), 'DEUTDEFF500', true];
+
+        yield 'bic: Kosovo' => [Checks::bic(...), 'NLPRXKPR', true];
+
+        yield 'bic: no such country' => [Checks::bic(...), 'DEUTXXFF', false];
+
+        yield 'bic: 9 characters' => [Checks::bic(...), 'DEUTDEFF5', false];
+
+        yield 'bic: small letters' => [Checks::bic(...), 'deutdeff', false];
+
+        yield 'bic: a line after' => [Checks::bic(...), "DEUTDEFF\n", false];
+
+        yield 'bic: more before' => [Checks::bic(...), '1DEUTDEFF', false];
+
+        yield 'cidr: v4' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0/8', true];
+
+        yield 'cidr: v4 all' => [static fn(string $value): bool => Checks::cidr($value, null), '0.0.0.0/0', true];
+
+        yield 'cidr: v4 one' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.1/32', true];
+
+        yield 'cidr: v4 too many' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0/33', false];
+
+        yield 'cidr: v6' => [static fn(string $value): bool => Checks::cidr($value, null), '2001:db8::/32', true];
+
+        yield 'cidr: v6 one' => [static fn(string $value): bool => Checks::cidr($value, null), '::1/128', true];
+
+        yield 'cidr: v6 too many' => [static fn(string $value): bool => Checks::cidr($value, null), '::1/129', false];
+
+        yield 'cidr: a zero first' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0/08', false];
+
+        yield 'cidr: no bits' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0/', false];
+
+        yield 'cidr: no address' => [static fn(string $value): bool => Checks::cidr($value, null), '/8', false];
+
+        yield 'cidr: no range' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0', false];
+
+        yield 'cidr: no such address' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.256/8', false];
+
+        yield 'cidr: v4 of 4' => [static fn(string $value): bool => Checks::cidr($value, 4), '10.0.0.0/8', true];
+
+        yield 'cidr: v6 of 4' => [static fn(string $value): bool => Checks::cidr($value, 4), '::/0', false];
+
+        yield 'cidr: v4 of 6' => [static fn(string $value): bool => Checks::cidr($value, 6), '10.0.0.0/8', false];
+
+        yield 'cidr: a line after' => [static fn(string $value): bool => Checks::cidr($value, null), "10.0.0.0/8\n", false];
+
+        yield 'cidr: two' => [static fn(string $value): bool => Checks::cidr($value, null), '10.0.0.0/8/8', false];
+
         yield 'mac address: colons' => [Checks::macAddress(...), '01:23:45:67:89:ab', true];
 
         yield 'mac address: hyphens' => [Checks::macAddress(...), '01-23-45-67-89-AB', true];

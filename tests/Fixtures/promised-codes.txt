@@ -2,8 +2,10 @@ alpha(): alpha
 alphanumeric(): alphanumeric
 base64(): base64
 between(): between {from} {to}
+bic(): bic
 blank(): blank
 callback(): callback
+cidr(): cidr
 contains(): contains {needle}
 countryCode(): countryCode
 currencyCode(): currencyCode
@@ -14,6 +16,7 @@ digits(): digits
 duration(): duration
 email(): email
 empty(): empty
+encoding(): encoding {encoding}
 endsWith(): endsWith {suffix}
 equal(): equal {expected}
 exists(): exists
@@ -33,6 +36,7 @@ isCallable(): type {expected} {given}
 isFloat(): type {expected} {given}
 isInt(): type {expected} {given}
 isIterable(): type {expected} {given}
+isList(): type {expected} {given}
 isNull(): type {expected} {given}
 isNumeric(): type {expected} {given}
 isObject(): type {expected} {given}

@@ -7,6 +7,7 @@ namespace EugeneErg\Assert;
 use Closure;
 use EugeneErg\Assert\Expressions\Count;
 use EugeneErg\Assert\Expressions\FileSize;
+use EugeneErg\Assert\Expressions\ImageSide;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Expressions\ByteLength;
 use EugeneErg\Assert\Expressions\Length;
@@ -106,6 +107,22 @@ final readonly class Chain extends Rule
     }
 
     /**
+     * The next rules check the width of the subject, an image, in pixels.
+     */
+    public function imageWidth(): self
+    {
+        return new self($this->root, new ImageSide($this->subject, 'width'), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
+     * The next rules check the height of the subject, an image, in pixels.
+     */
+    public function imageHeight(): self
+    {
+        return new self($this->root, new ImageSide($this->subject, 'height'), $this->rules, $this->optional, $this->nullable);
+    }
+
+    /**
      * The next rules check the number of elements of the subject.
      */
     public function count(): self
@@ -191,6 +208,14 @@ final readonly class Chain extends Rule
     public function ip(?int $version = null): self
     {
         return $this->rule(Assert::ip($this->subject, $version));
+    }
+
+    /**
+     * @param null|4|6 $version
+     */
+    public function cidr(?int $version = null): self
+    {
+        return $this->rule(Assert::cidr($this->subject, $version));
     }
 
     public function hostname(): self
@@ -283,6 +308,11 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::uppercase($this->subject));
     }
 
+    public function encoding(string $encoding = 'UTF-8'): self
+    {
+        return $this->rule(Assert::encoding($this->subject, $encoding));
+    }
+
     public function blank(): self
     {
         return $this->rule(Assert::blank($this->subject));
@@ -353,6 +383,11 @@ final readonly class Chain extends Rule
         return $this->rule(Assert::languageCode($this->subject));
     }
 
+    public function bic(): self
+    {
+        return $this->rule(Assert::bic($this->subject));
+    }
+
     public function iban(): self
     {
         return $this->rule(Assert::iban($this->subject));
@@ -414,6 +449,11 @@ final readonly class Chain extends Rule
     public function isObject(): self
     {
         return $this->rule(Assert::isObject($this->subject));
+    }
+
+    public function isList(): self
+    {
+        return $this->rule(Assert::isList($this->subject));
     }
 
     public function isIterable(): self

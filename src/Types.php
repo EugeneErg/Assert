@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 /**
  * Type names as PHP writes them ({@see get_debug_type()}): int, float, string, bool, array, null,
- * object, iterable, callable, numeric, scalar, mixed, a class, an interface or an enum,
+ * list, object, iterable, callable, numeric, scalar, mixed, a class, an interface or an enum,
  * and unions of them: "int|string".
  *
  * @internal
@@ -17,7 +17,7 @@ use InvalidArgumentException;
 final class Types
 {
     private const array BUILTIN = [
-        'int', 'float', 'string', 'bool', 'array', 'null', 'object',
+        'int', 'float', 'string', 'bool', 'array', 'list', 'null', 'object',
         'iterable', 'callable', 'numeric', 'scalar', 'mixed',
     ];
 
@@ -79,6 +79,7 @@ final class Types
             'string' => \is_string($value),
             'bool' => \is_bool($value),
             'array' => \is_array($value),
+            'list' => \is_array($value) && array_is_list($value),
             'null' => $value === null,
             'object' => \is_object($value),
             'iterable' => is_iterable($value),

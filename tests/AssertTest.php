@@ -292,6 +292,20 @@ final class AssertTest extends TestCase
 
         yield 'null' => [static fn(): Rule => Assert::isNull($v), false, ['value must be of type null, bool given']];
 
+        yield 'list' => [static fn(): Rule => Assert::isList($v), ['a', 'b'], []];
+
+        yield 'list: empty' => [static fn(): Rule => Assert::isList($v), [], []];
+
+        yield 'list: fails' => [static fn(): Rule => Assert::isList($v), [1 => 'a'], ['value must be of type list, array given']];
+
+        yield 'list: no array' => [static fn(): Rule => Assert::isList($v), 'a', ['value must be of type list, string given']];
+
+        yield 'list or null' => [static fn(): Rule => Assert::type($v, 'list|null'), ['a' => 1], ['value must be of type list|null, array given']];
+
+        yield 'list or null: a list' => [static fn(): Rule => Assert::type($v, 'list|null'), [1], []];
+
+        yield 'list or null: a string' => [static fn(): Rule => Assert::type($v, 'list|null'), 'a', ['value must be of type list|null, string given']];
+
         yield 'array' => [static fn(): Rule => Assert::isArray($v), new ArrayObject(), ['value must be of type array, ArrayObject given']];
 
         yield 'object' => [static fn(): Rule => Assert::isObject($v), [], ['value must be of type object, array given']];
@@ -737,6 +751,24 @@ final class AssertTest extends TestCase
 
         yield 'ulid: fails' => [static fn(): Rule => Assert::ulid($v), '01ARZ3', ['value must be a ULID']];
 
+        yield 'bic' => [static fn(): Rule => Assert::bic($v), 'DEUTDEFF', []];
+
+        yield 'bic: fails' => [static fn(): Rule => Assert::bic($v), 'DEUT', ['value must be a BIC']];
+
+        yield 'cidr' => [static fn(): Rule => Assert::cidr($v), '10.0.0.0/8', []];
+
+        yield 'cidr: fails' => [static fn(): Rule => Assert::cidr($v), '10.0.0.0', ['value must be a range of IP addresses (CIDR)']];
+
+        yield 'cidr: of 4' => [static fn(): Rule => Assert::cidr($v, 4), '2001:db8::/32', ['value must be a range of IPv4 addresses (CIDR)']];
+
+        yield 'cidr: of 6' => [static fn(): Rule => Assert::cidr($v, 6), '10.0.0.0/8', ['value must be a range of IPv6 addresses (CIDR)']];
+
+        yield 'encoding' => [static fn(): Rule => Assert::encoding($v), 'ёж', []];
+
+        yield 'encoding: fails' => [static fn(): Rule => Assert::encoding($v), "\xB8", ['value must be text in UTF-8']];
+
+        yield 'encoding: another' => [static fn(): Rule => Assert::encoding($v, 'Windows-1251'), "\xB8", []];
+
         yield 'mac address' => [static fn(): Rule => Assert::macAddress($v), '01:23:45:67:89:ab', []];
 
         yield 'mac address: fails' => [static fn(): Rule => Assert::macAddress($v), '01:23', ['value must be a MAC address']];
@@ -1141,5 +1173,12 @@ final class AssertTest extends TestCase
         $this->expectExceptionMessage('Unknown type "integer".');
 
         Assert::type(Assert::value(), 'int|integer');
+    }
+
+    public function testNoSuchEncoding(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown encoding "UTF".');
+        Assert::encoding(Assert::value(), 'UTF');
     }
 }

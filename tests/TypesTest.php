@@ -48,6 +48,14 @@ final class TypesTest extends TestCase
 
         yield 'array' => ['array', [], true];
 
+        yield 'list' => ['list', ['a', 'b'], true];
+
+        yield 'list: empty' => ['list', [], true];
+
+        yield 'list: a map' => ['list', ['a' => 1], false];
+
+        yield 'list: no array' => ['list', 'a', false];
+
         yield 'null' => ['null', null, true];
 
         yield 'object' => ['object', new stdClass(), true];

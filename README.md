@@ -64,7 +64,7 @@ $rule->assert($data, static fn(array $violations) => new OrderRejected($violatio
 - **In order.** The rules run in order, and the chain stops at the first that fails: a number is not also reported as "not matching the pattern".
 - **`optional()`.** A missing key passes the whole chain.
 - **`nullable()`.** A null value passes the whole chain.
-- **`length()` / `byteLength()` / `count()` / `fileSize()`.** The next rules check the length (in characters or in bytes), the count or the size of a file in bytes instead of the value: `->isString()->length()->between(1, 100)`.
+- **`length()` / `byteLength()` / `count()` / `fileSize()` / `imageWidth()` / `imageHeight()`.** The next rules check the length (in characters or in bytes), the count, the size of a file in bytes or of an image in pixels instead of the value: `->isString()->length()->between(1, 100)`.
 
 A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 
@@ -79,6 +79,7 @@ A chain is a rule: put it in `all()`, `each()`, `not()` or anywhere else.
 | `Assert::length($x)` | number of characters in a string |
 | `Assert::byteLength($x)` | number of bytes in a string, as `strlen()` counts them |
 | `Assert::count($x)` | number of elements in an array or `Countable` |
+| `Assert::imageWidth($x)`, `Assert::imageHeight($x)` | size of an image in pixels, by its content: a file as `fileSize()` takes, of a format `getimagesize()` reads (not SVG) |
 | `Assert::fileSize($x)` | size of a file in bytes: an `SplFileInfo` (an uploaded file of Symfony or Laravel) or an uploaded file of PSR-7 |
 
 A missing key resolves to `null`. Use `Assert::exists()` to require that the key is present.
@@ -96,22 +97,22 @@ Assert::lessThan($from, $to)->assert();
 | Chains | `key`, `that` |
 | Logic | `all`, `any`, `not`, `each`, `some`, `eachKey` (`Assert::value()` is the key), `when`, `optional` |
 | Presence | `exists`, `keys($x, required: [...], optional: [...], extra: false)` |
-| Types | `type($x, 'int\|string')`, `isString`, `isInt`, `isFloat`, `isBool`, `isNull`, `isArray`, `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
+| Types | `type($x, 'int\|string')`, `isString`, `isInt`, `isFloat`, `isBool`, `isNull`, `isArray`, `isList` (keys 0, 1, 2 and on, as an array of JSON), `isObject`, `isIterable`, `isCallable`, `isNumeric`, `instanceOf` |
 | Classes | `isA`, `isSubclassOf` (class names are accepted only with `allowString: true`) |
 | Values | `equal` (strict by default), `in`, `empty`, `callback` |
 | Comparison | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between` |
 | Numbers | `positive`, `negative` (the same rules as `greaterThan($x, 0)`, `lessThan($x, 0)`), `multipleOf($x, $divisor)` |
-| Strings | `regex`, `isRegex`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `slug`, `hexColor`, `semver` |
+| Strings | `regex`, `isRegex`, `startsWith`, `endsWith`, `contains`, `alpha($x, unicode: false)`, `alphanumeric($x, unicode: false)`, `digits`, `lowercase`, `uppercase`, `blank`, `encoding($x, 'UTF-8')`, `slug`, `hexColor`, `semver` |
 | Arrays | `unique` (no two items `===`) |
-| Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with: an uploaded file of PSR-7 tells it, one of a framework by `FileNames`, which eugene-erg/assert-symfony and eugene-erg/assert-laravel fill); the size is the operand `fileSize($x)` |
-| Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `luhn`, `isbn($x, type: null\|10\|13)` |
-| Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
+| Files | `mimeType($x, ['image/*'])` (by the content, with ext-fileinfo), `extension($x, ['jpg', 'png'])` (of the name it was sent with: an uploaded file of PSR-7 tells it, one of a framework by `FileNames`, which eugene-erg/assert-symfony and eugene-erg/assert-laravel fill); the sizes are the operands `fileSize($x)`, `imageWidth($x)`, `imageHeight($x)` |
+| Codes | `countryCode` (ISO 3166-1 alpha-2), `currencyCode` (ISO 4217), `languageCode` (ISO 639-1), `iban`, `bic`, `luhn`, `isbn($x, type: null\|10\|13)` |
+| Formats | `email`, `uuid`, `url($x, schemes: ['http', 'https'])`, `dateFormat($x, 'Y-m-d')`, `ip($x, version: null\|4\|6)`, `cidr($x, version: null\|4\|6)`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `json`, `base64`, `ulid`, `macAddress`, `timezone` |
 
 The formats of JSON Schema (`ip`, `hostname`, `uri`, `uriReference`, `date`, `dateTime`, `time`, `duration`, `jsonPointer`, `uuid`, `email`) are tested against the official [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (draft 2020-12). Two known differences: `hostname` does not decode punycode labels (`xn--...`), and `email` follows PHP's `filter_var()`, which rejects quoted local parts, IP domains without brackets and one-label domains.
 
 Comparison is strict about kinds. Numbers compare with numbers, strings with strings, and dates with dates. `"10"` is never compared with `9` silently: you get a violation with code `invalid` instead.
 
-Type names follow `get_debug_type()`: `int`, `float`, `string`, `bool`, `array`, `null`, `object`, `iterable`, `callable`, `numeric`, `scalar`, `mixed`, or any class, interface or enum.
+Type names follow `get_debug_type()`: `int`, `float`, `string`, `bool`, `array`, `list`, `null`, `object`, `iterable`, `callable`, `numeric`, `scalar`, `mixed`, or any class, interface or enum.
 
 ## Conditions
 
@@ -155,7 +156,7 @@ Assert::attributes(Order::class)->assert($order);          // or after
 - The type of a property is a rule too: `string`, `int`, `float` (an int passes), `bool`, `array`; `?string` takes null; an enum takes its case or, if backed, its value; another class is checked by its own attributes, a class that holds itself included. A class of PHP other than a date (`SplFileInfo`, an uploaded file) or an interface comes as the object itself: anything else is a violation, not a `TypeError` of the constructor.
 - A property without a default must be there: "id must exist". A key an array lacks takes the default of its property, as the object would.
 - `new A\Field('minQty')` is another property of the same object; `#[A\Each(Line::class)]` checks each element by a class (an enum or a date too), `#[A\Each(new A\Email())]` by attributes.
-- `A\Length`, `A\Count`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements: `#[A\Each(new A\Type('string'))]`) add to the rules of the facade. An attribute of your own extends `A\Constraint`.
+- `A\Length`, `A\Count`, `A\ImageSize`, `A\NotBlank`, `A\NotEmpty`, `A\Type` (for elements, `#[A\Each(new A\Type('string'))]`, and for `#[A\Type('list')] public array $tags`: without it an object of JSON passes) add to the rules of the facade. An attribute of your own extends `A\Constraint`.
 - A collection of [eugeneerg/collections](https://github.com/EugeneErg/collections) (`public Users $members`, where `Users extends ImmutableList<User>`) is checked by the types it declares: each element of an array, and each key of a map. The types are as strict as the collection's: `1` is not a float there. A key of a class is not checked: data holds only what a key is made from.
 - A date (`DateTimeImmutable`, `DateTimeInterface`) comes as an object or a string of JSON Schema's `date-time` or `date`; with `#[Date]`, `#[DateTime]` or `#[DateFormat]` the attribute tells its format.
 - An object is checked once, however many properties hold it and even if it holds itself, a child that knows its parent. One that fails is told at each place, by its own fields; what fails inside it is told once and then named: `b.a must be valid: it is the same object as a.a`. `Assert::extract()` refuses an object that holds itself with a `LogicException`: no array can be made of it.
