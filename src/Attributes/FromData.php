@@ -60,11 +60,13 @@ final readonly class FromData extends Constraint
      */
     public static function takes(ReflectionParameter|ReflectionProperty|self|string $of): ?ReflectionParameter
     {
-        return match (true) {
+        $reading = match (true) {
             \is_string($of) => Reading::of($of),
             $of instanceof self => Reading::by($of),
             default => Reading::on($of),
-        }?->parameter;
+        };
+
+        return $reading?->parameter;
     }
 
     /**
