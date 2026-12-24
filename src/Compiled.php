@@ -51,7 +51,7 @@ final readonly class Compiled extends Rule
     protected function violationsOf(mixed $data): array
     {
         // no context for data that pass: most of the cost of a check
-        return !$this->asks && $this->closure()($data) ? [] : $this->rule->violations($data);
+        return !$this->asks && $this->closure()($data) ? [] : $this->rule->violationsOf($data);
     }
 
     /**

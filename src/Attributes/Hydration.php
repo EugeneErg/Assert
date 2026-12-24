@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Files;
+use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Collections\CollectionShape;
 use EugeneErg\Collections\Exception\CollectionException;
@@ -286,7 +287,10 @@ final class Hydration
     private static function among(array $classes, mixed $value, bool $only, ?string $format = null): mixed
     {
         foreach ($classes as $class) {
-            if ($only || TypeRules::ofClass(Assert::value(), $class, $format !== null)?->validate($value) === true) {
+            $rule = $only ? null : TypeRules::ofClass(Assert::value(), $class, $format !== null);
+
+            // not validate(): it is no check of its own, for an observer to be told of
+            if ($only || ($rule !== null && Run::of($rule, $value) === [])) {
                 $built = self::value($class, $value, $format);
 
                 if ($built !== $value) {

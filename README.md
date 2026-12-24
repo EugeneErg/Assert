@@ -330,6 +330,28 @@ $valid = Assert::compile($rule)->closure();
 $valid($value) || throw new InvalidArgumentException('...');
 ```
 
+## Watching the checks
+
+An `Observer` is told of every check: a panel of a profiler, a log of what clients send wrong.
+
+```php
+final class Refused implements Observer
+{
+    public function __construct(private LoggerInterface $log) {}
+
+    public function checked(Check $check): void   // rule, data, violations, milliseconds
+    {
+        if ($check->violations !== []) {
+            $this->log->info('Refused', ['violations' => $check->violations, 'ms' => $check->milliseconds]);
+        }
+    }
+}
+
+$before = Assert::observe(new Refused($log));     // null stops it
+```
+
+It is told of `violations()`, `validate()`, `assert()` and `hydrate()`, whoever calls them, before an exception is thrown. A check made within another is a part of it, and the checks of the observer itself are not told. `Compiled::closure()` is not observed: it is the check with nothing around it. There is one observer, for the process; `observe()` gives the one before back, to be told too.
+
 ## Before the objects are made
 
 A container that puts services into the data asks two things of a class: what it takes, and whether what it is about to get fits, with nothing made yet.
