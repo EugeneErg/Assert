@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Attributes;
 
 use BackedEnum;
+use Closure;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
+use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Files;
+use EugeneErg\Assert\Findings;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Collections\CollectionShape;
@@ -38,6 +41,11 @@ use WeakMap;
 final class Hydration
 {
     /**
+     * @param Findings $findings which class of a union each value is of, by its place: told once, with all that is inside
+     */
+    private function __construct(private readonly Findings $findings = new Findings()) {}
+
+    /**
      * @template T of object
      *
      * @param class-string<T> $class
@@ -47,7 +55,7 @@ final class Hydration
     public static function build(string $class, mixed $data): object
     {
         // the data passed the rules of the class: it is an object of it, or one is built
-        return self::value($class, $data); // @phpstan-ignore return.type
+        return (new self())->value($class, $data, []); // @phpstan-ignore return.type
     }
 
     /**
@@ -65,7 +73,7 @@ final class Hydration
      */
     public static function argument(mixed $value, ReflectionParameter $parameter): mixed
     {
-        return self::typed($value, Target::of($parameter->getName(), $parameter->getType(), $parameter, self::class));
+        return (new self())->typed($value, Target::of($parameter->getName(), $parameter->getType(), $parameter, self::class), []);
     }
 
     /**
@@ -203,10 +211,11 @@ final class Hydration
     }
 
     /**
-     * @param class-string $class
-     * @param ?string      $format the format of a date, from #[DateFormat]
+     * @param class-string     $class
+     * @param list<int|string> $place  of the value in the data
+     * @param ?string          $format the format of a date, from #[DateFormat]
      */
-    private static function value(string $class, mixed $data, ?string $format = null): mixed
+    private function value(string $class, mixed $data, array $place, ?string $format = null): mixed
     {
         // an array is for the constructor, unless nobody but the method may call it; an object is one already
         $reading = $data === null || \is_object($data) ? null : Reading::of($class);
@@ -220,16 +229,17 @@ final class Hydration
             // a class of PHP: a date from its string; the rest as it is
             is_a($class, DateTimeInterface::class, true) && \is_string($data) => self::date($class, $data, $format),
             !\is_array($data) || (new ReflectionClass($class))->isInternal() => $data,
-            class_exists(CollectionShape::class) && CollectionShape::isCollection($class) => self::collection($class, $data),
-            default => self::object($class, $data),
+            class_exists(CollectionShape::class) && CollectionShape::isCollection($class) => $this->collection($class, $data, $place),
+            default => $this->object($class, $data, $place),
         };
     }
 
     /**
      * @param class-string            $class
      * @param array<array-key, mixed> $data
+     * @param list<int|string>        $place
      */
-    private static function object(string $class, array $data): object
+    private function object(string $class, array $data, array $place): object
     {
         $blueprint = Blueprint::of($class);
 
@@ -242,7 +252,7 @@ final class Hydration
 
         foreach ($blueprint->parameters as $name => $target) {
             if (\array_key_exists($target->key, $data)) {
-                $arguments[$name] = self::typed($data[$target->key], $target);
+                $arguments[$name] = $this->typed($data[$target->key], $target, [...$place, $target->key]);
             }
         }
 
@@ -261,19 +271,21 @@ final class Hydration
     /**
      * A value for a type: an array becomes a class of the type, unless the type takes an array: then the elements
      * of #[Each(X::class)] become X.
+     *
+     * @param list<int|string> $place
      */
-    private static function typed(mixed $value, Target $target): mixed
+    private function typed(mixed $value, Target $target, array $place): mixed
     {
         if ($target->reading !== null) {
             return $value === null || \is_object($value) ? $value : $target->reading->make($value);
         }
 
         if (\is_array($value) && $target->array) {
-            return self::elements($value, $target->elements);
+            return $this->elements($value, $target->elements, $place);
         }
 
         // most values are what they are
-        return $target->classes === [] ? $value : self::among($target->classes, $value, !$target->union, $target->format);
+        return $target->classes === [] ? $value : $this->among($target->classes, $value, $place, !$target->union, $target->format);
     }
 
     /**
@@ -281,17 +293,15 @@ final class Hydration
      * of it.
      *
      * @param list<class-string> $classes
+     * @param list<int|string>   $place
      * @param bool               $only    the class is all of the type, and the value is known to pass its rule
      * @param ?string            $format  of a date: the attribute has checked the string by it
      */
-    private static function among(array $classes, mixed $value, bool $only, ?string $format = null): mixed
+    private function among(array $classes, mixed $value, array $place, bool $only, ?string $format = null): mixed
     {
         foreach ($classes as $class) {
-            $rule = $only ? null : TypeRules::ofClass(Assert::value(), $class, $format !== null);
-
-            // not validate(): it is no check of its own, for an observer to be told of
-            if ($only || ($rule !== null && Run::of($rule, $value) === [])) {
-                $built = self::value($class, $value, $format);
+            if ($only || $this->isOf($class, $value, $place, $format !== null)) {
+                $built = $this->value($class, $value, $place, $format);
 
                 if ($built !== $value) {
                     return $built;
@@ -303,9 +313,23 @@ final class Hydration
     }
 
     /**
-     * An element of a collection by the type it declares.
+     * @param class-string     $class
+     * @param list<int|string> $place
      */
-    private static function element(mixed $element, Type $type): mixed
+    private function isOf(string $class, mixed $value, array $place, bool $dated): bool
+    {
+        $rule = TypeRules::ofClass(Assert::value(), $class, $dated);
+
+        // not validate(): it is no check of its own, for an observer to be told of
+        return $rule !== null && Run::at($rule, Context::at($value, $place, $this->findings)) === [];
+    }
+
+    /**
+     * An element of a collection by the type it declares.
+     *
+     * @param list<int|string> $place
+     */
+    private function element(mixed $element, Type $type, array $place): mixed
     {
         $classes = [];
 
@@ -315,7 +339,7 @@ final class Hydration
             }
         }
 
-        return self::among($classes, $element, !$type instanceof UnionType);
+        return $this->among($classes, $element, $place, !$type instanceof UnionType);
     }
 
     /**
@@ -323,14 +347,15 @@ final class Hydration
      *
      * @param array<array-key, mixed>       $value
      * @param list<class-string|Constraint> $rules
+     * @param list<int|string>              $place
      *
      * @return array<array-key, mixed>
      */
-    private static function elements(array $value, array $rules): array
+    private function elements(array $value, array $rules, array $place): array
     {
         foreach ($rules as $rule) {
             if (\is_string($rule)) {
-                return array_map(static fn(mixed $element): mixed => self::value($rule, $element), $value);
+                return self::map($value, fn(mixed $element, int|string $key): mixed => $this->value($rule, $element, [...$place, $key]));
             }
 
             if ($rule instanceof FromData) {
@@ -340,8 +365,23 @@ final class Hydration
             }
 
             if ($rule instanceof Each) {
-                return array_map(static fn(mixed $element): mixed => \is_array($element) ? self::elements($element, $rule->rules) : $element, $value);
+                return self::map($value, fn(mixed $element, int|string $key): mixed => \is_array($element) ? $this->elements($element, $rule->rules, [...$place, $key]) : $element);
             }
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<array-key, mixed>           $value
+     * @param Closure(mixed, int|string): mixed $make
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function map(array $value, Closure $make): array
+    {
+        foreach ($value as $key => $element) {
+            $value[$key] = $make($element, $key);
         }
 
         return $value;
@@ -369,16 +409,18 @@ final class Hydration
      *
      * @param class-string            $class
      * @param array<array-key, mixed> $data
+     * @param list<int|string>        $place
      *
      * @throws LogicException when the data did not pass the rules of the collection
      */
-    private static function collection(string $class, array $data): object
+    private function collection(string $class, array $data, array $place): object
     {
         try {
             return Hydrator::hydrate(
                 $class, // @phpstan-ignore argument.type (a collection, as CollectionShape told)
                 $data,
-                self::element(...),
+                // the path of an element is "[lines][0]"
+                fn(mixed $element, Type $type, string $path): mixed => $this->element($element, $type, [...$place, substr($path, 1, -1)]),
             );
         } catch (CollectionException $exception) {
             throw new LogicException(\sprintf('The data did not pass the rules of %s: %s', $class, $exception->getMessage()), previous: $exception);

@@ -34,9 +34,9 @@
         "LogicalOrSingleSubExprNegation": {
             "ignoreSourceCodeByRegex": [".*if \\(\\\\is_object\\(\\$item\\) \\|\\| \\\\is_array\\(\\$item\\)\\) \\{.*"]
         },
-        // the time zones are read once: reading them on each call gives the same answer, only slower
+        // the time zones are read once, and whether a class looks inside is found once: doing so on each call gives the same answer, only slower
         "AssignCoalesce": {
-            "ignoreSourceCodeByRegex": [".*\\$zones \\?\\?= .*"]
+            "ignoreSourceCodeByRegex": [".*\\$zones \\?\\?= .*", ".*self::\\$classes\\[\\$class\\] \\?\\?= self::holds.*"]
         },
         // without "!" the result depends on today's date (day overflow), which no test can pin down;
         // an operand that needs statements before it is always in a variable already: held() has none to keep

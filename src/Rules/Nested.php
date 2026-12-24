@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Rules;
 
+use Closure;
 use EugeneErg\Assert\Attributes\ClassRules;
+use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
@@ -72,7 +74,25 @@ final readonly class Nested extends Rule
         }
 
         // a missing key of an array has the default of its property, as the object would
-        return $this->violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
+        $check = fn(): array => $this->violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
+
+        return $this->once($node, $negated, Hot::isAsking(), $check);
+    }
+
+    /**
+     * What the class says of the array in the node: once for a place of the data, however many classes with a union in
+     * them ask about it.
+     *
+     * @internal
+     *
+     * @param bool|string                $how   the ways to check that give violations of their own are told apart by it
+     * @param Closure(): list<Violation> $check
+     *
+     * @return list<Violation>
+     */
+    public function once(Context $node, bool $negated, bool|string $how, Closure $check): array
+    {
+        return $node->findings->of(serialize([$this->class, $how, $negated]), $node, $check, fn(): bool => Inward::is($this->class));
     }
 
     /**

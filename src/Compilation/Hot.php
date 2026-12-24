@@ -77,6 +77,14 @@ final class Hot
     }
 
     /**
+     * Whether the violations are not asked for now, only whether there are any.
+     */
+    public static function isAsking(): bool
+    {
+        return self::$asking;
+    }
+
+    /**
      * The code that tells whether data pass the rule; null while the rule is quicker to check as it is.
      *
      * @return null|(Closure(mixed, ?Context=): bool)

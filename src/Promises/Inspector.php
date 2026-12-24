@@ -248,7 +248,7 @@ final class Inspector
 
             return \is_object($value)
                 ? Walk::through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
-                : $check();
+                : $nested->once($node, $negated, 'inspected', $check);
         });
     }
 
@@ -353,7 +353,7 @@ final class Inspector
      */
     private function unknown(array $path, string $code): Violation
     {
-        $violation = Violation::of($code, $path, (new Message('be checked'))->about(Context::labelOf($path)));
+        $violation = Violation::of($code, $path, (new Message('be checked'))->about(Context::labelOf($path)), [Violation::OPEN => $code]);
         $this->waiting->add($violation, new Unchecked($path, $code));
 
         return $violation;

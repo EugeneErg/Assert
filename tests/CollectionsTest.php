@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Inward;
+use EugeneErg\Assert\Promises\Hidden;
+use EugeneErg\Assert\Findings;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Assert;
@@ -101,6 +104,9 @@ use EugeneErg\Assert\Attributes\Reading;
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
 #[UsesClass(Walk::class)]
+#[UsesClass(Findings::class)]
+#[UsesClass(Hidden::class)]
+#[UsesClass(Inward::class)]
 final class CollectionsTest extends TestCase
 {
     private const array VALID = [
