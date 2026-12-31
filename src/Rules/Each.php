@@ -75,7 +75,7 @@ final readonly class Each extends Rule
             ++$index;
 
             // the rest of a long list, by compiled code
-            foreach ($negated ? $this->rule->check($child, true) : $child->session->hot->check($this->rule, $child) as $violation) {
+            foreach ($negated ? $this->rule->check($child, true) : $child->session->hot()->check($this->rule, $child) as $violation) {
                 $violations[] = $violation;
             }
         }

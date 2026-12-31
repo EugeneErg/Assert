@@ -51,7 +51,7 @@ final readonly class Known extends Rule
         $violations = ($negated ? $this->taken : $this->refused)->check($context, $negated);
 
         foreach ($violations as $violation) {
-            if ($violation->code === Violation::INVALID || $context->session->run->defer($this, $violation)) {
+            if ($violation->code === Violation::INVALID || $context->session->run()->defer($this, $violation)) {
                 return $violations;
             }
         }

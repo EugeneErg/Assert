@@ -246,7 +246,7 @@ final class Inspector
             $check = fn(): array => $this->write($rule)->check($node, $negated);
 
             return \is_object($value)
-                ? $node->session->walk->through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
+                ? $node->session->walk()->through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
                 : $nested->once($node, $negated, 'inspected', $check);
         });
     }

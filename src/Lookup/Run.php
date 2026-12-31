@@ -48,7 +48,7 @@ final class Run
     {
         $found = Questions::in($rule)->rules;
 
-        return $found === [] ? $rule->check($node) : $node->session->run->asking($rule, $node, $found);
+        return $found === [] ? $rule->check($node) : $node->session->run()->asking($rule, $node, $found);
     }
 
     /**
@@ -61,7 +61,7 @@ final class Run
         $this->open($found);
 
         $violations = $rule->check($node);
-        $node->session->findings->settle();
+        $node->session->findings()->settle();
 
         return $this->waiting === null ? $violations : self::settle($violations, $this->waiting);
     }

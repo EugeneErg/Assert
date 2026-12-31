@@ -303,7 +303,7 @@ final class HotTest extends TestCase
      */
     private static function checked(Rule $rule, Context $node): array
     {
-        return $node->session->hot->check($rule, $node);
+        return $node->session->hot()->check($rule, $node);
     }
 
     /**

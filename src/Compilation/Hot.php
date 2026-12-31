@@ -117,7 +117,7 @@ final class Hot
         $passes = Compiler::evaluate($code, $objects);
 
         return $rules[$rule] = $calls->classes
-            ? static fn(mixed $value, Context $context): bool => $context->session->hot->ask(static fn(): bool => $passes($value, $context), $context->session->walk)
+            ? static fn(mixed $value, Context $context): bool => $context->session->hot()->ask(static fn(): bool => $passes($value, $context), $context->session->walk())
             : $passes;
     }
 

@@ -40,7 +40,7 @@ final readonly class Compiled extends Rule
     public function check(Context $context, bool $negated = false): array
     {
         $passes = !$negated && ($this->walks
-            ? $context->session->walk->quietly(fn(): bool => ($this->passes)($context->value, $context))
+            ? $context->session->walk()->quietly(fn(): bool => ($this->passes)($context->value, $context))
             : ($this->passes)($context->value, $context));
 
         return $passes ? [] : $this->rule->check($context, $negated);

@@ -15,22 +15,39 @@ use EugeneErg\Assert\Lookup\Run;
  *
  * @internal
  */
-final readonly class Session
+final class Session
 {
-    public Walk $walk;
+    private ?Walk $walk = null;
 
-    public Run $run;
+    private ?Run $run = null;
 
-    public Hot $hot;
+    private ?Hot $hot = null;
 
     /**
-     * @param Findings  $findings which may outlive the check: an object is built of what they tell
-     * @param null|Once $once     what the methods of #[FromData] have answered, when an object is to be built of it
+     * @param null|Findings $findings those of a greater work the check is a part of: an object is built of what they tell
+     * @param null|Once     $once     what the methods of #[FromData] have answered, when an object is to be built of it
      */
-    public function __construct(public Findings $findings = new Findings(), public ?Once $once = null)
+    public function __construct(private ?Findings $findings = null, public readonly ?Once $once = null) {}
+
+    // each made when it is asked for: most rules need none of them
+
+    public function findings(): Findings
     {
-        $this->walk = new Walk();
-        $this->run = new Run();
-        $this->hot = new Hot();
+        return $this->findings ??= new Findings();
+    }
+
+    public function walk(): Walk
+    {
+        return $this->walk ??= new Walk();
+    }
+
+    public function run(): Run
+    {
+        return $this->run ??= new Run();
+    }
+
+    public function hot(): Hot
+    {
+        return $this->hot ??= new Hot();
     }
 }
