@@ -19,37 +19,18 @@ use SplQueue;
  */
 final class Once
 {
-    private static ?self $current = null;
-
     /** whether the data have passed: what is asked now has been answered */
     private bool $building = false;
 
     /** @var array<string, SplQueue<array{mixed, mixed, null|list<Violation>}>> the value, what is made of it and the refusal, by method */
     private array $answers = [];
 
-    private function __construct() {}
-
     /**
-     * @template T
-     *
-     * @param Closure(): void $check
-     * @param Closure(): T    $build
-     *
-     * @return T
+     * The data have passed: from now on what has been answered is given.
      */
-    public static function over(Closure $check, Closure $build): mixed
+    public function pass(): void
     {
-        $outer = self::$current;
-        $once = self::$current = new self();
-
-        try {
-            $check();
-            $once->building = true;
-
-            return $build();
-        } finally {
-            self::$current = $outer;
-        }
+        $this->building = true;
     }
 
     /**
@@ -59,22 +40,19 @@ final class Once
      *
      * @return null|list<Violation>
      */
-    public static function refusal(string $method, mixed $value, Closure $answer): ?array
+    public function refusal(string $method, mixed $value, Closure $answer): ?array
     {
-        $once = self::$current;
-        $answered = $once?->find($method, $value);
+        $answered = $this->find($method, $value);
 
         if ($answered !== null) {
             return $answered[2];
         }
 
-        [$made, $refusal] = self::apart($answer);
+        [$made, $refusal] = $answer();
 
-        if ($once !== null) {
-            /** @var SplQueue<array{mixed, mixed, null|list<Violation>}> $answers */
-            $answers = $once->answers[$method] ??= new SplQueue();
-            $answers->enqueue([$value, $made, $refusal]);
-        }
+        /** @var SplQueue<array{mixed, mixed, null|list<Violation>}> $answers */
+        $answers = $this->answers[$method] ??= new SplQueue();
+        $answers->enqueue([$value, $made, $refusal]);
 
         return $refusal;
     }
@@ -84,32 +62,9 @@ final class Once
      *
      * @param Closure(): mixed $make
      */
-    public static function make(string $method, mixed $value, Closure $make): mixed
+    public function make(string $method, mixed $value, Closure $make): mixed
     {
-        $once = self::$current;
-
-        return $once?->find($method, $value, true)[1] ?? self::apart($make);
-    }
-
-    /**
-     * What the method checks of its own is no part of these data.
-     *
-     * @template T
-     *
-     * @param Closure(): T $call
-     *
-     * @return T
-     */
-    private static function apart(Closure $call): mixed
-    {
-        $outer = self::$current;
-        self::$current = null;
-
-        try {
-            return $call();
-        } finally {
-            self::$current = $outer;
-        }
+        return $this->find($method, $value, true)[1] ?? $make();
     }
 
     /**

@@ -7,12 +7,9 @@ namespace EugeneErg\Assert\Rules;
 use Closure;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Inward;
-use EugeneErg\Assert\Attributes\Walk;
-use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
-use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use Override;
@@ -63,20 +60,20 @@ final readonly class Nested extends Rule
         }
 
         if (!\is_array($value)) {
-            return Walk::through(
+            return $node->session->walk->through(
                 $this->class,
                 $value,
                 $node,
                 $negated,
                 fn(): array => $this->violationsAt($node, ClassRules::of($this->class), $negated),
-                Run::isWaiting(...),
+                $node->session->run->isWaiting(...),
             );
         }
 
         // a missing key of an array has the default of its property, as the object would
         $check = fn(): array => $this->violationsAt($node->with($value + $this->defaults()), $this->rule(), $negated);
 
-        return $this->once($node, $negated, Hot::isAsking(), $check);
+        return $this->once($node, $negated, $node->session->hot->isAsking(), $check);
     }
 
     /**
@@ -92,7 +89,7 @@ final readonly class Nested extends Rule
      */
     public function once(Context $node, bool $negated, bool|string $how, Closure $check): array
     {
-        return $node->findings->of(serialize([$this->class, $how, $negated]), $node, $check, fn(): bool => Inward::is($this->class));
+        return $node->session->findings->of(serialize([$this->class, $how, $negated]), $node, $check, fn(): bool => Inward::is($this->class));
     }
 
     /**
@@ -107,8 +104,8 @@ final readonly class Nested extends Rule
             return [];
         }
 
-        Run::enter($this, $rule);
+        $node->session->run->enter($this, $rule);
 
-        return $negated ? $rule->check($node, true) : Hot::check($rule, $node);
+        return $negated ? $rule->check($node, true) : $node->session->hot->check($rule, $node);
     }
 }

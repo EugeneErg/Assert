@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace EugeneErg\Assert;
 
 use Closure;
-use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Compilation\Calls;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Lookup\Questions;
@@ -41,7 +40,7 @@ final readonly class Compiled extends Rule
     public function check(Context $context, bool $negated = false): array
     {
         $passes = !$negated && ($this->walks
-            ? Walk::quietly(fn(): bool => ($this->passes)($context->value, $context))
+            ? $context->session->walk->quietly(fn(): bool => ($this->passes)($context->value, $context))
             : ($this->passes)($context->value, $context));
 
         return $passes ? [] : $this->rule->check($context, $negated);
@@ -51,7 +50,7 @@ final readonly class Compiled extends Rule
     protected function violationsOf(mixed $data): array
     {
         // no context for data that pass: most of the cost of a check
-        return !$this->asks && $this->closure()($data) ? [] : $this->rule->violationsOf($data);
+        return !$this->asks && ($this->passes)($data) ? [] : $this->rule->violationsOf($data);
     }
 
     /**
@@ -64,8 +63,6 @@ final readonly class Compiled extends Rule
      */
     public function closure(): Closure
     {
-        return $this->walks
-            ? fn(mixed $data): bool => Walk::apart(fn(): bool => ($this->passes)($data))
-            : $this->passes;
+        return $this->passes;
     }
 }

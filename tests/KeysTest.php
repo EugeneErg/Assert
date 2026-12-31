@@ -6,6 +6,7 @@ namespace EugeneErg\Assert\Tests;
 
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Findings;
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Compiler;
@@ -180,6 +181,7 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(Walk::class)]
 #[UsesClass(Once::class)]
 #[UsesClass(Findings::class)]
+#[UsesClass(Session::class)]
 #[UsesClass(Inward::class)]
 final class KeysTest extends TestCase
 {

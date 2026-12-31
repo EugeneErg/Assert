@@ -107,35 +107,29 @@ final class ClassRules
             $case = $attribute->newInstance()->case;
         }
 
-        $keys = [];
+        $properties = [];
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->isStatic()) {
-                continue;
+            if (!$property->isStatic()) {
+                $properties[$property->getName()] = $property;
             }
-
-            $name = $property->getName();
-            $key = $case?->of($name) ?? $name;
-
-            foreach ($property->getAttributes(From::class) as $attribute) {
-                $key = $attribute->newInstance()->key;
-            }
-
-            $keys[$name] = $key;
         }
+
+        $members = $properties;
 
         // a parameter of the constructor that is no property: its key too, for Assert::hydrate()
         foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
             $name = $parameter->getName();
+            $members[$name] = self::declared($parameter, $properties[$name] ?? null);
+        }
 
-            if (!isset($keys[$name])) {
-                $key = $case?->of($name) ?? $name;
+        $keys = [];
 
-                foreach ($parameter->getAttributes(From::class) as $attribute) {
-                    $key = $attribute->newInstance()->key;
-                }
+        foreach ($members as $name => $member) {
+            $keys[$name] = $case?->of($name) ?? $name;
 
-                $keys[$name] = $key;
+            foreach ($member->getAttributes(From::class) as $attribute) {
+                $keys[$name] = $attribute->newInstance()->key;
             }
         }
 

@@ -8,7 +8,6 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\ClassRules;
 use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Attributes\Constraint;
-use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Builtins;
 use EugeneErg\Assert\Compiled;
@@ -65,7 +64,7 @@ final class Inspector
      */
     public function inspect(string $class, mixed $data): Inspection
     {
-        $violations = Walk::apart(fn(): array => $this->write(Hydration::rule($class))->check(Context::root($data)));
+        $violations = $this->write(Hydration::rule($class))->check(Context::root($data));
         $unchecked = [];
 
         foreach ($this->waiting->among($violations) as $violation) {
@@ -247,7 +246,7 @@ final class Inspector
             $check = fn(): array => $this->write($rule)->check($node, $negated);
 
             return \is_object($value)
-                ? Walk::through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
+                ? $node->session->walk->through($nested->class, $value, $node, $negated, $check, fn(array $violations): bool => $this->waiting->among($violations) !== [])
                 : $nested->once($node, $negated, 'inspected', $check);
         });
     }

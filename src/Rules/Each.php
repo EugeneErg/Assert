@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace EugeneErg\Assert\Rules;
 
 use EugeneErg\Assert\Assert;
-use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Guards;
@@ -76,7 +75,7 @@ final readonly class Each extends Rule
             ++$index;
 
             // the rest of a long list, by compiled code
-            foreach ($negated ? $this->rule->check($child, true) : Hot::check($this->rule, $child) as $violation) {
+            foreach ($negated ? $this->rule->check($child, true) : $child->session->hot->check($this->rule, $child) as $violation) {
                 $violations[] = $violation;
             }
         }

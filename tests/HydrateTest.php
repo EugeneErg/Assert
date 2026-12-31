@@ -9,7 +9,7 @@ use EugeneErg\Assert\Tests\Fixtures\Taken\Wagon;
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Promises\Hidden;
 use EugeneErg\Assert\Findings;
-use EugeneErg\Assert\Attributes\Once;
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Compiler;
 use EugeneErg\Assert\Compilation\Runtime;
@@ -22,6 +22,7 @@ use DateTimeImmutable;
 use DomainException;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\Hydration;
+use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Line;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Order;
@@ -37,6 +38,7 @@ use EugeneErg\Assert\Tests\Fixtures\Hydration\Event;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Forgetful;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Shout;
 use EugeneErg\Assert\Tests\Fixtures\Hydration\Upload;
+use EugeneErg\Assert\Tests\Fixtures\Hydration\Unpromoted;
 use EugeneErg\Assert\ValidationException;
 use LogicException;
 use SplFileInfo;
@@ -163,6 +165,7 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(Walk::class)]
 #[UsesClass(Once::class)]
 #[UsesClass(Findings::class)]
+#[UsesClass(Session::class)]
 #[UsesClass(Hidden::class)]
 #[UsesClass(Inward::class)]
 final class HydrateTest extends TestCase
@@ -432,26 +435,42 @@ final class HydrateTest extends TestCase
         Assert::hydrate(Line::class, ['sku' => 'a'], static fn(array $violations): DomainException => new DomainException((string) \count($violations)));
     }
 
+    /**
+     * @throws ValidationException
+     */
+    public function testAParameterOfTheNameOfAPropertyTellsItsKey(): void
+    {
+        $made = Assert::hydrate(Unpromoted::class, ['p' => 5]);
+
+        self::assertSame(5, $made->page);
+        self::assertSame(['p' => 5], Assert::extract($made));
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('p must be greater than 0');
+
+        Assert::hydrate(Unpromoted::class, ['p' => -5]);
+    }
+
     public function testACollectionOfDataThatDidNotPass(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageMatches('/^The data did not pass the rules of .+Members: /');
 
-        Hydration::build(Team::class, ['title' => 'red', 'members' => [42], 'roles' => [], 'ids' => [], 'seats' => []]);
+        Hydration::build(Team::class, ['title' => 'red', 'members' => [42], 'roles' => [], 'ids' => [], 'seats' => []], new Once());
     }
 
     public function testADateThatDidNotPass(): void
     {
         $this->expectExceptionObject(new LogicException('"tomorrow at noon?" is not a date the rules let pass.'));
 
-        Hydration::build(Event::class, [...self::EVENT, 'at' => 'tomorrow at noon?']);
+        Hydration::build(Event::class, [...self::EVENT, 'at' => 'tomorrow at noon?'], new Once());
     }
 
     public function testADateOfAFormatThatDidNotPass(): void
     {
         $this->expectExceptionObject(new LogicException('"2026-12-31" is not a date the rules let pass.'));
 
-        Hydration::build(Event::class, [...self::EVENT, 'day' => '2026-12-31']);
+        Hydration::build(Event::class, [...self::EVENT, 'day' => '2026-12-31'], new Once());
     }
 
     /**

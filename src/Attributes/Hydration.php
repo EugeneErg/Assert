@@ -13,6 +13,7 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Findings;
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Collections\CollectionShape;
@@ -41,9 +42,10 @@ use WeakMap;
 final class Hydration
 {
     /**
+     * @param Once     $once     what the methods of #[FromData] have answered to the check of the data
      * @param Findings $findings which class of a union each value is of, by its place: told once, with all that is inside
      */
-    private function __construct(private readonly Findings $findings = new Findings()) {}
+    private function __construct(private readonly Once $once = new Once(), private readonly Findings $findings = new Findings()) {}
 
     /**
      * @template T of object
@@ -52,10 +54,10 @@ final class Hydration
      *
      * @return T
      */
-    public static function build(string $class, mixed $data): object
+    public static function build(string $class, mixed $data, Once $once): object
     {
         // the data passed the rules of the class: it is an object of it, or one is built
-        return (new self())->value($class, $data, []); // @phpstan-ignore return.type
+        return (new self($once))->value($class, $data, []); // @phpstan-ignore return.type
     }
 
     /**
@@ -221,7 +223,7 @@ final class Hydration
         $reading = $data === null || \is_object($data) ? null : Reading::of($class);
 
         if ($reading !== null && (!\is_array($data) || !TypeRules::isBuilt($class))) {
-            return $reading->make($data);
+            return $reading->make($data, $this->once);
         }
 
         return match (true) {
@@ -277,7 +279,7 @@ final class Hydration
     private function typed(mixed $value, Target $target, array $place): mixed
     {
         if ($target->reading !== null) {
-            return $value === null || \is_object($value) ? $value : $target->reading->make($value);
+            return $value === null || \is_object($value) ? $value : $target->reading->make($value, $this->once);
         }
 
         if (\is_array($value) && $target->array) {
@@ -321,7 +323,7 @@ final class Hydration
         $rule = TypeRules::ofClass(Assert::value(), $class, $dated);
 
         // not validate(): it is no check of its own, for an observer to be told of
-        return $rule !== null && Run::at($rule, Context::at($value, $place, $this->findings)) === [];
+        return $rule !== null && Run::at($rule, Context::at($value, $place, new Session($this->findings, $this->once))) === [];
     }
 
     /**
@@ -361,7 +363,7 @@ final class Hydration
             if ($rule instanceof FromData) {
                 $reading = Reading::by($rule);
 
-                return array_map(static fn(mixed $element): mixed => \is_object($element) ? $element : $reading->make($element), $value);
+                return array_map(fn(mixed $element): mixed => \is_object($element) ? $element : $reading->make($element, $this->once), $value);
             }
 
             if ($rule instanceof Each) {

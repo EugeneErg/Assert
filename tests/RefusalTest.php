@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(FromData::class)]
 #[CoversClass(Reading::class)]
+#[CoversClass(Assert::class)]
 #[CoversClass(Once::class)]
 #[CoversClass(Makes::class)]
 #[CoversClass(Violation::class)]
@@ -198,15 +199,12 @@ final class RefusalTest extends TestCase
      */
     public function testAValueThatWasNotAskedAbout(): void
     {
-        self::assertSame(['made of 2', 'checked 1'], Once::over(
-            static function (): void {
-                Once::refusal('method', 1, static fn(): array => ['checked 1', null]);
-            },
-            static fn(): array => [
-                Once::make('method', 2, static fn(): string => 'made of 2'),
-                Once::make('method', 1, static fn(): string => 'made of 1'),
-            ],
-        ));
+        $once = new Once();
+        $once->refusal('method', 1, static fn(): array => ['checked 1', null]);
+        $once->pass();
+
+        self::assertSame('made of 2', $once->make('method', 2, static fn(): string => 'made of 2'));
+        self::assertSame('checked 1', $once->make('method', 1, static fn(): string => 'made of 1'));
     }
 
     /**

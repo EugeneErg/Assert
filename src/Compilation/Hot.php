@@ -30,17 +30,17 @@ final class Hot
     /** how many checks compiling costs, see benchmarks/hydrate.php */
     public const int CHECKS = 40;
 
-    /** @var null|WeakMap<Rule, (Closure(mixed, ?Context=): bool)|false|int> the checks of each rule so far, its code, or false for one left as it is */
+    /** @var null|WeakMap<Rule, (Closure(mixed, Context): bool)|false|int> the checks of each rule so far, its code, or false for one left as it is */
     private static ?WeakMap $rules = null;
 
     /** at how many levels, one inside another, what code does not pass is checked by code further down */
     private const int LEVELS = 8;
 
     /** whether code runs now that needs no violations, only whether there are any */
-    private static bool $asking = false;
+    private bool $asking = false;
 
     /** inside how many levels that did not pass their code the rules are checked now */
-    private static int $failed = 0;
+    private int $failed = 0;
 
     /**
      * The violations of the node: by the code of the rule, once there is one, and by the rule for what does not pass.
@@ -51,9 +51,9 @@ final class Hot
      *
      * @return list<Violation>
      */
-    public static function check(Rule $rule, Context $node): array
+    public function check(Rule $rule, Context $node): array
     {
-        $code = self::$failed < self::LEVELS ? self::code($rule) : null;
+        $code = $this->failed < self::LEVELS ? self::code($rule) : null;
 
         if ($code === null) {
             return $rule->check($node);
@@ -63,35 +63,35 @@ final class Hot
             return [];
         }
 
-        if (self::$asking) {
+        if ($this->asking) {
             return [Violation::of(Violation::INVALID, $node->path, (new Message('be valid'))->about($node->label()))];
         }
 
-        ++self::$failed;
+        ++$this->failed;
 
         try {
             return $rule->check($node);
         } finally {
-            --self::$failed;
+            --$this->failed;
         }
     }
 
     /**
      * Whether the violations are not asked for now, only whether there are any.
      */
-    public static function isAsking(): bool
+    public function isAsking(): bool
     {
-        return self::$asking;
+        return $this->asking;
     }
 
     /**
      * The code that tells whether data pass the rule; null while the rule is quicker to check as it is.
      *
-     * @return null|(Closure(mixed, ?Context=): bool)
+     * @return null|(Closure(mixed, Context): bool)
      */
     public static function code(Rule $rule): ?Closure
     {
-        /** @var WeakMap<Rule, (Closure(mixed, ?Context=): bool)|false|int> $rules */
+        /** @var WeakMap<Rule, (Closure(mixed, Context): bool)|false|int> $rules */
         $rules = self::$rules ??= new WeakMap();
         $known = $rules[$rule] ?? 0;
 
@@ -117,22 +117,24 @@ final class Hot
         $passes = Compiler::evaluate($code, $objects);
 
         return $rules[$rule] = $calls->classes
-            ? static fn(mixed $value, ?Context $context = null): bool => self::ask(static fn(): bool => $passes($value, $context))
+            ? static fn(mixed $value, Context $context): bool => $context->session->hot->ask(static fn(): bool => $passes($value, $context), $context->session->walk)
             : $passes;
     }
 
     /**
+     * Runs code that needs no violations.
+     *
      * @param Closure(): bool $passes
      */
-    private static function ask(Closure $passes): bool
+    private function ask(Closure $passes, Walk $walk): bool
     {
-        $outer = self::$asking;
-        self::$asking = true;
+        $outer = $this->asking;
+        $this->asking = true;
 
         try {
-            return Walk::quietly($passes);
+            return $walk->quietly($passes);
         } finally {
-            self::$asking = $outer;
+            $this->asking = $outer;
         }
     }
 

@@ -151,9 +151,9 @@ final class Reading
     /**
      * @throws Throwable what the method throws
      */
-    public function make(mixed $value): mixed
+    public function make(mixed $value, Once $once): mixed
     {
-        return Once::make($this->name, $value, fn(): mixed => $this->call($value));
+        return $once->make($this->name, $value, fn(): mixed => $this->call($value));
     }
 
     /**
@@ -164,9 +164,9 @@ final class Reading
      *
      * @throws Throwable what the method throws and does not refuse by
      */
-    private function refusal(mixed $value): ?array
+    private function refusal(mixed $value, ?Once $once): ?array
     {
-        return Once::refusal($this->name, $value, function () use ($value): array {
+        $answer = function () use ($value): array {
             try {
                 return [$this->call($value), null];
             } catch (ValidationException $exception) {
@@ -180,7 +180,9 @@ final class Reading
 
                 throw $exception;
             }
-        });
+        };
+
+        return $once === null ? $answer()[1] : $once->refusal($this->name, $value, $answer);
     }
 
     /**

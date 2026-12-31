@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\Rules;
 
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Compilation\Compiler;
@@ -55,6 +56,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[UsesClass(Builtins::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Session::class)]
 final class CombinatorsTest extends TestCase
 {
     use ViolationAssertions;

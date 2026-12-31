@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use ArrayObject;
@@ -97,6 +98,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[UsesClass(Hot::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Session::class)]
 final class AssertTest extends TestCase
 {
     use CompiledAssertions;

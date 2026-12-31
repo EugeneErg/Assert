@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Lookup;
 
-use EugeneErg\Assert\Attributes\Walk;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Rules\Known;
@@ -23,15 +22,11 @@ use EugeneErg\Assert\Violation;
  */
 final class Run
 {
-    private static ?self $current = null;
-
     /** @var null|Waiting<Known> */
     private ?Waiting $waiting = null;
 
     /** @var array<int, Known|Nested> by id, the questions that may wait and the classes whose questions may */
     private array $open = [];
-
-    private function __construct() {}
 
     /**
      * The violations of data at the root.
@@ -44,7 +39,7 @@ final class Run
     }
 
     /**
-     * The violations of a value of greater data. The answers to the questions are of this run: what has been found and
+     * The violations of a node a check begins at. The answers to the questions are of this run: what has been found and
      * waited for them is forgotten.
      *
      * @return list<Violation>
@@ -53,7 +48,7 @@ final class Run
     {
         $found = Questions::in($rule)->rules;
 
-        return $found === [] ? $rule->check($node) : self::asking($rule, $node, $found);
+        return $found === [] ? $rule->check($node) : $node->session->run->asking($rule, $node, $found);
     }
 
     /**
@@ -61,47 +56,37 @@ final class Run
      *
      * @return list<Violation>
      */
-    private static function asking(Rule $rule, Context $node, array $found): array
+    private function asking(Rule $rule, Context $node, array $found): array
     {
-        $outer = self::$current;
-        $run = self::$current = new self();
-        $run->open($found);
+        $this->open($found);
 
-        try {
-            $violations = Walk::apart(static fn(): array => $rule->check($node));
-        } finally {
-            self::$current = $outer;
-            $node->findings->settle();
-        }
+        $violations = $rule->check($node);
+        $node->session->findings->settle();
 
-        return $run->waiting === null ? $violations : self::settle($violations, $run->waiting);
+        return $this->waiting === null ? $violations : self::settle($violations, $this->waiting);
     }
 
     /**
      * The rules of a class are read when it is first checked: its questions may wait when the class itself may.
      */
-    public static function enter(Nested $nested, Rule $rule): void
+    public function enter(Nested $nested, Rule $rule): void
     {
-        $run = self::$current;
-
-        if (isset($run->open[spl_object_id($nested)])) {
-            $run->open(Questions::in($rule)->rules);
+        if (isset($this->open[spl_object_id($nested)])) {
+            $this->open(Questions::in($rule)->rules);
         }
     }
 
     /**
      * Whether the question may wait; the violation is then what stands when the answer is no.
      */
-    public static function defer(Known $rule, Violation $violation): bool
+    public function defer(Known $rule, Violation $violation): bool
     {
-        $run = self::$current;
-
-        if (!isset($run->open[spl_object_id($rule)])) {
+        if (!isset($this->open[spl_object_id($rule)])) {
             return false;
         }
 
         /** @var Waiting<Known> $waiting */
-        $waiting = $run->waiting ??= new Waiting();
+        $waiting = $this->waiting ??= new Waiting();
         $waiting->add($violation, $rule);
 
         return true;
@@ -112,11 +97,9 @@ final class Run
      *
      * @param list<Violation> $violations
      */
-    public static function isWaiting(array $violations): bool
+    public function isWaiting(array $violations): bool
     {
-        $waiting = self::$current?->waiting;
-
-        return $waiting !== null && $waiting->among($violations) !== [];
+        return $this->waiting !== null && $this->waiting->among($violations) !== [];
     }
 
     /**

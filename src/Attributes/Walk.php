@@ -21,8 +21,6 @@ use WeakMap;
  */
 final class Walk
 {
-    private static ?self $current = null;
-
     /** @var array<string, WeakMap<object, array{failed: bool, told: ?string}|false>> by the rules and the object: false inside of it, then whether it failed and where its violations were told */
     private array $met = [];
 
@@ -31,29 +29,6 @@ final class Walk
 
     /** whether the violations found now are told to no one */
     private bool $quiet = false;
-
-    private function __construct() {}
-
-    /**
-     * Runs a check of data from its root: what was met in another is not known in it.
-     *
-     * @template T
-     *
-     * @param Closure(): T $check
-     *
-     * @return T
-     */
-    public static function apart(Closure $check): mixed
-    {
-        $outer = self::$current;
-        self::$current = new self();
-
-        try {
-            return $check();
-        } finally {
-            self::$current = $outer;
-        }
-    }
 
     /**
      * Runs a check whose violations are told to no one: only whether there are any counts, and another check, in the
@@ -65,21 +40,15 @@ final class Walk
      *
      * @return T
      */
-    public static function quietly(Closure $check): mixed
+    public function quietly(Closure $check): mixed
     {
-        $walk = self::$current;
-
-        if ($walk === null) {
-            return self::apart($check);
-        }
-
-        $quiet = $walk->quiet;
-        $walk->quiet = true;
+        $quiet = $this->quiet;
+        $this->quiet = true;
 
         try {
             return $check();
         } finally {
-            $walk->quiet = $quiet;
+            $this->quiet = $quiet;
         }
     }
 
@@ -91,21 +60,10 @@ final class Walk
      *
      * @return list<Violation>
      */
-    public static function through(string $class, object $object, Context $node, bool $negated, Closure $check, Closure $isOpen): array
+    public function through(string $class, object $object, Context $node, bool $negated, Closure $check, Closure $isOpen): array
     {
-        return self::$current === null
-            ? self::apart(static fn(): array => self::through($class, $object, $node, $negated, $check, $isOpen))
-            : self::$current->meet(\sprintf('%s %s', $class, var_export($negated, true)), $object, $node, $negated, $check, $isOpen);
-    }
+        $rules = \sprintf('%s %s', $class, var_export($negated, true));
 
-    /**
-     * @param Closure(): list<Violation>     $check
-     * @param Closure(list<Violation>): bool $isOpen
-     *
-     * @return list<Violation>
-     */
-    private function meet(string $rules, object $object, Context $node, bool $negated, Closure $check, Closure $isOpen): array
-    {
         /** @var WeakMap<object, array{failed: bool, told: ?string}|false> $all */
         $all = $this->met[$rules] ??= new WeakMap();
         $met = $all[$object] ?? null;
