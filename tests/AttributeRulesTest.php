@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use Closure;
 use EugeneErg\Assert\Assert;
@@ -112,6 +113,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[UsesClass(Violation::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Session::class)]
 final class AttributeRulesTest extends TestCase
 {
     /**

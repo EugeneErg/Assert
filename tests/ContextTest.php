@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Session;
 use ArrayObject;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Ref;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(Context::class)]
 #[UsesClass(Ref::class)]
+#[UsesClass(Session::class)]
 final class ContextTest extends TestCase
 {
     public function testRoot(): void

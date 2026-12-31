@@ -289,16 +289,15 @@ final class WalkTest extends TestCase
     public function testAnExceptionInARule(): void
     {
         $part = new Part('a');
-        $check = static fn(Closure $rules): array => Walk::through('rules', $part, Context::root($part), false, $rules, static fn(): bool => false);
+        $walk = new Walk();
+        $check = static fn(Closure $rules): array => $walk->through('rules', $part, Context::root($part), false, $rules, static fn(): bool => false);
 
-        Walk::apart(static function () use ($check): void {
-            try {
-                $check(static fn(): array => throw new LogicException('broken'));
-                self::fail('The rule throws.');
-            } catch (LogicException) {
-                self::assertCount(1, $check(static fn(): array => [new Violation('a', [], 'a')]));
-            }
-        });
+        try {
+            $check(static fn(): array => throw new LogicException('broken'));
+            self::fail('The rule throws.');
+        } catch (LogicException) {
+            self::assertCount(1, $check(static fn(): array => [new Violation('a', [], 'a')]));
+        }
     }
 
     /**
@@ -372,22 +371,13 @@ final class WalkTest extends TestCase
         $passes = Assert::compile(Assert::attributes(Link::class))->closure();
         $answers = [];
 
-        Walk::through(Link::class, $bad, Context::root($bad), false, static function () use ($passes, $link, &$answers): array {
+        (new Walk())->through(Link::class, $bad, Context::root($bad), false, static function () use ($passes, $link, &$answers): array {
             $answers[] = $passes($link);
 
             return [];
         }, static fn(): bool => false);
 
         self::assertSame([false], $answers);
-    }
-
-    public function testQuietlyWithNoWalk(): void
-    {
-        $part = new Part('');
-        $check = static fn(): array => Walk::through('rules', $part, Context::root($part), false, static fn(): array => [new Violation('a', [], 'a')], static fn(): bool => false);
-
-        self::assertCount(1, Walk::quietly($check));
-        self::assertCount(1, Walk::quietly($check));
     }
 
     /**
@@ -397,21 +387,22 @@ final class WalkTest extends TestCase
     {
         $part = new Part('');
         $calls = 0;
-        $check = static function () use ($part, &$calls): array {
-            return Walk::through('rules', $part, Context::root($part), false, static function () use (&$calls): array {
+        $walk = new Walk();
+        $check = static function () use ($walk, $part, &$calls): array {
+            return $walk->through('rules', $part, Context::root($part), false, static function () use (&$calls): array {
                 ++$calls;
 
                 return [new Violation('a', [], 'told')];
             }, static fn(): bool => false);
         };
 
-        $messages = Walk::apart(static fn(): array => array_map(self::messages(...), [
-            Walk::quietly($check),
-            Walk::quietly($check),
+        $messages = array_map(self::messages(...), [
+            $walk->quietly($check),
+            $walk->quietly($check),
             $check(),
-            Walk::quietly($check),
+            $walk->quietly($check),
             $check(),
-        ]));
+        ]);
 
         self::assertSame([['told'], ['value must be valid'], ['told'], ['value must be valid'], ['told']], $messages);
         self::assertSame(3, $calls);

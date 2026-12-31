@@ -9,7 +9,6 @@ use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Expression;
 use EugeneErg\Assert\Guards;
 use EugeneErg\Assert\Lookup\Items;
-use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Rule;
 use EugeneErg\Assert\Violation;
 use InvalidArgumentException;
@@ -52,7 +51,7 @@ final readonly class Known extends Rule
         $violations = ($negated ? $this->taken : $this->refused)->check($context, $negated);
 
         foreach ($violations as $violation) {
-            if ($violation->code === Violation::INVALID || Run::defer($this, $violation)) {
+            if ($violation->code === Violation::INVALID || $context->session->run()->defer($this, $violation)) {
                 return $violations;
             }
         }

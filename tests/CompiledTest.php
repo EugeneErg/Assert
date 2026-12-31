@@ -7,6 +7,7 @@ namespace EugeneErg\Assert\Tests;
 use EugeneErg\Assert\Promises\Hidden;
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Findings;
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use ArrayObject;
@@ -133,6 +134,7 @@ use EugeneErg\Assert\Attributes\Reading;
 #[UsesClass(Questions::class)]
 #[UsesClass(Walk::class)]
 #[UsesClass(Findings::class)]
+#[UsesClass(Session::class)]
 #[UsesClass(Inward::class)]
 #[UsesClass(Hidden::class)]
 final class CompiledTest extends TestCase

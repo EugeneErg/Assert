@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Message;
@@ -28,6 +29,7 @@ use EugeneErg\Assert\Lookup\Questions;
 #[UsesClass(Message::class)]
 #[UsesClass(Run::class)]
 #[UsesClass(Questions::class)]
+#[UsesClass(Session::class)]
 final class RuleTest extends TestCase
 {
     use ViolationAssertions;

@@ -20,7 +20,7 @@ final readonly class Context
     private function __construct(
         public mixed $value,
         /** @internal one for all the nodes of the data */
-        public Findings $findings,
+        public Session $session,
         public array $path = [],
         public ?self $parent = null,
         public bool $defined = true,
@@ -28,19 +28,19 @@ final readonly class Context
 
     public static function root(mixed $value): self
     {
-        return new self($value, new Findings());
+        return new self($value, new Session());
     }
 
     /**
-     * A value of greater data, with what has been found in them.
+     * A value of greater data, in a check that has begun.
      *
      * @internal
      *
      * @param list<int|string> $path
      */
-    public static function at(mixed $value, array $path, Findings $findings): self
+    public static function at(mixed $value, array $path, Session $session): self
     {
-        return new self($value, $findings, $path);
+        return new self($value, $session, $path);
     }
 
     /**
@@ -52,12 +52,12 @@ final readonly class Context
         if (\is_array($this->value)) {
             $defined = \array_key_exists($key, $this->value);
 
-            return new self($defined ? $this->value[$key] : null, $this->findings, [...$this->path, $key], $this, $defined && $this->defined);
+            return new self($defined ? $this->value[$key] : null, $this->session, [...$this->path, $key], $this, $defined && $this->defined);
         }
 
         [$defined, $value] = self::read($this->value, $key);
 
-        return new self($value, $this->findings, [...$this->path, $key], $this, $defined && $this->defined);
+        return new self($value, $this->session, [...$this->path, $key], $this, $defined && $this->defined);
     }
 
     /**
@@ -88,21 +88,21 @@ final readonly class Context
     }
 
     /**
-     * A node for an element already read while iterating this one.
-     */
-    /**
      * The same node with another value: an array of properties completed with their defaults.
      *
      * @internal
      */
     public function with(mixed $value): self
     {
-        return new self($value, $this->findings, $this->path, $this->parent, $this->defined);
+        return new self($value, $this->session, $this->path, $this->parent, $this->defined);
     }
 
+    /**
+     * A node for an element already read while iterating this one.
+     */
     public function element(int|string $key, mixed $value): self
     {
-        return new self($value, $this->findings, [...$this->path, $key], $this);
+        return new self($value, $this->session, [...$this->path, $key], $this);
     }
 
     public function resolve(Ref $ref): self

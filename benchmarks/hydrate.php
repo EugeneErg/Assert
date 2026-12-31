@@ -62,7 +62,7 @@ if (isset($argv[1])) {
     $start = hrtime(true);
     Assert::attributes(Order::class)->assert($order);
     $checked = hrtime(true);
-    Hydration::build(Order::class, $order);
+    Hydration::build(Order::class, $order, new A\Once());
 
     echo ($checked - $start) / 1e6, ' ', (hrtime(true) - $checked) / 1e6;
 

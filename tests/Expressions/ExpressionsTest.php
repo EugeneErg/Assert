@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests\Expressions;
 
+use EugeneErg\Assert\Session;
 use ArrayObject;
 use EugeneErg\Assert\Context;
 use EugeneErg\Assert\Expressions\Count;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Format::class)]
 #[UsesClass(Guards::class)]
 #[UsesClass(Message::class)]
+#[UsesClass(Session::class)]
 final class ExpressionsTest extends TestCase
 {
     /**

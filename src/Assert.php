@@ -169,10 +169,11 @@ final class Assert
             throw new LogicException(\sprintf('A promise is no object %s can be made with: put the object itself in the data, or check them with Assert::inspect().', $class));
         }
 
-        return Once::over(
-            static fn() => Hydration::rule($class)->assert($data, $message),
-            static fn(): object => Hydration::build($class, $data),
-        );
+        $once = new Once();
+        Hydration::rule($class)->assertIn(new Session(once: $once), $data, $message);
+        $once->pass();
+
+        return Hydration::build($class, $data, $once);
     }
 
     /**
@@ -186,10 +187,7 @@ final class Assert
      */
     public static function observe(?Observer $observer): ?Observer
     {
-        $before = Watch::$observer;
-        Watch::$observer = $observer;
-
-        return $before;
+        return Watch::by($observer);
     }
 
     /**

@@ -30,12 +30,12 @@ abstract readonly class Rule
      */
     final public function violations(mixed $data = null): array
     {
-        return Watch::$observer === null ? $this->violationsOf($data) : Watch::over(Watch::$observer, $this, $data, $this->violationsOf(...));
+        return Watch::$current === null ? $this->violationsOf($data) : Watch::$current->over($this, $data, $this->violationsOf(...));
     }
 
     final public function validate(mixed $data = null): bool
     {
-        return (Watch::$observer === null ? $this->violationsOf($data) : Watch::over(Watch::$observer, $this, $data, $this->violationsOf(...))) === [];
+        return $this->violations($data) === [];
     }
 
     /**
@@ -52,18 +52,25 @@ abstract readonly class Rule
      */
     final public function assert(mixed $data = null, Closure|string|null $message = null): void
     {
-        $violations = $this->violations($data);
+        self::refuse($this->violations($data), $message);
+    }
 
-        if ($violations === []) {
-            return;
-        }
+    /**
+     * As {@see assert()}, in the session given: an object is built of what the check has come to know.
+     *
+     * @internal
+     *
+     * @template T of Throwable = ValidationException
+     *
+     * @param null|(Closure(non-empty-list<Violation>): T)|string $message
+     *
+     * @throws T
+     */
+    final public function assertIn(Session $session, mixed $data, Closure|string|null $message): void
+    {
+        $check = fn(mixed $data): array => Run::at($this, Context::at($data, [], $session));
 
-        if ($message instanceof Closure) {
-            throw $message($violations);
-        }
-
-        // without a closure, T is its default: ValidationException
-        throw new ValidationException($violations, $message); // @phpstan-ignore missingType.checkedException
+        self::refuse(Watch::$current === null ? $check($data) : Watch::$current->over($this, $data, $check), $message);
     }
 
     /**
@@ -74,5 +81,27 @@ abstract readonly class Rule
     protected function violationsOf(mixed $data): array
     {
         return Run::of($this, $data);
+    }
+
+    /**
+     * @template T of Throwable = ValidationException
+     *
+     * @param list<Violation>                                     $violations
+     * @param null|(Closure(non-empty-list<Violation>): T)|string $message
+     *
+     * @throws T
+     */
+    private static function refuse(array $violations, Closure|string|null $message): void
+    {
+        if ($violations === []) {
+            return;
+        }
+
+        if ($message instanceof Closure) {
+            throw $message($violations);
+        }
+
+        // without a closure, T is its default: ValidationException
+        throw new ValidationException($violations, $message); // @phpstan-ignore missingType.checkedException
     }
 }

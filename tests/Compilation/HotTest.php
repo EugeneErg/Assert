@@ -20,6 +20,7 @@ use EugeneErg\Assert\Rules\Predicate;
 use EugeneErg\Assert\Tests\Fixtures\Attributes\Category;
 use EugeneErg\Assert\Tests\Fixtures\CountedRule;
 use EugeneErg\Assert\Tests\Fixtures\Cycles\Row;
+use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Violation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,8 +56,8 @@ final class HotTest extends TestCase
         $code = Hot::code($rule);
 
         self::assertInstanceOf(Closure::class, $code);
-        self::assertTrue($code(1));
-        self::assertFalse($code('1'));
+        self::assertTrue($code(1, Context::root(1)));
+        self::assertFalse($code('1', Context::root('1')));
         self::assertSame($code, Hot::code($rule));
         self::assertNull(Hot::code($other), 'each rule has its own count');
     }
@@ -229,8 +230,8 @@ final class HotTest extends TestCase
             }
 
             // the second time as the first
-            self::assertCount(1, Hot::check($rule, Context::root($data)));
-            self::assertCount(1, Hot::check($rule, Context::root($data)));
+            self::assertCount(1, self::checked($rule, Context::root($data)));
+            self::assertCount(1, self::checked($rule, Context::root($data)));
             self::assertSame(2 * $counted, self::checksOf($bottom));
         }
     }
@@ -239,6 +240,7 @@ final class HotTest extends TestCase
     {
         $bottom = Assert::isInt(Assert::value());
         $rule = self::warm(Assert::each(Assert::value(), Assert::isInt(Assert::value())));
+        $session = new Session();
 
         for ($check = 0; $check < 10; ++$check) {
             // the code finds what is wrong, and then the rule meets the exception
@@ -256,13 +258,13 @@ final class HotTest extends TestCase
             };
 
             try {
-                Hot::check($rule, Context::root($list));
+                self::checked($rule, Context::at($list, [], $session));
                 self::fail('The list throws.');
             } catch (LogicException) {
             }
         }
 
-        self::assertSame([], Hot::check($bottom, Context::root(1)));
+        self::assertSame([], self::checked($bottom, Context::at(1, [], $session)));
         self::assertSame(1, self::checksOf($bottom));
     }
 
@@ -271,7 +273,7 @@ final class HotTest extends TestCase
         $bottom = Assert::isInt(Assert::value());
         $rule = self::warm(Assert::each(Assert::value(), $bottom));
 
-        self::assertSame([], Hot::check($rule, Context::root([1])));
+        self::assertSame([], self::checked($rule, Context::root([1])));
         self::assertSame(0, self::checksOf($bottom));
     }
 
@@ -290,10 +292,18 @@ final class HotTest extends TestCase
         self::warm(self::rules($between));
         $rule = self::warm(Assert::all($between, Assert::exists(Assert::value())));
 
-        $violations = Hot::check($rule, Context::root(['rows' => [['name' => '']]]));
+        $violations = self::checked($rule, Context::root(['rows' => [['name' => '']]]));
 
         self::assertSame(['rows[0].name must not be blank'], array_map(static fn(Violation $violation): string => $violation->message, $violations));
         self::assertSame(1, self::checksOf(self::rules(Assert::attributes(Row::class))));
+    }
+
+    /**
+     * @return list<Violation>
+     */
+    private static function checked(Rule $rule, Context $node): array
+    {
+        return $node->session->hot()->check($rule, $node);
     }
 
     /**

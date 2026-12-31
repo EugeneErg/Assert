@@ -353,6 +353,10 @@ $before = Assert::observe(new Refused($log));     // null stops it
 
 It is told of `violations()`, `validate()`, `assert()` and `hydrate()`, whoever calls them, before an exception is thrown. A check made within another is a part of it, and the checks of the observer itself are not told. `Compiled::closure()` is not observed: it is the check with nothing around it. There is one observer, for the process; `observe()` gives the one before back, to be told too.
 
+## Fibers and coroutines
+
+A rule may wait, for a database say, while another check goes on in the same process: in Amp, Revolt or Swoole. What a check has come to know is kept in it, so neither changes the answer of the other, and a rule or a compiled one may be shared by all of them. Only an observer in coroutines of Swoole, which are no fibers of PHP, may not be told of a check begun while another waits.
+
 ## Before the objects are made
 
 A container that puts services into the data asks two things of a class: what it takes, and whether what it is about to get fits, with nothing made yet.
