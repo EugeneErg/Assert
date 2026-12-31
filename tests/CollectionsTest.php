@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 use EugeneErg\Assert\Attributes\Length;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compiled;
@@ -76,6 +77,7 @@ use EugeneErg\Assert\Attributes\Reading;
 #[UsesClass(Length::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Compiled::class)]

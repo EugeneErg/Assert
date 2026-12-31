@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Extraction;
 use Closure;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Attributes\Walk;
@@ -39,6 +40,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Run::class)]
 #[CoversClass(Nested::class)]
 #[CoversClass(Hydration::class)]
+#[CoversClass(Extraction::class)]
 #[CoversClass(Inspector::class)]
 #[UsesNamespace('EugeneErg\Assert')]
 final class WalkTest extends TestCase

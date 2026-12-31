@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Extraction;
 use ArrayObject;
 use Closure;
 use DateTimeImmutable;
@@ -51,6 +52,7 @@ use RuntimeException;
 #[CoversClass(Reading::class)]
 #[CoversClass(Writing::class)]
 #[CoversClass(Hydration::class)]
+#[CoversClass(Extraction::class)]
 #[CoversClass(TypeRules::class)]
 #[CoversClass(ClassRules::class)]
 #[CoversClass(Target::class)]

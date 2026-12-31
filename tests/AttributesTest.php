@@ -41,6 +41,7 @@ use EugeneErg\Assert\Attributes\Regex;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compiled;
 use EugeneErg\Assert\Context;
@@ -102,6 +103,7 @@ use EugeneErg\Assert\Attributes\Reading;
 #[UsesClass(Positive::class)]
 #[UsesClass(Regex::class)]
 #[UsesClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Compiled::class)]
 #[UsesClass(Runtime::class)]

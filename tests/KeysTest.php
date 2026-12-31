@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Extraction;
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Findings;
 use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compilation\Hot;
@@ -114,6 +116,7 @@ use EugeneErg\Assert\Attributes\Writing;
 #[CoversClass(ClassRules::class)]
 #[CoversClass(TypeRules::class)]
 #[CoversClass(Hydration::class)]
+#[CoversClass(Extraction::class)]
 #[CoversMethod(Assert::class, 'extract')]
 #[UsesClass(Step::class)]
 #[UsesClass(Inspector::class)]
@@ -173,6 +176,7 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(Writing::class)]
 #[UsesClass(Calls::class)]
 #[UsesClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Run::class)]

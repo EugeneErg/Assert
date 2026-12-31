@@ -14,6 +14,7 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compiled;
@@ -58,6 +59,7 @@ use EugeneErg\Assert\Compilation\Calls;
  */
 #[CoversClass(Compiled::class)]
 #[CoversClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[CoversClass(Runtime::class)]
 #[CoversClass(Slot::class)]
 #[CoversClass(Chain::class)]

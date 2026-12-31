@@ -18,6 +18,7 @@ use EugeneErg\Assert\Expressions\Operands;
 use EugeneErg\Assert\Expressions\Ref;
 use EugeneErg\Assert\Rules\AllOf;
 use EugeneErg\Assert\Rules\AnyOf;
+use EugeneErg\Assert\Attributes\Extraction;
 use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Attributes\Once;
 use EugeneErg\Assert\Attributes\Parameters;
@@ -226,7 +227,7 @@ final class Assert
      */
     public static function extract(object $object): array
     {
-        return Hydration::extract($object);
+        return Extraction::of($object);
     }
 
     /**
