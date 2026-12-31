@@ -66,6 +66,7 @@ use EugeneErg\Assert\Attributes\DateFormat;
 use EugeneErg\Assert\Attributes\KeyCase;
 use EugeneErg\Assert\Attributes\Keys;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -86,6 +87,7 @@ use EugeneErg\Assert\Attributes\Reading;
 #[CoversClass(Hydration::class)]
 #[CoversClass(TypeRules::class)]
 #[CoversClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Assert::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Checks::class)]

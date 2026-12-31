@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Assert\Tests;
 
+use EugeneErg\Assert\Attributes\Extraction;
 use EugeneErg\Assert\Promises\Hidden;
 use EugeneErg\Assert\Attributes\Inward;
 use EugeneErg\Assert\Findings;
@@ -42,6 +43,7 @@ use EugeneErg\Assert\Attributes\TypeRules;
 use EugeneErg\Assert\Attributes\Hydration;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compiled;
 use EugeneErg\Assert\Context;
@@ -98,8 +100,10 @@ use EugeneErg\Assert\Attributes\Writing;
 #[UsesClass(ClassRules::class)]
 #[UsesClass(TypeRules::class)]
 #[UsesClass(Hydration::class)]
+#[UsesClass(Extraction::class)]
 #[UsesClass(Chain::class)]
 #[UsesClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Compiled::class)]
 #[UsesClass(Context::class)]

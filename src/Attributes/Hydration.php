@@ -11,7 +11,6 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Context;
-use EugeneErg\Assert\Files;
 use EugeneErg\Assert\Findings;
 use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
@@ -26,10 +25,7 @@ use Exception;
 use LogicException;
 use ReflectionClass;
 use ReflectionParameter;
-use ReflectionProperty;
-use Traversable;
 use UnitEnum;
-use WeakMap;
 
 /**
  * Builds an object of a class from data its attributes have passed: the constructor takes the keys by name,
@@ -76,140 +72,6 @@ final class Hydration
     public static function argument(mixed $value, ReflectionParameter $parameter): mixed
     {
         return (new self())->typed($value, Target::of($parameter->getName(), $parameter->getType(), $parameter, self::class), []);
-    }
-
-    /**
-     * The data of an object, as Assert::hydrate() takes them: its public properties at their keys, an object of
-     * a class of yours as its data, a case of an enum as its value (or the name of one with no values), a date in
-     * the format of its attribute (RFC 3339 by default), a collection as an array.
-     *
-     * @return array<array-key, mixed>
-     */
-    public static function extract(object $object): array
-    {
-        /** @var WeakMap<object, array<array-key, mixed>|false> $made */
-        $made = new WeakMap();
-        $data = self::plain($object, null, $made);
-
-        return \is_array($data) ? $data : get_object_vars($object);
-    }
-
-    /**
-     * @param null|ReflectionProperty                        $declared the property the value is of, for the format of a date
-     * @param WeakMap<object, array<array-key, mixed>|false> $made     the data of the objects met, false until they are made
-     */
-    private static function plain(mixed $value, ?ReflectionProperty $declared, WeakMap $made): mixed
-    {
-        $method = \is_object($value) ? Writing::of($value, $declared) : null;
-
-        if ($method !== null) {
-            return self::plain($value->{$method}(), null, $made); // @phpstan-ignore method.dynamicName
-        }
-
-        if (\is_object($value) && self::isLost($value, $declared)) {
-            throw new LogicException(\sprintf('%s is read by a method of #[FromData], and an array is not what it takes: tell by #[ToData] which method writes it.', $value::class));
-        }
-
-        return match (true) {
-            $value instanceof UnitEnum => $value instanceof BackedEnum ? $value->value : $value->name,
-            $value instanceof DateTimeInterface => $value->format(self::format($declared)),
-            \is_array($value) => array_map(static fn(mixed $element): mixed => self::plain($element, $declared, $made), $value),
-            !\is_object($value) => $value,
-            $value instanceof Traversable && class_exists(CollectionShape::class) && CollectionShape::isCollection($value::class) => self::entries($value, $declared, $made),
-            // a file is data as it is: an uploaded file of Symfony or PSR-7 is no class of PHP
-            (new ReflectionClass($value))->isInternal() || Files::is($value) => $value,
-            default => self::apart($value, $made),
-        };
-    }
-
-    /**
-     * @param WeakMap<object, array<array-key, mixed>|false> $made the data of the objects met, false until they are made
-     *
-     * @return array<array-key, mixed>
-     *
-     * @throws LogicException for an object that holds itself: arrays cannot
-     */
-    private static function apart(object $object, WeakMap $made): array
-    {
-        if (!isset($made[$object])) {
-            $made[$object] = false;
-            $made[$object] = self::properties($object, $made);
-        }
-
-        return $made[$object] !== false
-            ? $made[$object]
-            : throw new LogicException(\sprintf('%s holds itself, by its properties or by theirs: no array can be made of it.', $object::class));
-    }
-
-    /**
-     * Whether the object, written as an array, could not be read back.
-     */
-    private static function isLost(object $object, ?ReflectionProperty $declared): bool
-    {
-        $class = $object::class;
-        $reading = ($declared === null ? null : Reading::on($declared)) ?? (TypeRules::isBuilt($class) ? null : Reading::of($class));
-
-        return $reading !== null && !$reading->takesArrays();
-    }
-
-    /**
-     * The elements of a collection at their keys; a key that is a case of an enum, at its value.
-     *
-     * @param Traversable<mixed, mixed>                      $collection
-     * @param WeakMap<object, array<array-key, mixed>|false> $made       the data of the objects met, false until they are made
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function entries(Traversable $collection, ?ReflectionProperty $declared, WeakMap $made): array
-    {
-        $data = [];
-
-        foreach ($collection as $key => $element) {
-            $plain = self::plain($key, null, $made);
-
-            if (!\is_int($plain) && !\is_string($plain)) {
-                throw new LogicException(\sprintf('A key of %s is no key of an array: %s.', $collection::class, get_debug_type($key)));
-            }
-
-            $data[$plain] = self::plain($element, $declared, $made);
-        }
-
-        return $data;
-    }
-
-    /**
-     * @param WeakMap<object, array<array-key, mixed>|false> $made the data of the objects met, false until they are made
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function properties(object $object, WeakMap $made): array
-    {
-        $keys = ClassRules::keys($object::class);
-        // the public properties set, as seen from outside
-        $values = get_object_vars($object);
-        $data = [];
-
-        foreach ((new ReflectionClass($object::class))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            $name = $property->getName();
-
-            if (\array_key_exists($name, $values)) {
-                $data[$keys[$name] ?? $name] = self::plain($values[$name], $property, $made);
-            }
-        }
-
-        return $data;
-    }
-
-    /**
-     * The format of a date of a property: its #[DateFormat], #[Date], or RFC 3339.
-     */
-    private static function format(?ReflectionProperty $declared): string
-    {
-        foreach ($declared?->getAttributes(DateFormat::class) ?? [] as $attribute) {
-            return $attribute->newInstance()->format;
-        }
-
-        return $declared?->getAttributes(Date::class) === [] || $declared === null ? DateTimeInterface::RFC3339 : 'Y-m-d';
     }
 
     /**

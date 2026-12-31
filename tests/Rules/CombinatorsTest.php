@@ -8,6 +8,7 @@ use EugeneErg\Assert\Session;
 use EugeneErg\Assert\Lookup\Run;
 use EugeneErg\Assert\Compilation\Hot;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compilation\Builtins;
@@ -51,6 +52,7 @@ use EugeneErg\Assert\Compilation\Calls;
 #[UsesClass(Message::class)]
 #[UsesClass(Hot::class)]
 #[UsesClass(Compiler::class)]
+#[UsesClass(Pruning::class)]
 #[UsesClass(Runtime::class)]
 #[UsesClass(Slot::class)]
 #[UsesClass(Builtins::class)]

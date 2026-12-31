@@ -16,6 +16,7 @@ use EugeneErg\Assert\Assert;
 use EugeneErg\Assert\Checks;
 use EugeneErg\Assert\Chain;
 use EugeneErg\Assert\Compilation\Compiler;
+use EugeneErg\Assert\Compilation\Pruning;
 use EugeneErg\Assert\Compilation\Runtime;
 use EugeneErg\Assert\Compilation\Slot;
 use EugeneErg\Assert\Compiled;
@@ -80,6 +81,7 @@ use EugeneErg\Assert\Attributes\Reading;
 #[CoversClass(Builtins::class)]
 #[CoversClass(Compiled::class)]
 #[CoversClass(Compiler::class)]
+#[CoversClass(Pruning::class)]
 #[CoversClass(Runtime::class)]
 #[UsesClass(ByteLength::class)]
 #[UsesClass(EachKey::class)]
@@ -439,7 +441,7 @@ final class CompiledTest extends TestCase
     #[DataProvider('providePrunesCases')]
     public function testPrunes(string $code, string $pruned): void
     {
-        self::assertSame($pruned, Compiler::prune($code));
+        self::assertSame($pruned, Pruning::of($code));
     }
 
     /**
